@@ -1,6 +1,6 @@
 'use strict';
 // tests/sec-stated-accuracy.test.js: how exactly a filing states an amount, from the precision files of SEC's notes data sets (W17, method question 9).
-const test = require('node:test'), assert = require('node:assert/strict'), fs = require('node:fs'), os = require('node:os'), path = require('node:path'), zlib = require('node:zlib');
+const test = require('node:test'), assert = require('node:assert/strict'), fs = require('node:fs'), os = require('node:os'), path = require('node:path'), zlib = require('node:zlib'), { spawnSync } = require('node:child_process');
 const { statedAccuracy, accuracyOf, withAccuracy } = require('../lib/sec-stated-accuracy.js');
 const { officialStatements } = require('../lib/sec-official-statements.js');
 const A = '0000000001-26-000001', B = '0000000002-26-000001';
@@ -44,14 +44,20 @@ test('the amounts of a firm come together from several files', async () => {
   } finally { for (const d of [dir, next]) fs.rmSync(d, { recursive: true, force: true }); }
 });
 
+const D = '2025-06-30', E = '2026-06-30', K = '202506|0', f = (accn, end, val) => ({ end, val, accn, form: '10-Q', filed: accn === 'old' ? '2025-08-01' : '2026-08-01' });
+/** Two reports of a made-up firm: 'old' prints June 2025 in thousands, 'next' repeats its total assets as `now`. */
+function firm(now) {
+  const gaap = {}, sheet = (accn, end, amounts) => [{ kind: 'balance', tol: 500, rows: Object.entries(amounts).map(([c, cells]) => { for (const [d, v] of Object.entries(cells)) ((gaap[c] ||= { units: { USD: [] } }).units.USD).push(f(accn, d, v)); return { concept: 'us-gaap:' + c, label: { Assets: 'Total assets', StockholdersEquity: "Total stockholders' equity", Liabilities: 'Total liabilities', LiabilitiesAndStockholdersEquity: "Total liabilities and stockholders' equity" }[c], values: Object.fromEntries(Object.entries(cells).map(([d, v]) => [d.slice(0, 4) + d.slice(5, 7) + '|0', v])) }; }) }];
+  const both = (v) => ({ [E]: 1700001e3, ...(v && { [D]: v }) });
+  const prints = { old: sheet('old', D, { Assets: { [D]: 1534559e3 }, Liabilities: { [D]: 534559e3 }, StockholdersEquity: { [D]: 1000000e3 }, LiabilitiesAndStockholdersEquity: { [D]: 1534559e3 } }),
+    next: sheet('next', E, { Assets: both(now), Liabilities: { [E]: 600001e3 }, StockholdersEquity: { [E]: 1100000e3 }, LiabilitiesAndStockholdersEquity: { [E]: 1700001e3 } }) };
+  gaap.NetIncomeLoss = { units: { USD: [{ ...f('old', D, 7e6), start: '2025-04-01' }, { ...f('next', E, 8e6), start: '2026-04-01' }] } };
+  return { gaap, prints };
+}
+
 test('an amount stated in tenths of a million repeats the figure; without the statement, or with another amount, it does not (Franklin Electric, Primoris)', () => {
-  const D = '2025-06-30', E = '2026-06-30', K = '202506|0', f = (accn, end, val) => ({ end, val, accn, form: '10-Q', filed: accn === 'old' ? '2025-08-01' : '2026-08-01' });
   const read = (now, stated) => {
-    const gaap = {}, sheet = (accn, end, amounts) => [{ kind: 'balance', tol: 500, rows: Object.entries(amounts).map(([c, cells]) => { for (const [d, v] of Object.entries(cells)) ((gaap[c] ||= { units: { USD: [] } }).units.USD).push(f(accn, d, v)); return { concept: 'us-gaap:' + c, label: { Assets: 'Total assets', StockholdersEquity: "Total stockholders' equity", Liabilities: 'Total liabilities', LiabilitiesAndStockholdersEquity: "Total liabilities and stockholders' equity" }[c], values: Object.fromEntries(Object.entries(cells).map(([d, v]) => [d.slice(0, 4) + d.slice(5, 7) + '|0', v])) }; }) }];
-    const both = (v) => ({ [E]: 1700001e3, ...(v && { [D]: v }) });
-    const prints = { old: sheet('old', D, { Assets: { [D]: 1534559e3 }, Liabilities: { [D]: 534559e3 }, StockholdersEquity: { [D]: 1000000e3 }, LiabilitiesAndStockholdersEquity: { [D]: 1534559e3 } }),
-      next: sheet('next', E, { Assets: both(now), Liabilities: { [E]: 600001e3 }, StockholdersEquity: { [E]: 1100000e3 }, LiabilitiesAndStockholdersEquity: { [E]: 1700001e3 } }) };
-    gaap.NetIncomeLoss = { units: { USD: [{ ...f('old', D, 7e6), start: '2025-04-01' }, { ...f('next', E, 8e6), start: '2026-04-01' }] } };
+    const { gaap, prints } = firm(now);
     Object.assign(prints, withAccuracy(prints, stated && { next: stated }));
     const c = officialStatements({ cik: 1, facts: { 'us-gaap': gaap } }, { asOf: '2026-12-19', prints }).balance.find((r) => r.end === D).assets;
     return c.value ?? c.reason;
@@ -66,4 +72,24 @@ test('an amount stated in tenths of a million repeats the figure; without the st
   const before = [{ kind: 'balance', rows: [{ concept: 'us-gaap:Assets', label: 'Total assets', values: { [K]: 5 } }] }], copy = JSON.stringify(before);
   withAccuracy({ next: before }, { next: at(5) });
   assert.equal(JSON.stringify(before), copy, 'the printed statements stay as they are');
+});
+
+test('a whole run of the report reads the precision files and leaves none of its working files behind', () => {
+  const dir = files([row(A, 'Assets', '20250630', 1534600e3, -5), row(A, 'Assets', '20260630', 1700001e3, -3)]), p = (...x) => path.join(dir, ...x), gz = (file, x) => fs.writeFileSync(p(file), zlib.gzipSync(JSON.stringify(x)));
+  try {
+    const { gaap, prints } = firm(1534600e3), cik = '0000000001', text = JSON.stringify({ cik: 1, facts: { 'us-gaap': gaap } }).replaceAll('"next"', JSON.stringify(A));
+    for (const d of ['sec/facts', 'sec/subs', 'print/' + cik, 'snaps', 'tmp', 'precision']) fs.mkdirSync(p(d), { recursive: true });
+    fs.renameSync(p('2026-08.json.gz'), p('precision', '2026-08.json.gz'));
+    gz('sec/facts/' + cik + '.json.gz', JSON.parse(text)); gz('print/' + cik + '/a.json.gz', { old: prints.old, [A]: prints.next });
+    gz('sec/subs/' + cik + '.json.gz', { cik, formerNames: [], filings: { files: [], recent: { form: [], filingDate: [], reportDate: [], items: [], accessionNumber: [] } } });
+    fs.writeFileSync(p('sec/ciks.json'), JSON.stringify({ ciks: { [cik]: ['ONE'] } })); fs.writeFileSync(p('u.json'), JSON.stringify({ rows: [{ t: 'ONE', b: 'tech' }] })); fs.writeFileSync(p('snaps/ONE.json'), JSON.stringify({ meta: {}, timeseries: {} }));
+    const run = (...more) => {
+      const x = spawnSync(process.execPath, [path.join(__dirname, '..', 'scripts', 'sec-official-report.js'), '--sec', p('sec'), '--universe', p('u.json'), '--snapshots', p('snaps'), '--as-of', '2026-12-19', '--print', p('print'), '--out', p('out'), '--workers', '1', ...more], { encoding: 'utf8', env: { ...process.env, TEMP: p('tmp'), TMP: p('tmp'), TMPDIR: p('tmp') } });
+      const c = JSON.parse(zlib.gunzipSync(fs.readFileSync(p('out/statements.ndjson.gz'))).toString().split('\n')[0]).balance?.find((b) => b.end === D)?.assets;
+      return c ? c.value ?? c.reason : x.stderr + x.stdout;
+    };
+    assert.equal(run(), 'later-filing-prints-a-close-figure-rounding-not-proven');
+    assert.equal(run('--precision', p('precision')), 1534559e3);
+    assert.deepEqual(fs.readdirSync(p('tmp')), []);
+  } finally { fs.rmSync(dir, { recursive: true, force: true }); }
 });
