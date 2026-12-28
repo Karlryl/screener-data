@@ -73,17 +73,17 @@
   },
   "aufloesung": "Nach dem ersten GRUENEN PLANMAESSIGEN daily-pull mit dem neuen Code (Cron '17 2 * * 2-6', Di-Sa) wird GQS-00@1.2.0 mit eigener Baseline vollversiegelt (scripts/gqs00-freeze.js --initialize + --seal gegen das snapshots-Artefakt genau dieses Laufs) und dieses Verzeichnis entfaellt. Bis dahin gilt fuer die elf gelisteten Dateien der pending-Hash ALS ZWEITE erlaubte Variante neben dem 1.1.0-Siegelhash; jeder dritte Stand bleibt rot. WICHTIG: gqs00-freeze.js liest aus dieser Datei nur status + from + sourceFiles — die uebrigen Felder sind Beleg fuer Menschen, nicht Steuerung.",
   "sourceFiles": {
-    "src/scoring/snapshot.js": "7e95838123b88a95bdbd7098d59c0a9f1224bfc5e3a1db510ae40122bdc8ff2f",
+    "src/scoring/snapshot.js": "a1b0f2757bd8fccec042545a7edc8ec5b91921775ee51a0976f5f35b891b53e4",
     "src/scoring/axes.js": "dfcb3111a4b76e472265803e5c43a7d2e56487636da18f40396ab07568f3ad28",
-    "src/scoring/score.js": "2516267885ad61e9e6fc38ad58557377eecc42290e8a2e0b81c4e6c16efcea8d",
+    "src/scoring/score.js": "10fbf49182c8b44a0401f1a77b95998e546357465c98d0c0be69aa7db8636627",
     "src/scoring/smallcap-route.js": "24cddc2d1a070bcc4fba4ef36e9d4ee372cdf50c780300681819119dab1307a4",
     "src/scoring/calibrate.js": "0b3ac3116274c80f885ec1228a6ddc7836bc6c16abd99c3f838a90d4b27eb3ff",
-    "src/scoring/lamps.js": "af68cb22bcf69ced42c26bd822add1a0216b02c6559f31e910435315a97a117d",
+    "src/scoring/lamps.js": "acf9ed9cbb99dc2b2d094e6ab8ed614e764be79f51d773ef06db17bb0a03491c",
     "src/scoring/profit-tier.js": "c7e8aa7f9841fe35a49dcf70ff757799687ef975f14c3479edefe8f5c14e46c7",
     "src/scoring/run-screener.js": "a8ea20771c8eb31d6938eaff327cfcedacab108b1328b8fc9de777fd04c04771",
-    "src/scoring/overview.js": "086aa9766ca23c207d06d886fde63c6953d00433f0a0ba70e2b731b31aa54a60",
+    "src/scoring/overview.js": "4fab24df8b3ae0836bd3ec4ac97dc296fe2d0af2664b56ba27e9400af5ffac77",
     "src/scoring/router.js": "1e04806cfce2971459586d5daf8a75e92f4018141742c962765ffe5cc2e3e70d",
-    "src/scoring/profit-streak.js": "4b056d5b20124ba3ee675bfb1f32689ab13fe31f6ba9ee6471062c28f08bd206",
+    "src/scoring/profit-streak.js": "9311f131ed3e4a762e239e1cdc7d7bd785add3deecdbfa22f484db4d8673fd3f",
     "src/scoring/country.js": "95d8b0d3d489786f326f9b764216c66222012449a9b68d630ef651dc574ee7db"
   },
   "sourceFilesBegruendung": {
@@ -96,7 +96,7 @@
     "src/scoring/run-screener.js": "C2 2026-09-28: exact Yahoo Q4 known-case correction at the main/smallcap snapshot read boundary; no scoring formula, threshold or weight changes. See c2KnownCaseInputRepair. P160 2026-10-11: F-14 skips only ENOENT, rejects non-object or array annual-store roots, and throws all other failures with file path and original cause before any attachment. PR #81 2026-10-31: the small-cap pass reads coverage floor and score calibration from the versioned configs/smallcap-reference.json through the existing refCalibration (see smallcapFixedReference); no main or quality pass change. PR #81 2026-11-01: its renewal notice watches the bases the score reads, including the union of a thin cohort; report only, no score change. Codex R31 2026-11-05 (PR #88): the direct entry checks the data day first (reviewFix20261105).",
     "src/scoring/overview.js": "overview.js carries the display-only overview growth column; since P158 08.10.2026 it builds annual growth only from adjacent fiscal years, with no axis, weight, threshold or score input change. G31 switch 2026-10-18: overview.value for gp and revenue-badge is the labelled newest candidate of overviewShadow; display only (see g31Switch). PR108 review fix 2026-11-07: GP display follows the sourced annual axis pair and its period (sourcedAnnualYear20261104.reviewFix20261107); legacy comparison and unconfigured rows unchanged.",
     "src/scoring/router.js": "P160 2026-10-11: F-13 pairs annual net income and revenue at the newest jointly finite index for the asset-manager zero-gross-profit gate. P205 2026-10-12: apply the existing size floor only to source-backed market-cap hand-table cases before routing. QH and 3018.TW leave the same-day universe; no formula or weight changed. Explicit P205 fix brief; independent release review by Claude remains required. See ergebnisse/P205/vorher-nachher.md.",
-    "src/scoring/profit-streak.js": "P192b 2026-10-11: display-only SEC profit streak uses documented annual hand-table values for the same ticker, fiscal year and selected profit series; older SEC years and profitTierOf remain unchanged. See p192bProfitStreak. F-02 2026-11-01: a gap in the SEC series is never reported as a loss year; display only. See f02ProfitStreakGap.",
+    "src/scoring/profit-streak.js": "P192b 2026-10-11: display-only SEC profit streak uses documented annual hand-table values for the same ticker, fiscal year and selected profit series; older SEC years and profitTierOf remain unchanged. See p192bProfitStreak. F-02 2026-11-01: a gap in the SEC series is never reported as a loss year; display only. See f02ProfitStreakGap. 2026-12-27: a missing report stops the streak, a history older than 480 days shows none, a shifted label names no loss year; display only. See profitStreakMissingYear.",
     "src/scoring/smallcap-route.js": "P205 2026-10-12: route(s, MIN_MCAP) applies the existing 300M floor to source-backed hand-table cases; no formula or weight change.",
     "src/scoring/country.js": "Daylauf 6 2026-10-23 (PR #29): COUNTRY_TO_REGION gains 18 countries observed in meta.country (Bulgaria, Czech Republic, Hungary, Iceland, Liechtenstein, Lithuania, Malta, Romania, Slovenia, Russia -> Europe; Cambodia, Macau, Mongolia, Kazakhstan -> Asia; Gabon, Mauritius -> Africa; Bahamas, Barbados, British Virgin Islands -> North America). Display and filter only: region is attached to rows (score.js rowMeta) and read by the findash region filter and the filter feed column rg; no score, rank, routing, calibration, formula, weight or threshold reads it."
   },
@@ -228,6 +228,19 @@
     "scope": "Only the display profitStreak: a gap from the second year on gives mindestens true, tiefe equal to jahre and letzterVerlust null; a gap in the newest year gives null; a real negative year is unchanged. No score, rank, profitTierOf, SEC/Yahoo preference or stored SEC annual input change.",
     "evidence": "tests/scoring/profit-streak.test.js; docs/sec-jahreszeitraum-vorher-nachher-2026-10-22.md, Nachtrag 01.11.2026",
     "review": "Pending independent review; the blind Codex review of this state is owed. No initialization or reseal.",
+    "rollback": "Revert this source change and only this pending hash registration together in a reviewed new commit."
+  },
+  "profitStreakMissingYear": {
+    "date": "2026-12-27",
+    "authority": "Correction brief of 27.12.2026 (only visibly wrong figures; display only). No court verdict and no ratification is claimed.",
+    "baseCommit": "f7a08d9a18eaae56abdf261f3a8d68bb2a6a2a91",
+    "file": "src/scoring/profit-streak.js",
+    "previousSourceSha256LF": "4b056d5b20124ba3ee675bfb1f32689ab13fe31f6ba9ee6471062c28f08bd206",
+    "sourceSha256LF": "9311f131ed3e4a762e239e1cdc7d7bd785add3deecdbfa22f484db4d8673fd3f",
+    "hashMethod": "scripts/gqs00-freeze.js sourceHashes(file)[0]",
+    "scope": "Only the display profitStreak: two neighbouring reports filed more than 550 days apart (a missing year, a changed fiscal year end or a very late report) end the count as a gap (labels decide only when a filing date is unknown); a newest filing more than 480 days before RUN_DATE_UTC gives null; a loss whose filing year is two or more years after its label carries no year. No score, rank, profitTierOf or stored SEC input change.",
+    "evidence": "tests/scoring/profit-streak.test.js; docs/gewinnjahre-doppelte-raenge-vorher-nachher-2026-12-27.md",
+    "review": "Pending independent blind review. No initialization or reseal.",
     "rollback": "Revert this source change and only this pending hash registration together in a reviewed new commit."
   },
   "p184G31Recency": {
@@ -474,8 +487,9 @@
     "hashMethod": "scripts/gqs00-freeze.js sourceHashes(file)[0]",
     "dependencies": "lib/home-listing.js and configs/home-listing.json are registered in dependencyFiles and required. The sourced homeListingProposal rows of configs/dup-issuer-shadow-table.json are a hand table outside the fingerprint, like the other hand tables.",
     "goldenImpact": "verify() rebuilds the golden traces: 0 score and 0 rank mismatches. A golden fixture is a single listing, so the comparator never decides there.",
-    "homeListingProposalSha256": "1cab08680fd5390d7662a77df1bed83fa52aaf93cdec591197ddb96838915652",
+    "homeListingProposalSha256": "64886fbe38652adfedfd8e8751a1828b9a580911ab7d2b769b225aaa673371ff",
     "homeListingProposalNote20261222": "One row added (Anthropic, home ANT, from the prospectus dated 2026-11-18): the vendor renamed the Nasdaq line and the firm held two ranks. No other row changed; previous value 1522d3699d92e1ee4fcde6c7cacb6d07bf6782cf3bc2dd92d56c4308134ac8aa.",
+    "homeListingProposalNote20261227": "Two rows added: SpaceX (home SPCX) and Lygend (home 2245.HK); each firm held two ranks because the vendor names of its two listings differ. No other proposal changed; previous value 1cab08680fd5390d7662a77df1bed83fa52aaf93cdec591197ddb96838915652.",
     "rebuildR23": {
       "date": "2026-11-07",
       "authority": "Codex verdict R23 on PR #89 (NOT APPROVED 98 %), Daylauf 15 lane sd-formel. Method decision Claude, pending the Codex review.",
@@ -842,110 +856,50 @@
     "rollback": "Set withholdThenFill to false in configs/exchange-quarter-policy.json, or revert the source change and this registration together.",
     "reviewFix13Dec": "Codex blind review round 1 (13.12.2026): S1 only when every cell it would withhold misses the exchange figure by itself (else withholdThenFillBlocked withheld-cell-agrees); an inner fill that fails leaves its reason (inner-...), which the shadow report keeps and counts; the fill-only report matches quarter cells by quarter end. Tests in tests/exchange-quarter-check.test.js and tests/exchange-check-report.test.js with break-once."
   },
-  "liquidFundsRunway20261227": {
-    "date": "2026-12-27",
-    "authority": "Correction order of 27.12.2026 for visibly wrong runway figures; draft for independent blind review by the other AI. No release claimed.",
-    "scope": "One shared runway rule: use the vendor combined liquid-funds line with same-row cash validation; conservative lamp evidence and fiscal-end agreement; SURVIVAL basis and four-week cash-only comparison. No score, threshold, weight, route, or rank outside SURVIVAL changes.",
+  "runwayWithheld20261228": {
+    "date": "2026-12-28",
+    "authority": "Interim for one data run in place of PR #302; draft for the independent blind review by the other AI. No release claimed.",
+    "scope": "With a cash outflow no SURVIVAL runway is shown (runwayBasis unproven where cash is known) and shortRunway is never judged; lampsUnjudged names it. Without an outflow nothing changes. No bound is calculated. No score, threshold, weight, route or rank outside SURVIVAL changes.",
     "files": [
-      "src/scoring/snapshot.js",
       "src/scoring/overview.js",
       "src/scoring/lamps.js",
       "src/scoring/score.js"
     ],
     "sourceSha256LF": {
-      "src/scoring/snapshot.js": "b864e7c0618fa2020cf7e0cfde2bf88f56a25999d1e07dba45a3cfb2e21429ff",
-      "src/scoring/overview.js": "086aa9766ca23c207d06d886fde63c6953d00433f0a0ba70e2b731b31aa54a60",
-      "src/scoring/lamps.js": "43f2db7073c125bd24ee966b7e147145b8cab02e64725281fa3301b436274298",
-      "src/scoring/score.js": "63cb1298ea7c62b7bf16cb5729c574fffe9f93eb3fe473d245e81d6324f4b81e"
+      "src/scoring/overview.js": "e2605be727ce466caa26abcf4ebd50486e0d56bb51df34b6344062b751bdc9d0",
+      "src/scoring/lamps.js": "2139c29ad3cf0de6af82c5f808a875272f0ec3c83cc02b405e673d8be7113acd",
+      "src/scoring/score.js": "10fbf49182c8b44a0401f1a77b95998e546357465c98d0c0be69aa7db8636627"
     },
     "previousPendingSha256LF": {
-      "src/scoring/snapshot.js": "f1d15da18e0ab21eb408e735b7a6018309945d4377139faa4c26b5a6fd475dec",
       "src/scoring/overview.js": "bb025e2562ab28868d7b5ed0f107f354cc5c38bdca7f063249f720fed93a65f7",
       "src/scoring/lamps.js": "1d5851e16ecb8c2a316ca2a87cfb81ddd5f49a6a682141161f790b22773d6f0a",
       "src/scoring/score.js": "720714c20b2b1e749ec27128da5a13fdbd6c511ac8af244407593de46559d529"
     },
-    "evidence": "tests/liquid-funds-runway.test.js: vendor-shaped ELVN, JOBY, IONS, WOLF and 4023.T cases supplied in the brief, mapper/FX/INDOMIM scale, missing inputs, period tolerance, SURVIVAL order and comparison end. On the old implementation 19 behavior tests failed, WOLF and the route score/rank control passed. Additional lamp, overview, export-validation and comparison deadline tests. Independent blind review pending. Before/after of every export on the stored inputs of 26.12.2026: docs/kassenreichweite-vorher-nachher-2026-12-27.md.",
-    "goldenImpact": "Verified through tests/scoring/gqs00-freeze.test.js and scripts/gqs00-freeze.js --verify: 25 golden cases and 13 branches pass, no changed goldenTraces entry. No score or rank mismatch in the existing seal verification.",
-    "rollback": "Revert this correction and its pending hash registration together in a reviewed new commit; retain historical seals and stored data. The cash-only comparison ends by data day 2027-01-25."
+    "evidence": "tests/runway-withheld.test.js. On the stored packets of 26.12.2026 the old code reproduces all 175 published SURVIVAL figures and every published lamp; the new code empties all 108 finite figures, and every withdrawn lamp carries the marker.",
+    "goldenImpact": "See tests/scoring/gqs00-freeze.test.js: no goldenTraces entry changes.",
+    "rollback": "Revert this commit before merging PR #302; it carries its own registration."
   },
-  "runwayProvable20261228": {
-    "date": "2026-12-28",
-    "authority": "Addition to PR #302; draft for the independent blind review by the other AI. No release claimed.",
-    "scope": "Figure only: without the vendor's combined line a SURVIVAL runway stands only where cash and current assets less receivables print as the same whole quarter; otherwise it is withheld with runwayBasis unproven. The lamp shortRunway follows the stored combined line and bare cash elsewhere; the conservative lamp verdict of liquidFundsRunway20261227 waits for its own step. No score, threshold, weight, route or rank outside SURVIVAL changes.",
+  "runwayInputs20261229": {
+    "date": "2026-12-29",
+    "authority": "PR #302 in its second design, on top of the interim of 28.12.2026; draft for the independent blind review by the other AI. No release claimed.",
+    "scope": "SURVIVAL runway and the lamp shortRunway: for a cash outflow the ratio, the limit of eight quarters and the verdict are cashRunway() in src/scoring/snapshot.js. lib/runway-inputs.js (not sealed) writes, validates and reads meta.runwayInputs, one vendor answer of one full pull, and calculates nothing. Without the field, or with a readable newest cash flow of zero or more, everything behaves exactly like the interim. No score, threshold, weight, route or rank outside SURVIVAL changes.",
     "files": [
       "src/scoring/snapshot.js",
+      "src/scoring/overview.js",
       "src/scoring/lamps.js"
     ],
     "sourceSha256LF": {
-      "src/scoring/snapshot.js": "831c6eb4684389475d12e441c5574867238b4350a10c43da3b6e083495734155",
-      "src/scoring/lamps.js": "e1155b135e32ef06c8fbd6d09b99c651309064ab067695d7aee282e3ee9ac597"
+      "src/scoring/snapshot.js": "a1b0f2757bd8fccec042545a7edc8ec5b91921775ee51a0976f5f35b891b53e4",
+      "src/scoring/overview.js": "4fab24df8b3ae0836bd3ec4ac97dc296fe2d0af2664b56ba27e9400af5ffac77",
+      "src/scoring/lamps.js": "acf9ed9cbb99dc2b2d094e6ab8ed614e764be79f51d773ef06db17bb0a03491c"
     },
     "previousPendingSha256LF": {
-      "src/scoring/snapshot.js": "b864e7c0618fa2020cf7e0cfde2bf88f56a25999d1e07dba45a3cfb2e21429ff",
-      "src/scoring/lamps.js": "43f2db7073c125bd24ee966b7e147145b8cab02e64725281fa3301b436274298"
+      "src/scoring/snapshot.js": "f1d15da18e0ab21eb408e735b7a6018309945d4377139faa4c26b5a6fd475dec",
+      "src/scoring/overview.js": "e2605be727ce466caa26abcf4ebd50486e0d56bb51df34b6344062b751bdc9d0",
+      "src/scoring/lamps.js": "2139c29ad3cf0de6af82c5f808a875272f0ec3c83cc02b405e673d8be7113acd"
     },
-    "evidence": "tests/runway-unproven.test.js, tests/liquid-funds-runway.test.js, tests/scoring/lamps.test.js.",
+    "evidence": "tests/runway-inputs.test.js, tests/runway-inputs-chain.test.js, tests/runway-withheld.test.js. On the stored packets of 26.12.2026 (none carries the field) figures, lamps, markers, scores, routes and ranks equal the interim for all 16,095 firms.",
     "goldenImpact": "See tests/scoring/gqs00-freeze.test.js: no goldenTraces entry changes.",
-    "rollback": "Revert this commit and its registration together."
-  },
-  "runwayLampUnjudged20261228": {
-    "date": "2026-12-28",
-    "authority": "Addition to PR #302; draft for the independent blind review by the other AI. No release claimed.",
-    "scope": "Lamp only: shortRunway takes the conservative verdict of liquidFundsRunway20261227; lampsUnjudged names a dark lamp whose verdict is open while a balance it reads has no usable combined line. No score, threshold, weight, route or rank changes.",
-    "files": [
-      "src/scoring/lamps.js",
-      "src/scoring/score.js"
-    ],
-    "sourceSha256LF": {
-      "src/scoring/lamps.js": "af5a0da865c2e6b66ec9cdfc75858d40b4034dcd53326b7e451b6bb45a66361d",
-      "src/scoring/score.js": "2516267885ad61e9e6fc38ad58557377eecc42290e8a2e0b81c4e6c16efcea8d"
-    },
-    "previousPendingSha256LF": {
-      "src/scoring/lamps.js": "e1155b135e32ef06c8fbd6d09b99c651309064ab067695d7aee282e3ee9ac597",
-      "src/scoring/score.js": "63cb1298ea7c62b7bf16cb5729c574fffe9f93eb3fe473d245e81d6324f4b81e"
-    },
-    "evidence": "tests/runway-lamp-unjudged.test.js, tests/liquid-funds-runway.test.js, tests/scoring/lamps.test.js.",
-    "goldenImpact": "See tests/scoring/gqs00-freeze.test.js: no goldenTraces entry changes.",
-    "rollback": "Revert this commit and its registration together."
-  },
-  "runwayContradictions20261228": {
-    "date": "2026-12-28",
-    "authority": "Correction of PR #302 after its blind review; draft for the next blind review by the other AI. No release claimed.",
-    "scope": "A balance row whose parts contradict each other (a negative part, the combined line below cash, cash or the combined line plus receivables above current assets, no named currency) proves nothing: the SURVIVAL figure is withheld as unproven and shortRunway is open and named in lampsUnjudged. The upper bound is no longer raised to cash. No score, threshold, weight, route or rank outside SURVIVAL changes.",
-    "files": [
-      "src/scoring/snapshot.js",
-      "src/scoring/lamps.js"
-    ],
-    "sourceSha256LF": {
-      "src/scoring/snapshot.js": "20a55c31950b71db6577af3d02c4ac0b4e820b5d98363331eb68bfca15ec7969",
-      "src/scoring/lamps.js": "acb7aa4ae6df1eb02441873326b727aab42d0211a53a5961c600f962c7abdf03"
-    },
-    "previousPendingSha256LF": {
-      "src/scoring/snapshot.js": "831c6eb4684389475d12e441c5574867238b4350a10c43da3b6e083495734155",
-      "src/scoring/lamps.js": "af5a0da865c2e6b66ec9cdfc75858d40b4034dcd53326b7e451b6bb45a66361d"
-    },
-    "evidence": "tests/runway-contradictions.test.js, tests/runway-unproven.test.js, tests/runway-lamp-unjudged.test.js, tests/liquid-funds-runway.test.js.",
-    "goldenImpact": "See tests/scoring/gqs00-freeze.test.js: no goldenTraces entry changes.",
-    "rollback": "Revert this commit and its registration together."
-  },
-  "runwayChain20261228": {
-    "date": "2026-12-28",
-    "authority": "Correction after the second blind review of PR #302; draft for the independent blind review by the other AI. No release claimed.",
-    "scope": "Runway and lamp shortRunway only. Limits are compared with one named relative tolerance (1e-14), so that no decision depends on a currency factor. An input that was delivered but is not usable (amount, date, currency) withholds figure and verdict. Every open verdict beside a known cash outflow is named in lampsUnjudged, now also when only the dates lie apart. No score, threshold, weight, route or rank outside SURVIVAL changes.",
-    "files": [
-      "src/scoring/snapshot.js",
-      "src/scoring/lamps.js"
-    ],
-    "sourceSha256LF": {
-      "src/scoring/snapshot.js": "7e95838123b88a95bdbd7098d59c0a9f1224bfc5e3a1db510ae40122bdc8ff2f",
-      "src/scoring/lamps.js": "af68cb22bcf69ced42c26bd822add1a0216b02c6559f31e910435315a97a117d"
-    },
-    "previousPendingSha256LF": {
-      "src/scoring/snapshot.js": "20a55c31950b71db6577af3d02c4ac0b4e820b5d98363331eb68bfca15ec7969",
-      "src/scoring/lamps.js": "acb7aa4ae6df1eb02441873326b727aab42d0211a53a5961c600f962c7abdf03"
-    },
-    "evidence": "tests/runway-chain.test.js compares vendor answer, mapper, conversion, storage, SURVIVAL row and export check with an independent integer oracle. On the stored packets of 26.12.2026 every figure, lamp, marker and place equals the previous head.",
-    "goldenImpact": "See tests/scoring/gqs00-freeze.test.js: no goldenTraces entry changes.",
-    "rollback": "Revert this commit; the previous registration names the hashes before it."
+    "rollback": "Revert the commit; stored packets keep an unread field."
   }
 }

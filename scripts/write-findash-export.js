@@ -48,6 +48,7 @@ const { boardStatus: boardStatusOf } = require('../src/scoring/board-status.js')
 const { TIERS } = require('../src/scoring/profit-tier.js'); // 1.2: profitTier-Enum
 const { mcapKlasseOf } = require('../src/scoring/score.js'); // validateGeo: the size class must follow marketCap
 const { smallcapSplitOn, istSmallcap, teileNachGroesse, splitKopf, overviewBinding } = require('../lib/smallcap-split.js'); // W21 draft, off by default
+const { RUNWAY_BASIS } = require('../src/scoring/snapshot.js');
 // P89 SHADOW (master decision on review finding 2): the class table is validated strictly
 // (lib throws, the PR check tests this exact file), but a shadow table must never abort the
 // live daily export. On a load/validation error every row gets rankGrundShadow = null and the
@@ -394,6 +395,9 @@ function kartenFelder(ticker, snapshotStore) {
   return { ...rest, ...(abl.fcfAnzeige || fcfAnzeigeAus(null)) };
 }
 
+/** 28.12.2026: is the FCF margin withheld by the hand table (002939.SZ)? @param {object|null} snap Prepared snapshot. @returns {boolean} */
+function fcfMarginHeld(snap) { return Boolean(snap?.metrics?.fcfMarginTTM?.financialMissing); }
+
 /**
  * The FCF margin of one snapshot for the card with source and period, or (no margin keys) its reason code.
  * @param {object|null} snap Snapshot after the FCF overlay (scripts/fcf-ttm-overlay.js), null when none.
@@ -405,6 +409,7 @@ function fcfAnzeigeAus(snap) {
   if (!snap) return leer('no-snapshot');
   const meta = snap.meta || {};
   if (meta.fcfMarginTTMSuppressed) return leer('suppressed');
+  if (fcfMarginHeld(snap)) return leer('implausible'); // the sentence is in financialDataReasons
   const v = metricVal(snap, 'fcfMarginTTM');
   if (!Number.isFinite(v)) {
     const code = typeof meta.fcfMarginTTMReason === 'string' ? meta.fcfMarginTTMReason : '';
@@ -445,6 +450,7 @@ const { smallcapCapStatus } = require('../lib/size-exits.js');
 const { prepareSnapshot: prepareYahooQ4Snapshot } = require('../lib/yahoo-q4-known-cases.js');
 const { financialReasons, storeHeld } = require('../lib/financial-known-cases.js');
 const { revGrowthLeg, REV_GROWTH_BASES, isoTag } = require('../lib/rev-growth-basis.js');
+const { shownGrowthHold } = require('../lib/shown-growth-hold.js');
 const { readValueFlags, valueFlagProblems } = require('../lib/value-open-items.js');
 const { loadDupIssuerShadowTable, secondaryIndex, applyDupIssuerShadow, homeListingIndex, dupIssuerRankGrund } = require('../lib/dup-issuer-shadow-table.js');
 const { loadRegistry, computeClassesShadow, deviationPct } = require('../lib/mcap-classes-shadow.js');
@@ -532,6 +538,7 @@ function snapAbleitungenFuer(ticker, snapshotStore = 'main') {
     correctedMarketCap: marketCapGuard.table[ticker] ? snap?.marketCap?.value : null,
     overviewHold: overviewGrowthHold(ticker, snap),
     wachstum: snap ? revGrowthLeg(snap) : null,
+    growthHold: snap && typeof shownGrowthHold === 'function' ? shownGrowthHold(snap) : null,
     meta: snap ? snap.meta : null, // issuer of the shown listing, for the held-sibling hint
     // Newest stored quarter end with a value, for the hint `neuerer-bericht` (a later report than the shown period). Self-contained:
     // tests/smallcap-store-evidence-p159.test.js extracts this function without the module's other bindings.
@@ -553,6 +560,7 @@ function snapAbleitungenFuer(ticker, snapshotStore = 'main') {
     fcfSchatten: snap ? fcfSchattenJeAlpha(snap, ticker) : null, // P87, additiv
     // Card data contract 23.11.2026; inert where this function is extracted without the module (P159 test).
     fcfAnzeige: typeof fcfAnzeigeAus === 'function' ? fcfAnzeigeAus(snap) : null,
+    fcfHeld: typeof fcfMarginHeld === 'function' && fcfMarginHeld(snap),
     // Stufe 4 label `newerPeriod`, compact facts only. typeof: tests/smallcap-store-evidence-p159.test.js extracts this function
     // without the module's bindings (like g31Export above); the writer itself always has the helper.
     newerPeriodFacts: snap && typeof newerPeriodFacts === 'function' ? newerPeriodFacts(snap, dataDay(), nextReportOf(ticker)) : null,
@@ -841,12 +849,12 @@ function ffoGrund(s) {
 }
 
 // EX-03: the live reason for an empty revGrowthYoYPct is the G31 v1 candidate's own missing reason
-// (lib/g31-recency.js, the same text as g31Shadow.v1.reason, which stays untouched).
+// (lib/g31-recency.js); shared display holds below take precedence over a numeric shadow.
 const WACHSTUM_GRUND_FEHLT = 'Grund nicht im Datenstand: Die Wachstumsrechnung dieses Exports nennt für das leere Umsatzwachstum keinen Grund.';
 /** Appends ffoReason and revGrowthReason (absent where they do not apply). The mappers call it right after the growth
  * fields, so the P88 and G31 shadow keys keep their place at the end of the row.
  * @param {object} out Mapped board or overview row. @param {*} snapshotStore 'smallcap' or anything else (main).
- * @returns {object} The same row; no existing key changes. */
+ * @returns {object} The same row, with shared growth holds applied before provenance. */
 function ergaenzeTextGruende(out, snapshotStore) {
   const flat = Object.hasOwn(out, 'overviewKind');
   if ((flat ? out.overviewKind : out.overview?.kind) === 'ffo-badge' && (flat ? out.overviewValue : out.overview.value) === null) {
@@ -855,6 +863,35 @@ function ergaenzeTextGruende(out, snapshotStore) {
   if (out.revGrowthYoYPct === null && Object.hasOwn(out, 'g31Shadow')) {
     const v1 = out.g31Shadow?.v1;
     out.revGrowthReason = (v1 && v1.pct === null && v1.reason) || (!v1 && out.g31Shadow?.reason) || WACHSTUM_GRUND_FEHLT;
+  }
+  if (Object.hasOwn(out, 'runwayQuarters')) return out;
+  const derivations = snapAbleitungenFuer(out.ticker, snapshotStore === 'smallcap' ? 'smallcap' : 'main');
+  // Without its margin the companion would silently fall back to growth alone, so it goes with a withheld margin.
+  if (derivations.fcfHeld) {
+    if (flat) out.overviewCompanion = null;
+    else if (out.overview) out.overview.companion = null;
+  }
+  const hold = derivations.growthHold;
+  const kind = flat ? out.overviewKind : out.overview?.kind;
+  const companion = flat ? out.overviewCompanion : out.overview?.companion;
+  const badgeValue = kind === 'revenue-badge' ? (flat ? out.overviewValue : out.overview?.value) : null;
+  if (hold && (out.revGrowthYoYPct != null || companion != null || badgeValue != null)) {
+    if (out.revGrowthYoYPct != null) out.revGrowthReason = hold.reason;
+    for (const key of Object.keys(out)) if (key.startsWith('revGrowth') && key !== 'revGrowthReason') out[key] = null;
+    out.revGrowthBasis = 'none';
+    out.g31Shadow = { v1: { pct: null, basis: 'none', periodEnd: null, reason: out.revGrowthReason } };
+    out.g31Hinweis = DEFINITION_HINTS.get(out.ticker) ?? null;
+    if (flat) out.overviewCompanion = null;
+    else if (out.overview) out.overview.companion = null;
+    if (kind === 'revenue-badge') {
+      if (flat) out.overviewValue = null;
+      else out.overview.value = null;
+      out.overviewPeriod = { basis: 'none', periodEnd: null, priorPeriodEnd: null, reason: hold.reason };
+      out.overviewValueLegacy = null;
+      out.overviewPeriodLegacy = null;
+      if (out.g31OverviewShadow) out.g31OverviewShadow = { value: null, reason: hold.reason };
+    }
+    setNewerPeriod(out, derivations.newerPeriodFacts);
   }
   return out;
 }
@@ -1152,22 +1189,39 @@ function belegteAchsen(coverageAxes) {
 // Survival-Zeilen sind nie gescort und tragen coverageAxes nie — sie laufen NICHT durch
 // dieses Gate (s. buildSurvival/validateSurvivalRow), sonst haetten sie geschlossen alle 101
 // ihren Runway-Rang verloren.
-// ranking: Set of all tickers of the ranking the row stands in (for a short list: its full
-// cohort track). Without it (single-row callers) only the coverage reasons are decided.
+// ranking: rankableTickers of the ranking the row stands in (for a short list: its full
+// board, across both tracks). Without it (single-row callers) only the coverage reasons are decided.
 function rangGrund(row, ranking) {
   const a = belegteAchsen(row && row.coverageAxes);
   if (!a) return 'coverageUnbekannt';
   // QC-Formel (Nenner < RANK_GATE_MIN_NENNER): nie gemessen, nie gegated
   if (a.m >= RANK_GATE_MIN_NENNER && a.n < RANK_MIN_AXES) return 'zuWenigBelegteAchsen';
   // Brief sd-dup (18.10.2026): no firm twice in a ranking. A listing that is not the hand table's
-  // home listing keeps its row and data but holds no rank when the home listing stands in the
+  // home listing keeps its row and data but holds no rank when the home listing can hold one in the
   // same ranking (all scored boards, incl. quality/ and smallcap/; survival never passes this
-  // gate). Existing reasons take precedence.
+  // gate). When the home listing is absent or fails the coverage gate above, the issuer's first
+  // listing in table order that passes it carries the rank. Existing reasons take precedence.
   if (!ranking) return null;
   if (_homeListing === null) ladeDupIssuerShadowTable();
   return dupIssuerRankGrund(row && row.ticker, _homeListing, ranking);
 }
-const tickerSet = (rows) => new Set((rows || []).map((r) => r && r.ticker));
+// The tickers that can hold a rank by the coverage gate. The one source of every ranking set, for builder and
+// validator: a listing without a rank of its own must not take the rank of another listing of its issuer
+// (the issuer dedup in src/scoring/score.js asks the same first, key keinRang).
+const rankableTickers = (rows) => new Set((rows || []).filter((r) => r && !rangGrund(r)).map((r) => r.ticker));
+// The rankings option of a short list, from its full cohort: engine rows when building, the written full board in --check.
+const cohortRankings = (board) => Object.fromEntries(COHORT_TRACKS.map((track) => [track, rankableTickers(board[track])]));
+// One issuer per board, including both size lists; supplied full-cohort sets also cover capped rows.
+function boardRanking(board, rankings) {
+  return new Set(COHORT_TRACKS.flatMap(track => [...(rankings?.[track] || rankableTickers([
+    ...listOrEmpty(board[track]), ...listOrEmpty(board[track + 'Smallcap']),
+  ]))]));
+}
+// Builder side of boardRanking: a row the mapper drops for its market cap is not in the written file, so the
+// second listing keeps the rank. The validator derives the same set from the file. Same store and floor as the mapper.
+function writtenRanking(board, rankings, snapshotStore, floor) {
+  return new Set([...boardRanking(board, rankings)].filter(ticker => !marketCapVerwerfGrund({ ticker }, snapshotStore, floor)));
+}
 // Vergibt die Raenge EINER score-desc-Liste: eine gegatete Zeile bekommt rank:null + Grund
 // und verbraucht KEINE Rangnummer — die uebrigen bleiben dadurch luecken- und sprungfrei
 // 1..k. Sie behaelt ihre Array-Position (Score-Ordnung bleibt lesbar) und ihren Score.
@@ -1178,11 +1232,11 @@ const tickerSet = (rows) => new Set((rows || []).map((r) => r && r.ticker));
 // ersten Nacht auf fast jedem Board und niemand laese sie mehr. Alarm-Ermuedung ist ein
 // echter Schaden, und eine Schwelle auf einer nie gemessenen Grundgesamtheit ist keine
 // Schwelle. Die gekappten Listen behalten sie unveraendert (Pruefung 7b im Waechter).
-// opts.ranking: tickers of the whole ranking (short lists pass their full cohort track);
+// opts.ranking: rankableTickers of the whole ranking (boards pass both full cohort tracks);
 // default is the list itself.
 function vergebeRaenge(rows, wo, opts = {}) {
   let rang = 0, entrangt = 0;
-  const ranking = opts.ranking || tickerSet(rows);
+  const ranking = opts.ranking || rankableTickers(rows);
   for (const row of rows) {
     const grund = rangGrund(row, ranking);
     if (grund) { row.rank = null; row.rankGrund = grund; entrangt++; }
@@ -1312,8 +1366,7 @@ function mapSurvivalRow(r, i) {
     rankGrund: null,   // survival laeuft NIE durch das Belegbarkeits-Gate (nie gescort)
     ticker: r.ticker,
     runwayQuarters: r.runwayQuarters,  // number|null, 9999 = inf-runway sentinel
-    runwayBasis: r.runwayBasis ?? null,
-    runwayQuartersCashOnly: r.runwayQuartersCashOnly != null && comparisonShown('runwayCashOnly') ? r.runwayQuartersCashOnly : null,
+    runwayBasis: r.runwayBasis ?? null, // RUNWAY_BASES; 'unproven' = figure withheld
     lamps: r.lamps || [],
     ...(r.lampsUnjudged?.length ? { lampsUnjudged: r.lampsUnjudged } : {}), // lamps.js unjudgedLamps(); absent = nothing open
   };
@@ -1328,7 +1381,7 @@ function mapSurvivalRow(r, i) {
 //                outputs/hypergrowth/full/ herein). Sonst ist alles identisch: dieselben
 //                Mapper, dieselbe Rangvergabe, dieselbe Schema-Huelle.
 // opts.rangOpts — an vergebeRaenge durchgereicht ({warn:false} fuer die Vollboards).
-// opts.rankings — {profitable, unprofitable} Sets of the full cohort tickers (short lists, brief sd-dup).
+// opts.rankings — cohortRankings of the full cohort (short lists, brief sd-dup).
 // opts.deliveryMode / cohortCounts - T194 delivery disclosure for production HG boards.
 //                Generic callers can omit both and retain the legacy reusable seam.
 function isNonNegativeInteger(value) {
@@ -1373,6 +1426,7 @@ function buildBoard(id, coverage, opts = {}) {
   const srcDir = opts.srcDir || HG_DIR;
   const rangOpts = opts.rangOpts;
   const b = opts.sourceBoard || readJSON(path.join(srcDir, id + '.json'));
+  const ranking = writtenRanking(b, opts.rankings);
   const board = {
     schema: SCHEMA,
     generated_at: new Date().toISOString(),
@@ -1380,8 +1434,8 @@ function buildBoard(id, coverage, opts = {}) {
     boardStatus: boardStatusOf(id),                 // 'core' (Court-PASSED) | 'diagnostic' (unbewiesen, 2.1)
     coverage,                                       // {status,degraded,blocked,coverage_pct} | null
     mcapBounds: readMcapBounds(),                   // [p20,p40,p60,p80] USD | null — macht mcapBand lesbar
-    profitable: vergebeRaenge((b.profitable || []).map(mapBoardRow).filter(Boolean).map(mitAnnualPairsSchatten).map(mitFcfSchatten(id)), (opts.label || id) + '.profitable', { ...rangOpts, ranking: opts.rankings?.profitable }),
-    unprofitable: vergebeRaenge((b.unprofitable || []).map(mapBoardRow).filter(Boolean).map(mitAnnualPairsSchatten).map(mitFcfSchatten(id)), (opts.label || id) + '.unprofitable', { ...rangOpts, ranking: opts.rankings?.unprofitable }),
+    profitable: vergebeRaenge((b.profitable || []).map(mapBoardRow).filter(Boolean).map(mitAnnualPairsSchatten).map(mitFcfSchatten(id)), (opts.label || id) + '.profitable', { ...rangOpts, ranking }),
+    unprofitable: vergebeRaenge((b.unprofitable || []).map(mapBoardRow).filter(Boolean).map(mitAnnualPairsSchatten).map(mitFcfSchatten(id)), (opts.label || id) + '.unprofitable', { ...rangOpts, ranking }),
   };
   if (opts.deliveryMode) {
     board.cohortDelivery = cohortDeliveryFor(id, board, opts.deliveryMode, opts.cohortCounts);
@@ -1422,8 +1476,9 @@ function exportMcapKlasse(row) {
 
 // Main lists without small caps and the small caps as their own lists, both cut from the FULL cohort
 // before the cap. Same rows, same scores; each list gets its own ranks and its own cohortDelivery.
-// The issuer dedup still looks at the whole cohort track (rankings), as on the unsplit board.
+// The issuer rank rule looks at both full cohort tracks, as on the unsplit board.
 function buildSplitBoard(id, coverage, source, rankings) {
+  rankings = rankings || cohortRankings(source);
   const teile = Object.fromEntries(COHORT_TRACKS.map(track => [track, teileNachGroesse(source[track], exportMcapKlasse)]));
   const liste = (teil) => buildBoard(id, coverage, {
     label: teil === 'small' ? id + '.smallcap' : id, // W21: rank warnings name the list
@@ -1624,14 +1679,15 @@ function qualityStem(file) { return file.replace(/^quality-/, '').replace(/\.jso
 function buildQualityBoard(file, coverage, qualityDir) {
   const stem = qualityStem(file);
   const b = readJSON(path.join(qualityDir || QUALITY_DIR, file));
+  const ranking = writtenRanking(b);
   return {
     schema: SCHEMA,
     generated_at: new Date().toISOString(),
     branch: stem,                                   // = filename stem (prefix dropped)
     boardStatus: boardStatusOf('quality-' + stem),  // always 'diagnostic' by construction (board-status.js)
     coverage,
-    profitable: vergebeRaenge((b.profitable || []).map(mapBoardRow).filter(Boolean), 'quality/' + qualityStem(file) + '.profitable'),
-    unprofitable: vergebeRaenge((b.unprofitable || []).map(mapBoardRow).filter(Boolean), 'quality/' + qualityStem(file) + '.unprofitable'),
+    profitable: vergebeRaenge((b.profitable || []).map(mapBoardRow).filter(Boolean), 'quality/' + qualityStem(file) + '.profitable', { ranking }),
+    unprofitable: vergebeRaenge((b.unprofitable || []).map(mapBoardRow).filter(Boolean), 'quality/' + qualityStem(file) + '.unprofitable', { ranking }),
   };
 }
 
@@ -1780,14 +1836,15 @@ function smallcapGrowthSource() {
 function buildSmallcapBoard(file, coverage, smallcapDir) {
   const stem = smallcapStem(file);
   const b = readJSON(path.join(smallcapDir || SMALLCAP_DIR, file));
+  const ranking = writtenRanking(b, undefined, smallcapGrowthSource(), require('../configs/market-cap-floors.json').smallcapUsd);
   return {
     schema: SCHEMA,
     generated_at: new Date().toISOString(),
     branch: stem,
     boardStatus: boardStatusOf('smallcap-' + stem), // always 'diagnostic' by construction (board-status.js)
     coverage,
-    profitable: vergebeRaenge((b.profitable || []).map((r, i) => mapBoardRow(r, i, smallcapGrowthSource(), require('../configs/market-cap-floors.json').smallcapUsd)).filter(Boolean).map(zaehleUndatiertSmallcap), 'smallcap/' + smallcapStem(file) + '.profitable'),
-    unprofitable: vergebeRaenge((b.unprofitable || []).map((r, i) => mapBoardRow(r, i, smallcapGrowthSource(), require('../configs/market-cap-floors.json').smallcapUsd)).filter(Boolean).map(zaehleUndatiertSmallcap), 'smallcap/' + smallcapStem(file) + '.unprofitable'),
+    profitable: vergebeRaenge((b.profitable || []).map((r, i) => mapBoardRow(r, i, smallcapGrowthSource(), require('../configs/market-cap-floors.json').smallcapUsd)).filter(Boolean).map(zaehleUndatiertSmallcap), 'smallcap/' + smallcapStem(file) + '.profitable', { ranking }),
+    unprofitable: vergebeRaenge((b.unprofitable || []).map((r, i) => mapBoardRow(r, i, smallcapGrowthSource(), require('../configs/market-cap-floors.json').smallcapUsd)).filter(Boolean).map(zaehleUndatiertSmallcap), 'smallcap/' + smallcapStem(file) + '.unprofitable', { ranking }),
   };
 }
 
@@ -1959,13 +2016,12 @@ function build(seam = {}) {
   const opts = { assertFinite: true };         // fail loud on a NaN/Inf, never silent-null (A-lib-08)
   for (const id of BRANCHES) {
     if (smallcapSplitOn()) { // W21 draft, off by default
-      const rankings = Object.fromEntries(COHORT_TRACKS.map(track => [track, tickerSet(sourceBoards[id][track])]));
-      writeJsonAtomic(path.join(OUT_DIR, id + '.json'), buildSplitBoard(id, coverage, sourceBoards[id], rankings), opts);
+      writeJsonAtomic(path.join(OUT_DIR, id + '.json'), buildSplitBoard(id, coverage, sourceBoards[id]), opts);
       continue;
     }
     writeJsonAtomic(path.join(OUT_DIR, id + '.json'), buildBoard(id, coverage, {
       sourceBoard: Object.fromEntries(COHORT_TRACKS.map(track => [track, sourceBoards[id][track].slice(0, BOARD_TRACK_CAP)])),
-      rankings: Object.fromEntries(COHORT_TRACKS.map(track => [track, tickerSet(sourceBoards[id][track])])), // brief sd-dup: one ranking = the full cohort
+      rankings: cohortRankings(sourceBoards[id]), // brief sd-dup: one ranking = the full cohort
       deliveryMode: 'topN',
       cohortCounts: cohortCounts && cohortCounts[id],
     }), opts);
@@ -2562,13 +2618,13 @@ function checkLampsUnjudged(r, where, errs) {
   if (!Array.isArray(u) || !u.length || new Set(u).size !== u.length || u.some(l => !UNJUDGED_LAMPS.includes(l) || (Array.isArray(r.lamps) && r.lamps.includes(l)))) errs.push(`${where}: lampsUnjudged=${JSON.stringify(u)}`);
 }
 
-// What a SURVIVAL figure counts. 'unproven' stands exactly beside a withheld figure: the stored inputs do not prove it, or an
-// input was delivered but is not usable. null beside an empty figure means that an input is missing.
-const RUNWAY_BASES = Object.freeze(['cash-only', 'cash-and-short-term-investments', 'unproven']);
+// 'unproven' stands exactly beside a withheld figure (lib/runway-inputs.js), the money basis exactly beside a finite one.
+// null beside an empty figure means that an input is missing, null beside 9999 that no cash flows out.
+const RUNWAY_BASES = Object.freeze([RUNWAY_BASIS, 'unproven']);
 function checkRunwayBasis(r, where, errs) {
   const { runwayBasis: basis, runwayQuarters: q } = r;
-  if (basis !== null && !RUNWAY_BASES.includes(basis)) errs.push(where + ': runwayBasis invalid');
-  else if (basis !== null && (basis === 'unproven') !== (q === null)) errs.push(`${where}: runwayBasis=${JSON.stringify(basis)} beside runwayQuarters=${q}`);
+  if (basis !== null && !RUNWAY_BASES.includes(basis)) errs.push(`${where}: runwayBasis=${JSON.stringify(basis)}`);
+  else if (basis === 'unproven' ? q !== null : (basis === null) !== (q === null || q === 9999)) errs.push(`${where}: runwayBasis=${JSON.stringify(basis)} beside runwayQuarters=${q}`);
 }
 
 function validateSurvivalRow(r, where, errs) {
@@ -2589,7 +2645,6 @@ function validateSurvivalRow(r, where, errs) {
   if (!('runwayQuarters' in r)) errs.push(`${where}: runwayQuarters missing`);
   else if (r.runwayQuarters !== null && !Number.isFinite(r.runwayQuarters)) errs.push(`${where}: runwayQuarters not finite|null`);
   if ('runwayBasis' in r) checkRunwayBasis(r, where, errs);
-  if ('runwayQuartersCashOnly' in r) checkNumOrNull(r, 'runwayQuartersCashOnly', where, errs);
   if (!Array.isArray(r.lamps)) errs.push(`${where}: lamps not array`);
   checkLampsUnjudged(r, where, errs);
   validateGeo(r, where, errs);
@@ -2769,7 +2824,7 @@ function validateFile(mk, kind, errs, opts = {}) {
   }
   if (kind === 'overview') {
     if (!Array.isArray(mk.rows)) { errs.push('overview: rows not array'); return; }
-    const ranking = tickerSet(mk.rows); // brief sd-dup: the flat overview is its own ranking
+    const ranking = rankableTickers(mk.rows); // brief sd-dup: the flat overview is its own ranking
     mk.rows.forEach((r, i) => validateOverviewRow(r, `overview[${i}]`, errs, ranking));
     checkRankSequence(mk.rows, 'overview.rows', errs);     // R2.18 (a)
     checkScoreDescending(mk.rows, 'overview.rows', errs);  // R2.18 (b) — overview.json is globally score-desc
@@ -2777,7 +2832,7 @@ function validateFile(mk, kind, errs, opts = {}) {
     mk.rows.forEach((r, i) => { if (r && 'newerPeriod' in r && !validNewerPeriod(r.newerPeriod)) errs.push(`overview[${i}]: newerPeriod outside its contract`); });
     if (splitPresent(mk, SPLIT_FIELDS.overview, 'overview', errs)) { // W21 draft
       const small = listOrEmpty(mk.rowsSmallcap);
-      const rankingS = tickerSet(small);
+      const rankingS = rankableTickers(small);
       small.forEach((r, i) => validateOverviewRow(r, `overview.smallcap[${i}]`, errs, rankingS));
       checkSmallcapSplit(mk.rows, small, 'overview', errs); // also rank sequence and score order of the small list
       checkRowsExpected(mk, SPLIT_LISTS.overview, 'overview', errs);
@@ -2801,11 +2856,10 @@ function validateFile(mk, kind, errs, opts = {}) {
   if (opts.deliveryMode) {
     validateCohortDelivery(mk, kind, errs, { mode: opts.deliveryMode, counts: opts.cohortCounts });
   }
-  // brief sd-dup: a short list is checked against its full cohort track (opts.rankings), else itself.
-  const rankingP = opts.rankings?.profitable || tickerSet(mk.profitable);
-  const rankingU = opts.rankings?.unprofitable || tickerSet(mk.unprofitable);
-  (mk.profitable || []).forEach((r, i) => validateBoardRow(r, `${kind}.profitable[${i}]`, errs, rankingP));
-  (mk.unprofitable || []).forEach((r, i) => validateBoardRow(r, `${kind}.unprofitable[${i}]`, errs, rankingU));
+  // Both tracks share one issuer set, including the small-cap lists and any supplied full cohort.
+  const ranking = boardRanking(mk, opts.rankings);
+  (mk.profitable || []).forEach((r, i) => validateBoardRow(r, `${kind}.profitable[${i}]`, errs, ranking));
+  (mk.unprofitable || []).forEach((r, i) => validateBoardRow(r, `${kind}.unprofitable[${i}]`, errs, ranking));
   // W21 draft: the small-cap lists (absent without the switch) get the same homogeneity, period and scale checks.
   const alleZeilen = [].concat(mk.profitable || [], mk.unprofitable || [], mk.profitableSmallcap || [], mk.unprofitableSmallcap || []);
   checkFeldHomogen(alleZeilen, 'einmalertragPrognose', kind, errs);
@@ -2833,7 +2887,7 @@ function validateFile(mk, kind, errs, opts = {}) {
     checkRowsExpected(mk, SPLIT_LISTS.board, kind, errs);
     for (const track of COHORT_TRACKS) {
       const rows = klein[track];
-      listOrEmpty(rows).forEach((r, i) => validateBoardRow(r, `${kind}.${track}Smallcap[${i}]`, errs, opts.rankings?.[track] || tickerSet(listOrEmpty(rows))));
+      listOrEmpty(rows).forEach((r, i) => validateBoardRow(r, `${kind}.${track}Smallcap[${i}]`, errs, ranking));
       checkSmallcapSplit(mk[track], rows, `${kind}.${track}`, errs);
     }
   }
@@ -2858,7 +2912,7 @@ function validateExport(outDir = OUT_DIR, opts = {}) {
       file: id + '.json',
       deliveryMode: 'topN',
       cohortCounts: klein && zahl ? Object.fromEntries(COHORT_TRACKS.map(track => [track, zahl[track] - (klein[track] ? klein[track].total : NaN)])) : zahl,
-      rankings: full ? { profitable: tickerSet(full.profitable), unprofitable: tickerSet(full.unprofitable) } : undefined,
+      rankings: full ? cohortRankings(full) : undefined,
     });
   }
   for (const [name, kind] of [['overview.json', 'overview'], ['survival.json', 'survival']]) {
@@ -3071,8 +3125,7 @@ function selftest() {
     coverageAxes: '7/7', // 18.08.: s. cleanBoard
   };
   const cleanSv = {
-    ticker: 'PAH3.DE', name: 'Porsche Automobil Holding SE', runwayQuarters: 9999, lamps: ['burning'],
-    runwayBasis: null, runwayQuartersCashOnly: 9999,
+    ticker: 'PAH3.DE', name: 'Porsche Automobil Holding SE', runwayQuarters: 9999, runwayBasis: null, lamps: ['burning'],
     country: 'Germany', region: 'Europe', sector: 'Consumer Cyclical',
     marketCap: null, phase: null, mcapBand: 'small', ipoRecency: null,
     cohortN: null, cohortFallback: null, // 2.10: survival nie gescort -> nullable
@@ -3157,12 +3210,12 @@ function selftest() {
   const sNoRank = { ...s0 }; delete sNoRank.rank; trip(validateSurvivalRow, sNoRank, 'survival rank removed');
   trip(validateSurvivalRow, { ...s0, marketCap: 'GARBAGE' }, 'survival marketCap garbage');
   trip(validateSurvivalRow, { ...s0, phase: 'zombie' }, 'survival phase bad enum');
-  trip(validateSurvivalRow, { ...s0, runwayBasis: 'current-assets' }, 'survival runway basis');
-  trip(validateSurvivalRow, { ...s0, runwayBasis: 'unproven' }, 'survival figure beside unproven');
+  trip(validateSurvivalRow, { ...s0, runwayBasis: 'current-assets' }, 'survival runwayBasis bad enum');
   trip(validateSurvivalRow, { ...s0, lampsUnjudged: [] }, 'survival lampsUnjudged empty');
   trip(validateSurvivalRow, { ...s0, lamps: ['shortRunway'], lampsUnjudged: ['shortRunway'] }, 'survival lamp lit and unjudged');
-  trip(validateSurvivalRow, { ...s0, runwayQuarters: null, runwayBasis: 'cash-only' }, 'survival basis without figure');
-  trip(validateSurvivalRow, { ...s0, runwayQuartersCashOnly: '8' }, 'survival runway comparison');
+  trip(validateSurvivalRow, { ...s0, runwayBasis: 'unproven' }, 'survival figure beside unproven');
+  trip(validateSurvivalRow, { ...s0, runwayQuarters: null, runwayBasis: RUNWAY_BASIS }, 'survival money basis without a figure');
+  trip(validateSurvivalRow, { ...s0, runwayQuarters: 6, runwayBasis: null }, 'survival figure without its money basis');
   // M8 (Nacht-Sweep 29.08.): eine survival-Zeile MIT Belegpunkten passierte den --check
   // sauber, obwohl der Vertrag (§4) sie dort ausdruecklich ausschliesst. Beide
   // Richtungen: die saubere Zeile OHNE die Felder muss weiterhin durchgehen (die Pruefung

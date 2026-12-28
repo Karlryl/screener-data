@@ -22,8 +22,8 @@ const { mischVal, mischVerhaeltnisUnkorrigiert } = require('./write-board-histor
 const { loadWatchlist } = require('../lib/watchlist-fs.js');
 const { filterToAuthorizedUniverse } = require('../src/scoring/run-screener.js');
 const { loadFrozenRuns, frozenReason, frozenFields, FROZEN_LABELS } = require('../lib/frozen-close.js');
-const { shownGrowthCheck } = require('../lib/shown-growth-check.js');
-const { table: knownCases, storeHeld, reviewHold } = require('../lib/financial-known-cases.js');
+const { shownGrowthHold, growthReason } = require('../lib/shown-growth-hold.js');
+const { table: knownCases, storeHeld, reviewHold, scopeBreakReason } = require('../lib/financial-known-cases.js');
 const { revGrowthLeg } = require('../lib/rev-growth-basis.js');
 const { newerPeriodFacts, newerPeriodLabel, compactNewerPeriod, decodeNewerPeriod, reportCalendar } = require('../lib/stale-period.js'); // Stufe 4
 
@@ -42,6 +42,7 @@ const SCHEMA = 'findash-export/v1';
 const MAX_BYTES = 8_000_000;
 const ATH_RESEED = 'Abstand zum Allzeithoch wird nicht gezeigt, weil die alten Kurse dafür erst neu geprüft werden müssen.';
 const { evProof, evUntested, evImpossible } = require('../lib/ev-proof.js');
+const { loadContradictedHighs, HIGH_CONTRADICTED } = require('../lib/high52-check.js'); // interim until PR #264
 const ROW_KEYS = 't n b sc rk c rg s mc g g3 ps evs pe peSt fpe dy dySt po roe fcf fp fq r40 gm d52 ath asOf aus np evsSt'.split(' ');
 const NUMBER_KEYS = 'sc rk mc g g3 ps evs pe fpe dy po roe fcf r40 gm d52 ath'.split(' ');
 const STRING_KEYS = 'n b c rg s asOf fp fq'.split(' ');
@@ -225,21 +226,6 @@ function usableRule40(snapshot, generatedAt) {
   return end !== null && (Date.parse(generatedAt) - end) / 86400000 <= r40.MAX_FISCAL_AGE_DAYS;
 }
 
-// S11 Stufe 4 (22.11.2026): German reason when the shown revenue growth of a China A-share misses the exchange figures of
-// the same two periods (lib/shown-growth-check.js). No number in it: the feed shows none in its place.
-const GROWTH_REASON_LEG = { quarter: 'Quartal', year: 'Geschäftsjahr', yearNewerRecord: 'Geschäftsjahr' };
-/**
- * German reason for a growth figure withheld by shownGrowthCheck.
- * @param {{basis: string, periodEnd: string, priorPeriodEnd: string}} check A 'mixed' result of shownGrowthCheck.
- * @param {boolean} withR40 Whether the row's Rule of 40 is withheld with it.
- * @returns {string} One sentence naming the two periods, without a number in place of the value.
- */
-function growthReason(check, withR40) {
-  const day = iso => iso.slice(8, 10) + '.' + iso.slice(5, 7) + '.' + iso.slice(0, 4);
-  return (withR40 ? 'Umsatzwachstum und Rule of 40 werden' : 'Umsatzwachstum wird') + ' nicht gezeigt, weil das Wachstum ' +
-    `nicht zu den Umsätzen der Börsenmeldung (Eastmoney) für dieselben Zeiträume passt (${GROWTH_REASON_LEG[check.basis]} bis ` +
-    `${day(check.periodEnd)} gegen ${day(check.priorPeriodEnd)}, Abweichung mehr als 2 Prozentpunkte und mehr als 5 % des Wachstums laut Börsenmeldung).`;
-}
 // Field defaults a withheld price value leaves behind, so peSt and dySt stay consistent with their empty value.
 const FROZEN_STATUS = { pe: ['peSt', 'unbekannt'], dy: ['dySt', 'unbekannt'] };
 
@@ -302,10 +288,10 @@ function withholdWithdrawn(row) {
 
 /**
  * Join every supplied snapshot with detached official board and exclusion records.
- * @param {object} input Prepared snapshots, board map, exclusion map, ATH entries, frozen OTC closes and generation.
+ * @param {object} input Prepared snapshots, board map, exclusion map, ATH entries, frozen OTC closes, tickers with a contradicted 52-week high and generation.
  * @returns {object} Compact v1 envelope; no score, input or board is mutated.
  */
-function buildUniverse({ snapshots, boards = new Map(), excluded = new Map(), athEntries = {}, frozenCloses = new Map(), generatedAt }) {
+function buildUniverse({ snapshots, boards = new Map(), excluded = new Map(), athEntries = {}, frozenCloses = new Map(), contradictedHighs = new Set(), generatedAt }) {
   if (!text(generatedAt) || !finite(Date.parse(generatedAt))) throw new Error('Invalid generation');
   const eligible = new Set(snapshots.filter(s => usableRule40(s, generatedAt)));
   const bounds = eligible.size >= r40.MIN_WINSOR_SAMPLE
@@ -409,14 +395,24 @@ function buildUniverse({ snapshots, boards = new Map(), excluded = new Map(), at
     // published one. Growth period: the board row's label, or the leg of exactly the snapshot growth shown off board.
     const g = board ? round(board.revGrowthYoYPct) : meta.financialDataIssue ? null : round(revGrowthLevel(snapshot));
     const fcfShown = fcfLabel(snapshot);
+    // G2, PR #72 review: a quarantined packet has no comparable year and its reason says so (PRN.L -8.86, 402340.KS +967); no growth from it.
+    const g3 = meta.financialDataIssue ? null : growth3(snapshot);
+    // 26.12.2026: an end year the hand table emptied leaves three-year growth empty. Its reason is added only when it speaks of that growth:
+    // the other annual holds explain a one-year growth or a missing revenue and would mislead here.
+    // 28.12.2026: a listing whose years change scope (scopeBreak rows) gets its one sentence there, whichever years the vendor sends.
+    const scope = g3 === null && !meta.financialDataIssue ? scopeBreakReason(snapshot) : null;
+    if (scope) aus.push(scope);
+    else if (g3 === null && !meta.financialDataIssue) for (const i of [0, 3]) {
+      const cell = snapshot.annual?.annualRev?.[i], reason = cell?.value === null ? (cell.financialMissing || cell.financialCorrection)?.reason : null;
+      if (reason && /Dreijahreswachstum|wachstum über drei Jahre/i.test(reason)) aus.push(reason);
+    }
     const row = {
       t: ticker, n: text(board?.name ?? meta.name), b: official?.branch ?? null,
       sc: finite(board?.score) ? board.score : null, rk: finite(board?.rank) ? board.rank : null,
       c: text(board?.country ?? geo.country), rg: text(board?.region ?? geo.region), s: text(board?.sector ?? meta.sector),
       mc: meta.marketCapReason || marketCapCases[ticker] ? (finite(snapshot.marketCap?.value) ? round(snapshot.marketCap.value) : null) : board ? (finite(board.marketCap) ? board.marketCap : null)
         : (beurteileWaehrungsbeleg(meta).ok ? round(snapshot.marketCap?.value) : null),
-      // G2, PR #72 review: a quarantined packet has no comparable year and its reason says so (PRN.L -8.86, 402340.KS +967); no growth from it.
-      g, g3: meta.financialDataIssue ? null : growth3(snapshot),
+      g, g3,
       ps: sales.ps, evs: evsCurrency || evsBad || evsProof === 'open' ? null : sales.evs,
       ...(peShown => ({ pe: peShown, peSt: mixed ? 'waehrung' : peShown !== null ? 'vorhanden' : finite(netIncome) && netIncome < 0 && !explained('pe') ? 'verlust' : 'unbekannt' }))(zeige('P/E', pe)),
       fpe: zeige('Forward P/E', fpeBad ? null : fpe),
@@ -430,16 +426,22 @@ function buildUniverse({ snapshots, boards = new Map(), excluded = new Map(), at
       ath: athAlt ? null : round(ath?.distancePct), asOf: dates.length ? new Date(dates[0]).toISOString().slice(0, 10) : null,
       aus: [...new Set(aus)],
     };
-    // S11 Stufe 4: growth that misses the exchange figures of its own two periods (China A-shares; null elsewhere).
-    const growthCheck = row.g !== null && row.g !== undefined ? shownGrowthCheck(snapshot) : null;
-    if (growthCheck?.status === 'mixed') {
+    // Read the snapshot even when the board has already withheld this growth.
+    const growthHold = shownGrowthHold(snapshot);
+    if (growthHold && !meta.financialDataIssue && (g != null || board?.revGrowthReason === growthHold.reason || board?.revGrowthReason === growthHold.reasonWithR40)) {
       // Rule of 40 adds this growth, so it goes with it.
-      row.aus.push(growthReason(growthCheck, row.r40 !== null && row.r40 !== undefined));
+      const reason = row.r40 != null ? growthHold.reasonWithR40 : growthHold.reason;
+      row.aus = [...new Set([...row.aus.filter(r => r !== growthHold.reason && r !== growthHold.reasonWithR40), reason])];
       row.g = null; row.r40 = null;
     }
     withholdForeign(row);
     withholdWithdrawn(row);
     withholdFrozen(row, frozenCloses.get(ticker));
+    // 28.12.2026 (lib/high52-check.js): no distance to a stored high the own closes contradict, until PR #264 takes the high daily.
+    if (row.d52 !== null && row.d52 !== undefined && contradictedHighs.has(ticker)) {
+      row.d52 = null;
+      row.aus.push(HIGH_CONTRADICTED);
+    }
     // The np label is set after the holds, so it never names a growth or FCF period whose value the row no longer shows.
     // Date bound: the run's data day (RUN_DATE_UTC), the same as the board writers.
     row.np = compactNewerPeriod(newerPeriodLabel(newerPeriodFacts(snapshot, dataDay(), nextReportOf(ticker)), {
@@ -508,6 +510,7 @@ function validateUniverse(feed, bytes) {
     if (row.aus.includes('ev-negativ') && row.evs != null) errors.push(where + ': inconsistent ev reason');
     if (row.d52 != null && (row.d52 < -100 || row.d52 > 0)) errors.push(where + ': invalid d52');
     if (row.aus.includes('d52-implausible') && row.d52 != null) errors.push(where + ': inconsistent d52 reason');
+    if (row.aus.includes(HIGH_CONTRADICTED) && row.d52 != null) errors.push(where + ': d52 beside a contradicted 52-week high');
     // A stale-price hold empties every value that rests on the same Yahoo quote message.
     if (row.aus.some(a => a.endsWith(STALE_PRICE_RETURN)) && ['pe', 'fpe', 'dy', 'd52'].some(k => row[k] != null)) errors.push(where + ': price-dependent value beside a stale quote hold');
     if (row.fcf != null && row.fcf > r40.MAX_FCF_MARGIN_PCT) errors.push(where + ': invalid fcf');
@@ -565,7 +568,8 @@ function build({ snapshotsDir, v1Dir, athFile = path.join(ROOT, 'external-data',
   try { athEntries = readJson(athFile).entries || {}; }
   catch (error) { if (error.code !== 'ENOENT') throw error; }
   const frozenCloses = loadFrozenRuns(pricesDir, snapshots);
-  const feed = buildUniverse({ snapshots, boards, excluded, athEntries, frozenCloses, generatedAt: index.generated_at });
+  const contradictedHighs = loadContradictedHighs(pricesDir, snapshots, index.generated_at.slice(0, 10));
+  const feed = buildUniverse({ snapshots, boards, excluded, athEntries, frozenCloses, contradictedHighs, generatedAt: index.generated_at });
   const bytes = Buffer.byteLength(JSON.stringify(feed));
   const errors = validateUniverse(feed, bytes);
   if (errors.length) throw new Error(errors.slice(0, 10).join('; ') + ' (measured ' + bytes + ' bytes)');

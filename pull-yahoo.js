@@ -49,6 +49,7 @@ const { sizeExitRunDay } = require('./lib/size-exits.js');
 const { loadStatementCurrencyTable, statementFactor, statementRowPending, holdStatementSeries } = require('./lib/statement-currency-hand-table.js');
 const STATEMENT_CCY_TABLE = loadStatementCurrencyTable();
 const { loadReportingCurrencyTable, reportingCurrencyFill, applyReportingRowHold, reportingRowPending, relabelGuessedCurrency, keepHoldClock, holdRow, heldCounters } = require('./lib/reporting-currency-hand-table.js');
+const { runwayInputs } = require('./lib/runway-inputs.js');
 const REPORTING_CCY_TABLE = loadReportingCurrencyTable();
 // Validate before any pull or per-ticker FX catch can run.
 const yahooQ4 = require('./lib/yahoo-q4-known-cases.js');
@@ -2356,10 +2357,7 @@ function mapYahooToCanonical(yahoo, watchlistEntry, asOf) {
     const _debtPartialReason = _debtPartial ? (std == null ? 'no-current-debt' : 'no-long-term-debt') : null; // audit F-A-2026-06-21
     const totalAssets = _y(r, 'totalAssets');
     if (cash == null && totalDebt == null && totalAssets == null) return null;  // interior null preserved
-    // Same trace as in mapFTSToBalance: null = the vendor's cash is no number, or its combined line does not fit it.
-    const line = _y(r, 'cashAndShortTermInvestments');
-    const runwayRejected = (cash != null && !Number.isFinite(cash)) || (line != null && !(line >= cash));
-    return { totalCash: cash, ...(runwayRejected ? { liquidFunds: null } : {}), totalDebt, totalAssets, ...(_debtPartial ? { _debtPartial: true, _debtPartialReason } : {}) };
+    return { totalCash: cash, totalDebt, totalAssets, ...(_debtPartial ? { _debtPartial: true, _debtPartialReason } : {}) };
   }));
 
   // Quartalsweise Timeseries (latest first → wir flippen NICHT, Engine erwartet latest=index 0)
@@ -3599,7 +3597,6 @@ function mapFTSToBalance(bsRows) {
     }
     // Yahoo FTS field names: totalAssets, cashAndCashEquivalents, shortTermDebt, longTermDebt
     const cash = _ftsValue(r, 'cashAndCashEquivalents', 'cashCashEquivalentsAndShortTermInvestments', 'cashAndShortTermInvestments');
-    const liquidFunds = _ftsValue(r, 'cashCashEquivalentsAndShortTermInvestments', 'cashAndShortTermInvestments');
     const std = _ftsValue(r, 'currentDebt', 'shortLongTermDebt', 'shortTermDebt');
     const ltd = _ftsValue(r, 'longTermDebt');
     // F-NY-002: absence-as-zero kept deliberately — see the quoteSummary-mapper
@@ -3616,9 +3613,6 @@ function mapFTSToBalance(bsRows) {
     const netPPE = _ftsValue(r, 'netPPE', 'propertyPlantAndEquipmentNet', 'netTangibleAssets');
     const currentAssets = _ftsValue(r, 'currentAssets', 'totalCurrentAssets');
     const currentLiabilities = _ftsValue(r, 'currentLiabilities', 'totalCurrentLiabilities');
-    const otherLine = _ftsValue(r, 'cashAndShortTermInvestments');
-    const runwayRejected = [cash, liquidFunds, otherLine, accountsReceivable, currentAssets].some(x => x != null && !Number.isFinite(x)) ||
-      (otherLine != null && otherLine !== liquidFunds);
     const totalLiabilities = _ftsValue(r, 'totalLiabilitiesNetMinorityInterest', 'totalLiabilities');
     const totalEquity = _ftsValue(r, 'stockholdersEquity', 'commonStockEquity', 'totalEquity', 'stockholdersEquityApplicableToCommonShareholders');
     if (cash == null && totalDebt == null && totalAssets == null &&
@@ -3629,11 +3623,6 @@ function mapFTSToBalance(bsRows) {
     }
     annualBalance.push({
       totalCash: cash,
-      // The vendor's own line "cash, equivalents and short-term investments", never added up here and not the filed
-      // SEC line shortTermInvestments. totalCash keeps its meaning. An absent key means the vendor gave no line; null means
-      // it gave an amount of the runway inputs that is no number, or two different lines (cashRunway then judges nothing).
-      // A line below cash is stored as it came: the contradiction must stay visible.
-      ...(runwayRejected ? { liquidFunds: null } : liquidFunds != null ? { liquidFunds } : {}),
       totalDebt,
       totalAssets,
       accountsReceivable,
@@ -5324,6 +5313,11 @@ async function pullAll(watchlist, outputDir, rateLimitMs) {
           ftsPeriods[name] = _statementPeriods((rows || []).slice().reverse(), duration,
             canonical.meta.reportingCurrency, asOf);
         }
+        // Runway inputs: judged on this answer before any choice, join, refill or conversion. A cached answer carries none.
+        canonical.meta.runwayInputs = runwayInputs({ cashFlow: fts.annualCash, balance: fts.annualBs, income: fts.annualFin,
+          otherEnds: [yahoo.incomeStatementHistory?.incomeStatementHistory, yahoo.cashflowStatementHistory?.cashflowStatements,
+            yahoo.balanceSheetHistory?.balanceSheetStatements].flatMap(rows => (rows || []).map(r => _isoDay(_y(r, 'endDate')))),
+          previous: _parsedSnapshot, currency: canonical.meta.reportingCurrency, asOf }, { value: _ftsValue, day: _isoDay });
         ftsQuarterly = mapFTSToQuarterly(fts.quarterlyFin, revenueCtx('quarterly'));
         pendingRevenueTally = [ftsAnnual._revenueFill, ftsQuarterly._revenueFill].filter(Boolean);
         if (revenueZeroRule) {

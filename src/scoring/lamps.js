@@ -9,8 +9,8 @@
  * true (an) / false (aus) / null (nicht bewertbar).
  */
 
-const { cashRunway, norm, hasPresent, firstPresent, firstTwoPresent, presentValues, metricVal, ratioSeries,
-  jahresVergleichIdx, jahresFensterAusgerichtet, histOpInc, opIncSynthetic } = require('./snapshot.js');
+const { norm, hasPresent, firstPresent, firstTwoPresent, presentValues, metricVal, ratioSeries,
+  jahresVergleichIdx, jahresFensterAusgerichtet, histOpInc, opIncSynthetic, cashRunway } = require('./snapshot.js');
 // U-SC-003: die ROIC-Quellenwahl der ACHSEN (SEC-Trio wo vollstaendig, sonst Yahoo) — lowRoic liest
 // sie, statt eine zweite Yahoo-Kopie zu pflegen. axes.js kennt lamps.js nicht -> kein Zyklus.
 const { roicStabilitySource } = require('./axes.js');
@@ -23,7 +23,6 @@ const TH = {
   HIGH_SBC_REV: 0.15,      // SBC/Rev-Niveau, ab dem Verwaesserung warnt
   AR_DIVERGENCE: 0.15,     // AR-Wachstum minus Umsatzwachstum (Channel-Stuffing)
   PEAK_MARGIN_MULT: 1.30,  // aktuelle Marge > 1.3x historischer Schnitt = Peak
-  SHORT_RUNWAY_Q: 8,       // < 8 Quartale Cash-Runway = kurz
   HIGH_BETA: 2.5,          // Beta-Crash-Risiko
   SHARES_ORGANIC_CAP: 2,   // s. shareYoYLegs()
   SHARE_DILUTION_PCTL: 0.75, // s. shareCountDilution() — reuse der etablierten p75-Konvention (wie CYCLE_DD_PCTL, score.js)
@@ -77,8 +76,14 @@ function burning(s) {
 }
 
 // 3. Kurzer Cash-Runway (nur relevant wenn brennend) -------------------------
+// Judged only by cashRunway() (snapshot.js, limit of eight quarters there) from meta.runwayInputs. A packet from before that
+// field has no line for short-term investments: with a cash outflow the verdict stays open. unjudgedLamps() names it, so
+// that the dark lamp does not read like an all-clear.
 function shortRunway(s) {
-  return cashRunway(s, TH.SHORT_RUNWAY_Q).shortRunway;
+  const runway = cashRunway(s);
+  if (runway) return runway.short;
+  const f = firstPresent(norm(s, 'annualFCF'));
+  return f !== null && f >= 0 ? false : null; // generiert Cash -> kein Runway-Risiko
 }
 
 // 4. Hohe/steigende Verwaesserung (SBC/Rev) ----------------------------------
@@ -859,16 +864,13 @@ const LAMPS = {
 };
 
 /**
- * Lamps whose verdict is open for a reason the reader must know: a dark lamp would read like an all-clear.
- * Only shortRunway today: every open verdict of a firm with a known cash outflow, whatever keeps it open, and every packet
- * whose inputs were delivered but not usable. A firm without any stored cash flow stays unnamed. The only place that
- * decides the content of the exported field lampsUnjudged.
+ * Lamps whose verdict is open for a reason the reader must know. The only place that decides the exported field lampsUnjudged.
  * @param {object} s Prepared snapshot.
  * @param {object} flags Verdicts of evaluateLamps for the same snapshot.
- * @returns {string[]} Lamp names, never one that is lit.
+ * @returns {string[]} ['shortRunway'] when the verdict is open beside a cash outflow or refused runway inputs, otherwise empty.
  */
 function unjudgedLamps(s, flags) {
-  return flags.shortRunway === null && cashRunway(s, TH.SHORT_RUNWAY_Q).unjudged ? ['shortRunway'] : [];
+  return flags.shortRunway === null && (flags.burning === true || cashRunway(s) !== null) ? ['shortRunway'] : [];
 }
 
 /**

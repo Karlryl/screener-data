@@ -161,8 +161,8 @@ test('(f) every old key and its order are byte-identical to the pre-change expor
       // W8 (28.10.2026) adds two text-only reason keys (tests/export-w8-*.test.js); every other key stays frozen.
       // 07.11.2026 adds the display-only acceleration basis label (tests/rev-acceleration-basis-label.test.js).
       // 23.11.2026 card data contract adds display-only keys after ath (tests/card-contract-fields.test.js).
-      // 27.12.2026 adds the runway basis and the cash-only comparison, on SURVIVAL rows alone (tests/liquid-funds-runway.test.js).
-      !(mapper === 'mapSurvivalRow' && ['runwayBasis', 'runwayQuartersCashOnly'].includes(key)) &&
+      // 28.12.2026 adds the runway basis, on SURVIVAL rows alone (tests/runway-provable-figure.test.js).
+      !(mapper === 'mapSurvivalRow' && key === 'runwayBasis') &&
       !['marketCapClassesShadow', 'marketCapClassesDeviationPct', 'ffoReason', 'revGrowthReason', 'revAccelerationBasis', 'newerPeriod', ...G31_TRAILING_KEYS,
         'athReason', 'price12m', 'price12mReason', 'fcfMarginPct', 'fcfMarginSource', 'fcfMarginPeriodEnd', 'fcfMarginReason'].includes(key)))); // newerPeriod: Stufe 4 label (22.11.2026)
     assert.equal(JSON.stringify(stripped), JSON.stringify(baseline[mapper]), mapper);

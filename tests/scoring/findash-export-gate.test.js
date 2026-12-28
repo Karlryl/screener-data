@@ -59,7 +59,7 @@ const mkSurvivalFile = (rows) => ({ schema: wfe.SCHEMA, generated_at: 'x', cover
 // 3 sauber gemappte Zeilen mit fallenden Scores (wie score.js byScore sie liefert).
 const board3 = (scores) => scores.map((s, i) => wfe.mapBoardRow({ ...cleanBoard, score: s }, i));
 const overview3 = (scores) => scores.map((s, i) => wfe.mapOverviewRow({ ...cleanOv, score: s }, i));
-const survival3 = (rq) => rq.map((q, i) => wfe.mapSurvivalRow({ ...cleanSv, runwayQuarters: q }, i));
+const survival3 = (rq) => rq.map((q, i) => wfe.mapSurvivalRow({ ...cleanSv, runwayQuarters: q, runwayBasis: q === null || q === 9999 ? null : 'cash-and-short-term-investments' }, i));
 
 // --- Baseline: sauber gemappte, sauber sortierte Listen validieren clean --------------------
 test('board: 3 sauber sortierte Zeilen (rank=i+1, score-desc) validieren clean', () => {
@@ -241,18 +241,6 @@ test('size class: mcapKlasse must follow marketCap; marketCap must be > 0', () =
   assert.ok(rowErrs(wfe.validateBoardRow, { ...r, marketCap: 5e9, mcapKlasse: 'mega' }).some((x) => /does not match marketCap 5000000000 \(mid\)/.test(x)));
   assert.ok(rowErrs(wfe.validateBoardRow, { ...r, marketCap: 0 }).some((x) => /marketCap=0 not > 0/.test(x)));
   assert.ok(rowErrs(wfe.validateOverviewRow, { ...ovRow(75), mcapKlasse: 'huge' }).some((x) => /mcapKlasse="huge"/.test(x)));
-});
-
-test('optional survival runway fields reject invalid values and accept legacy rows', () => {
-  const check = r => { const errs = []; wfe.validateSurvivalRow(r, 's', errs); return errs; };
-  const base = wfe.mapSurvivalRow(cleanSv, 0);
-  for (const runwayBasis of [null, 'cash-only', 'cash-and-short-term-investments']) {
-    assert.deepEqual(check({ ...base, runwayBasis, runwayQuartersCashOnly: 5.61 }), []);
-  }
-  for (const value of ['8', NaN, Infinity, undefined]) assert.ok(check({ ...base, runwayQuartersCashOnly: value }).length);
-  for (const value of ['current-assets', '', 8, undefined]) assert.ok(check({ ...base, runwayBasis: value }).length);
-  const { runwayBasis, runwayQuartersCashOnly, ...legacy } = base;
-  assert.deepEqual(check(legacy), []);
 });
 
 console.log(`\nfindash-export-gate.test.js: ${pass} ok, ${fail} fail`);

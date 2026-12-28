@@ -1,4 +1,5 @@
 'use strict';
+const { readRunwayInputs } = require('../../lib/runway-inputs.js');
 /**
  * Hypergrowth Engine — Schicht 0: Normalisierung (typed-accessor)
  * ===============================================================
@@ -328,97 +329,28 @@ function metricVal(snapshot, key) {
   return Number.isFinite(v) ? v : null;
 }
 
-// Relative room for the binary rounding of converted amounts: a factor leaves about 1e-16 per step, and for amounts up to
-// 1e14 this is less than one unit. A limit met exactly in the reporting currency is therefore met under every factor.
-const RUNWAY_ROUNDING = 1e-14;
+// Runway in quarters, its money basis and the verdict "short", for a firm with a cash outflow. One place for the figure and the
+// lamp, inside the sealed files; lib/runway-inputs.js only says which inputs are usable. quarters null = figure withheld,
+// short null = verdict open.
+const SHORT_RUNWAY_QUARTERS = 8; // fewer quarters than this are short, exactly eight are not
+const RUNWAY_UNLIMITED = 9999;   // shown without an outflow; a calculated figure from here on would read as "no outflow"
+const RUNWAY_BASIS = 'cash-and-short-term-investments';
 
 /**
- * Shared runway calculation; only the lamp caller supplies its warning threshold. Without the vendor's combined line the
- * figure stands only if bare cash and the upper bound (current assets without receivables) print as the same whole
- * quarter; otherwise it is withheld with runwayBasis 'unproven' until the next full pull stores the line. Parts that
- * contradict each other, inputs that were delivered but are not usable (amount, date, currency) and a packet without a
- * named currency prove nothing: no figure and no lamp verdict, and no bound is moved to make them agree.
  * @param {object} s Prepared snapshot.
- * @param {number} [shortThreshold] Lamp threshold in quarters; omitted for figure-only callers.
- * @returns {object} Figure, cash-only comparison, basis and nullable short-runway verdict; unjudged = that verdict is open
- *   although cash flows out or the inputs were delivered but not usable.
+ * @returns {?{quarters: ?number, basis: string, short: ?boolean}} null = meta.runwayInputs decides nothing, the packet's rows do.
  */
-function cashRunway(s, shortThreshold) {
-  const cash = norm(s, 'annualBalance', 'totalCash');
-  const fcf = norm(s, 'annualFCF');
-  const bi = cash.findIndex(Number.isFinite), fi = fcf.findIndex(Number.isFinite);
-  const out = { quarters: null, runwayQuartersCashOnly: null, runwayBasis: null, shortRunway: null, unjudged: false };
-  const withhold = () => Object.assign(out, { quarters: null, runwayBasis: 'unproven', shortRunway: null, unjudged: true });
-  const meta = s?.meta, rows = s?.annual?.annualBalance, flows = s?.annual?.annualFCF;
-  // Statement amounts withheld because the packet's currency is in doubt.
-  if (meta?._reportingCcyHandTableConflict) return withhold();
-  // An entry without a number is a delivered amount that was not usable; the older year must not stand in for it.
-  if (fcf.slice(0, fi < 0 ? undefined : fi).some((x, i) => flows[i] != null)) return withhold();
-  if (fi < 0) return out;
-  if (fcf[fi] >= 0) {
-    out.shortRunway = false;
-    if (bi >= 0) out.quarters = out.runwayQuartersCashOnly = 9999;
-    return out;
-  }
-  const funds = norm(s, 'annualBalance', 'liquidFunds');
-  const assets = norm(s, 'annualBalance', 'currentAssets');
-  const receivables = norm(s, 'annualBalance', 'accountsReceivable');
-  // One currency for the whole packet: without a named one, or after a failed conversion, its parts may differ in unit.
-  const oneCurrency = !!meta?.reportingCurrency && meta.fxConversionFailed !== true;
-  // A stored amount that is no number, or the line stored as null, is the mapper's trace of an unusable input.
-  const rejected = i => ['totalCash', 'currentAssets', 'accountsReceivable'].some(k => rows[i]?.[k] != null && !Number.isFinite(rows[i][k])) ||
-    (rows[i]?.liquidFunds !== undefined && funds[i] === null);
-  // Cash is part of the combined line, and that line and the receivables are separate parts of the current assets.
-  const fits = i => {
-    const parts = [cash[i], funds[i], assets[i], receivables[i]];
-    if (!oneCurrency || rejected(i) || parts.some(x => x < 0)) return false;
-    if (funds[i] != null && cash[i] != null && funds[i] < cash[i]) return false;
-    return assets[i] == null || (funds[i] ?? cash[i] ?? 0) + (receivables[i] ?? 0) <= assets[i] * (1 + RUNWAY_ROUNDING);
-  };
-  out.unjudged = true;
-  if (bi < 0) { if (!oneCurrency || rows?.some((x, i) => rejected(i))) out.runwayBasis = 'unproven'; return out; }
-  const burn = Math.abs(fcf[fi]) / 4;
-  const quartersOf = x => Number((x / burn).toPrecision(14));   // the same room, so that 1.5 or 8 quarters stay 1.5 or 8
-  // The upper bound is evidence only, never a displayed amount. It is cash itself where nothing else is left, else rounded up.
-  const upper = i => {
-    if (assets[i] == null) return null;
-    const rest = assets[i] - (receivables[i] ?? 0), room = assets[i] * RUNWAY_ROUNDING;
-    return quartersOf(rest - cash[i] <= room ? cash[i] : rest + room);
-  };
-  const low = quartersOf(cash[bi]);
-  out.runwayQuartersCashOnly = low;
-  const bsEnds = s.annual.annualBalanceEnds, cfEnds = s.annual.annualFCFEnds;
-  // Packets from before the dates were stored carry neither array; the selected row then stands alone.
-  const dated = bsEnds !== undefined || cfEnds !== undefined;
-  const bsDay = dated && bsEnds?.length === cash.length ? _tagesnummer(bsEnds[bi]) : null;
-  const cfDay = dated && cfEnds?.length === fcf.length ? _tagesnummer(cfEnds[fi]) : null;
-  if (dated && (bsDay === null || cfDay === null)) return withhold();
-  // A newer balance with an unusable input must not be passed over for an older one.
-  if (rows.slice(0, bi).some((x, i) => rejected(i)) || !fits(bi)) out.runwayBasis = 'unproven';
-  else if (funds[bi] != null) { out.runwayBasis = 'cash-and-short-term-investments'; out.quarters = quartersOf(funds[bi]); }
-  else if (upper(bi) !== null && Math.round(low) === Math.round(upper(bi))) { out.runwayBasis = 'cash-only'; out.quarters = low; }
-  else out.runwayBasis = 'unproven';
-  if (shortThreshold === undefined) return out;
-  const judge = i => {
-    if (cash[i] == null || !fits(i)) return null;
-    if (funds[i] != null) return quartersOf(funds[i]) < shortThreshold;
-    if (quartersOf(cash[i]) >= shortThreshold) return false;
-    return upper(i) !== null && upper(i) < shortThreshold ? true : null;
-  };
-  if (!rows.slice(0, bi).some((x, i) => rejected(i))) out.shortRunway = judge(bi);
-  if (dated && Math.abs(bsDay - cfDay) > 7) {
-    const partner = bsEnds.findIndex(end => {
-      const day = _tagesnummer(end);
-      return day !== null && Math.abs(day - cfDay) <= 7;
-    });
-    if (partner < 0 || out.shortRunway !== judge(partner)) out.shortRunway = null;
-  }
-  out.unjudged = out.shortRunway === null;
-  return out;
+function cashRunway(s) {
+  const inputs = readRunwayInputs(s, firstPresent(norm(s, 'annualFCF')));
+  if (inputs === undefined) return null;
+  const quarters = inputs.reason === undefined ? inputs.liquidFunds * 4 / -inputs.freeCashFlow : Infinity;
+  if (!(quarters < RUNWAY_UNLIMITED)) return { quarters: null, basis: 'unproven', short: null };
+  return { quarters, basis: RUNWAY_BASIS, short: quarters < SHORT_RUNWAY_QUARTERS };
 }
 
 module.exports = {
-  cashRunway, norm, hasPresent, firstPresent, sumPresent, sign, FIELD_REGISTRY,
+  cashRunway, RUNWAY_BASIS, SHORT_RUNWAY_QUARTERS,
+  norm, hasPresent, firstPresent, sumPresent, sign, FIELD_REGISTRY,
   // K2-Gate (Urteil T164 K2.2): synthetische OpInc-Historie sperren, Vorzeichen behalten.
   histOpInc, opIncSynthetic, OPINC_SYNTHETIC_LABEL,
   presentValues, firstTwoPresent, recentSumPresent, metricVal, ratioSeries,

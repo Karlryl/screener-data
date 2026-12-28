@@ -1515,9 +1515,7 @@ function produceRankings(results, opts = {}) {
   for (const e of (Array.isArray(results) ? results : [])) {
     if (e.action === 'survival') {
       survival.push({ ticker: e.ticker, runwayQuarters: e.overview ? e.overview.value : null,
-        runwayBasis: e.overview?.runwayBasis ?? null,
-        runwayQuartersCashOnly: e.overview?.runwayQuartersCashOnly ?? null,
-        lamps: e.lamps, ...rowMeta(e) });
+        runwayBasis: e.overview?.runwayBasis ?? null, lamps: e.lamps, ...rowMeta(e) });
       continue;
     }
     if (e.action === 'exclude' || e.action === 'unrouted') {

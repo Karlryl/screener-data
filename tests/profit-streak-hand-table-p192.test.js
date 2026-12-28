@@ -65,7 +65,8 @@ test('other series and years cannot repair the selected series or add a missing 
   const otherSeries = table.cases.filter(c => c.ticker === 'HL' && c.field !== 'annualOpInc');
   assert.deepEqual(load(otherSeries).profitStreak('HL', annual()), oldStreak);
   const input = annual(); input._fys = input._fys.map(y => y - 10);
-  assert.deepEqual(S.profitStreak('HL', input), { ...oldStreak, letzterVerlust: 2013 });
+  // Labels shifted ten years without moving filings cannot name the loss year.
+  assert.deepEqual(S.profitStreak('HL', input), { ...oldStreak, letzterVerlust: null });
   delete input._fys;
   assert.deepEqual(S.profitStreak('HL', input), { ...oldStreak, letzterVerlust: null });
   const reordered = { _fys: [2023, 2022, 2019], annualOpInc: [{ value: -44674000 }, { value: 12438000 }, { value: -57109000 }] };
@@ -116,12 +117,16 @@ test('the latest filed value wins per fiscal year; undated hand-table sources ne
   const input = annual(); input.annualFiled[2].value = '2026-10-01';
   input.annualOpInc[2].value = -1;
   const result = S.profitStreak('HL', input);
-  assert.deepEqual(numbers(result), oldStreak);
+  // Moving this filing to 2026 makes its 2023 loss label unreliable.
+  assert.deepEqual(numbers(result), { ...oldStreak, letzterVerlust: null });
   assert.deepEqual(result.financialCorrections.map(c => c.fiscalYear), [2025, 2024]);
   input.annualFiled[2].value = '2026-08-28';
-  assert.deepEqual(numbers(S.profitStreak('HL', input)), correctedStreak, 'Documented correction wins a same-filing tie');
+  // The correction still wins, but the moved filing now leaves a gap before the next row.
+  const tied = S.profitStreak('HL', input);
+  assert.deepEqual(numbers(tied), { jahre: 3, basis: 'opInc', tiefe: 3, mindestens: true, letzterVerlust: null });
+  assert.deepEqual(tied.financialCorrections.map(c => c.fiscalYear), [2025, 2024, 2023], 'Documented correction wins a same-filing tie');
   input.annualFiled[2] = '2026-10-01';
-  assert.deepEqual(numbers(S.profitStreak('HL', input)), oldStreak, 'Scalar and wrapped filing dates agree');
+  assert.deepEqual(numbers(S.profitStreak('HL', input)), { ...oldStreak, letzterVerlust: null }, 'Scalar and wrapped filing dates agree');
   input.annualFiled[2] = { value: null };
   assert.deepEqual(numbers(S.profitStreak('HL', input)), correctedStreak, 'A wrapped missing SEC filing date is not a newer filing');
   input.annualFiled[2] = null;
@@ -136,7 +141,8 @@ test('break-once guards detect absent overlay and wrong ticker, series, year or 
     assert.deepEqual(numbers(mod.profitStreak('HL', annual())), correctedStreak);
     assert.deepEqual(mod.profitStreak('UNLISTED', annual()), oldStreak);
     const oldYears = annual(); oldYears._fys = oldYears._fys.map(y => y - 10);
-    assert.deepEqual(mod.profitStreak('HL', oldYears), { ...oldStreak, letzterVerlust: 2013 });
+    // Labels shifted ten years without moving filings cannot name the loss year.
+    assert.deepEqual(mod.profitStreak('HL', oldYears), { ...oldStreak, letzterVerlust: null });
   };
   guard(load(one));
   assert.throws(() => guard(load([])), assert.AssertionError);
@@ -159,7 +165,8 @@ test('break-once guards detect absent overlay and wrong ticker, series, year or 
   assert.throws(() => seriesGuard(load(foreign, mutate(currencyLine,
     "    c.periodType === '12M' && c.unit === 'currency' && Number.isFinite(c.replacementValue));"))), assert.AssertionError);
   const newer = annual(); newer.annualFiled[2].value = '2026-10-01'; newer.annualOpInc[2].value = -1;
-  const filingGuard = mod => assert.deepEqual(mod.profitStreak('HL', newer), oldStreak);
+  // A real loss remains, but its label predates the moved filing by three years.
+  const filingGuard = mod => assert.deepEqual(mod.profitStreak('HL', newer), { ...oldStreak, letzterVerlust: null });
   filingGuard(load(one));
   const filingLine = '    if (!/^\\d{4}-\\d{2}-\\d{2}$/.test(filed) || (secFiled != null && secFiled > filed)) return value;';
   assert.throws(() => filingGuard(load(one, mutate(filingLine, ''))), assert.AssertionError);
