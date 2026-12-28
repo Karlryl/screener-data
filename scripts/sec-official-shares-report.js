@@ -185,10 +185,12 @@ function main(argv) {
     vendor.set(r.t, { today: snap.marketCap?.value ?? null, price: snap.price?.regularMarketPrice ?? null, shares: snap.meta.sharesOutstanding ?? null, impliedShares: snap.meta.impliedSharesOutstanding ?? null });
     takeSnapshotPrice(data.prices, r.t, snap, opt.asOf);
   }
+  // Day and currency of the listing's own price from the price store: a class that no cover names has no other source for them.
+  const quoteOf = (ticker, price) => { const known = data.prices.get(symbolKey(ticker)); return known?.day && Math.abs(known.price - price) <= 1e-4 * Math.abs(price) ? { currency: known.currency || null, day: known.day } : null; };
   const firms = new Map(), firm = (cik) => firms.get(cik) || firms.set(cik, firmValue(cik, data, opt.asOf)).get(cik);
   const rows = universe.map((r) => {
     const cik = data.byTicker.get(r.t) || null, v = vendor.get(r.t) || {}, official = cik ? forListing(r.t, firm(cik)) : { value: null, reason: 'no-cik', classes: [] };
-    const row = { ticker: r.t, name: r.n, board: r.b || null, ...official, cik, ...v, difference: null, cause: null, ...(r.start && { start: true }) };
+    const row = { ticker: r.t, name: r.n, board: r.b || null, ...official, cik, ...v, quote: quoteOf(r.t, v.price), difference: null, cause: null, ...(r.start && { start: true }) };
     if (row.value !== null && v.today > 0) { row.difference = row.value / v.today - 1; if (Math.abs(row.difference) > OUTSIDE) row.cause = causeOf(row); }
     return row;
   });
