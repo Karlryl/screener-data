@@ -299,9 +299,9 @@ const change = (s, fn) => { const c = structuredClone(s); fn(c); return c; };
     assert.deepEqual(of2([null, 2, 2], [1, -1, 1], dec), { jahre: 1, basis: 'netIncome', tiefe: 3, mindestens: false, letzterVerlust: 2024 });
     assert.equal(of2([null, 2, 2], [null, 1, 1], dec), null);
   });
-  check('free cash flow: a negative newest operating cash flow proves the loss, a positive one proves nothing', () => {
-    const ocf = (v) => S.trackOf(change(ORCL, (s) => { s.annual.annualOCF[0] = v === null ? null : { value: v }; }), software);
-    assert.deepEqual([ocf(-1), ocf(1), ocf(0), ocf(null)], ['unprofitable', 'undecided', 'undecided', 'undecided']);
+  check('free cash flow unknown: the operating cash flow of a fiscal year proves nothing for the twelve months, their own proven sign does', () => {
+    const ocf = (v, sign) => S.trackOf(change(ORCL, (s) => { s.annual.annualOCF[0] = v === null ? null : { value: v }; delete s.freeCashFlowSign; if (sign) s.freeCashFlowSign = { value: sign, end: '2026-08-31' }; }), software);
+    assert.deepEqual([ocf(-1), ocf(1), ocf(0), ocf(null)], Array(4).fill('undecided')); assert.deepEqual([ocf(-1, 1), ocf(-1, -1), ocf(1, -1)], ['profitable', 'unprofitable', 'unprofitable']);
     assert.equal(S.trackOf(CRM, software), 'profitable');
     assert.equal(S.trackOf(change(CRM, (s) => { s.annual.annualFCF[0] = { value: -5 }; s.metrics.fcfMarginTTM = { value: null }; }), software), 'unprofitable');
   });
