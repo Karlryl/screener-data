@@ -68,6 +68,9 @@ now. So far this is Meta's dividend in new Class C shares. The value stays empty
 for which the proof speaks (the trial begins on 19 April 2027). Only the filings named there (`accn`, the proof, `toldIn`) are read as telling of this dividend; every
 other filing is judged by itself and ends the bound if it speaks of a split.
 
+"Stock dividend" is not a dividend in shares where the sentence lists dividends on a named stock in money per share (Strategy: "STRC Stock Dividend: ... dividends on its STRC
+Stock: ... Dividend (USD/Share)").
+
 Dates stay the net for what is not told as carried out. Which of several dates belongs to a split is not guessed: near the split words any date after the count
 empties the value, elsewhere in the same sentence any within a year, also abbreviated, in figures, or without its day or year, and in the two sentences that follow
 if they speak of shares and of something taking effect. Not seen: a split without a ratio whose date is written otherwise ("11/20", "in three weeks") or

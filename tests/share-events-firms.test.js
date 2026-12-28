@@ -135,6 +135,13 @@ test('only a filing that calls the split off, or one that tells of it as done, e
 test('the number printed for the time after the change has to be that of the count (TOP Financial)', () => {
   assert.ok(kinds({ ...FIRMS.TOP, covers: [FIRMS.TOP.covers[0], cover('2026-10-28', 125000000)] }).length > 0);
 });
+test('Strategy: a table of cash dividends on the preferred stock STRC is no dividend in shares', () => {
+  const told = 'STRC Stock Dividend: Since the start of FY 2026, the Company has declared and paid, or will pay, the following dividends on its STRC Stock: Record Date Annualized STRC Rate Dividend (USD/Share) Payment Date Monthly STRC Dividends January 15, 2026 11.00% $0.92 January 31, 2026 February 15, 2026 11.25% $0.94 February 28, 2026 October 31, 2026 12.00% $0.50 November 15, 2026.';
+  const firm = (text) => ({ covers: [cover('2026-10-25', 402714357)], documents: [doc('2026-10-29', text)] });
+  assert.deepEqual(kinds(firm(told)), []);
+  // Without the money per share, or on another heading, the words mean what they say; a dividend in shares beside the table stays open.
+  for (const text of [told.replace(' (USD/Share)', ''), told.replace('dividends on its STRC Stock', 'dividends'), told.replace('$0.50 November 15, 2026.', '$0.50 November 15, 2026 and a stock dividend of 0.05 shares of common stock per share of common stock payable on November 30, 2026.')]) assert.ok(kinds(firm(text)).length > 0, text.slice(-90));
+});
 test('Meta: open as long as the entry stands, a lower bound only as long as the proof speaks', () => {
   const firm = FIRMS.META, quiet = { ...firm, documents: [] };
   assert.ok(kinds(quiet).length > 0, 'open also when the text is no longer read');
