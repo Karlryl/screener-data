@@ -1310,6 +1310,7 @@ function mapBoardRow(r, i, snapshotStore, marketCapFloor) {
     ...(Object.hasOwn(r, 'scoreCycleLegacy') ? { scoreCycleLegacy: gedeckelt(r.scoreCycleLegacy) } : {}),
     track: r.track,        // 'profitable' | 'unprofitable'
     lamps: r.lamps || [],
+    ...(r.lampsUnjudged?.length ? { lampsUnjudged: r.lampsUnjudged } : {}), // lamps.js unjudgedLamps(); absent = nothing open
     overview: r.overview == null ? null : {
       kind: r.overview.kind,           // 'gp'|'revenue-badge'|'ffo-badge'|'runway-badge'
       value: r.overview.value,         // number|null, CAN be negative (YoY shrink)
@@ -1343,6 +1344,7 @@ function mapOverviewRow(r, i, snapshotStore, marketCapFloor) {
     overviewValue: r.overviewValue,         // number|null, CAN be negative
     overviewCompanion: r.overviewCompanion, // number|null
     lamps: r.lamps || [],
+    ...(r.lampsUnjudged?.length ? { lampsUnjudged: r.lampsUnjudged } : {}), // lamps.js unjudgedLamps(); absent = nothing open
     overviewPeriod: r.overviewPeriod ?? null, // P267: label of exactly this value (trailing key)
   };
   for (const k of ROW_FIELDS) out[k] = k === 'name' ? normalizeName(r[k]) : (r[k] === undefined ? null : r[k]);
@@ -1363,7 +1365,10 @@ function mapSurvivalRow(r, i) {
     rankGrund: null,   // survival laeuft NIE durch das Belegbarkeits-Gate (nie gescort)
     ticker: r.ticker,
     runwayQuarters: r.runwayQuarters,  // number|null, 9999 = inf-runway sentinel
+    runwayBasis: r.runwayBasis ?? null,
+    runwayQuartersCashOnly: r.runwayQuartersCashOnly != null && comparisonShown('runwayCashOnly') ? r.runwayQuartersCashOnly : null,
     lamps: r.lamps || [],
+    ...(r.lampsUnjudged?.length ? { lampsUnjudged: r.lampsUnjudged } : {}), // lamps.js unjudgedLamps(); absent = nothing open
   };
   for (const k of ROW_FIELDS) out[k] = k === 'name' ? normalizeName(r[k]) : (r[k] === undefined ? null : r[k]);
   out.ath = athFor(r.ticker); // 2.2
@@ -2567,6 +2572,7 @@ function validateBoardRow(r, where, errs, ranking) {
   checkRangGate(r, where, errs, ranking); // 18.08.: rank ist gate-abhaengig (int>=1 ODER null+Grund)
   if (!VALID_TRACK.includes(r.track)) errs.push(`${where}: track=${JSON.stringify(r.track)}`);
   if (!Array.isArray(r.lamps)) errs.push(`${where}: lamps not array`);
+  checkLampsUnjudged(r, where, errs);
   // overview: Pflicht (nullable). Key must be present. If object, kind/value/companion checked.
   if (!('overview' in r)) errs.push(`${where}: overview missing`);
   else if (r.overview !== null) {
@@ -2597,10 +2603,28 @@ function validateOverviewRow(r, where, errs, ranking) {
   checkNumOrNull(r, 'overviewValue', where, errs);
   checkNumOrNull(r, 'overviewCompanion', where, errs);
   if (!Array.isArray(r.lamps)) errs.push(`${where}: lamps not array`);
+  checkLampsUnjudged(r, where, errs);
   validateGeo(r, where, errs);
   checkCohortScored(r, where, errs); // 2.10: cohortN finite + cohortFallback boolean (Pflicht)
   checkScoreBreakdown(r, where, errs);
   checkTextGruende(r, where, errs);
+}
+
+// Lamps with an open verdict: only a non-empty list of known names, none of them lit on the same row.
+const UNJUDGED_LAMPS = Object.freeze(['shortRunway']);
+function checkLampsUnjudged(r, where, errs) {
+  if (!Object.hasOwn(r, 'lampsUnjudged')) return;
+  const u = r.lampsUnjudged;
+  if (!Array.isArray(u) || !u.length || new Set(u).size !== u.length || u.some(l => !UNJUDGED_LAMPS.includes(l) || (Array.isArray(r.lamps) && r.lamps.includes(l)))) errs.push(`${where}: lampsUnjudged=${JSON.stringify(u)}`);
+}
+
+// What a SURVIVAL figure counts. 'unproven' stands exactly beside a withheld figure: the cash outflow is known, but the
+// stored balance does not prove the whole quarter. null beside an empty figure means that an input is missing.
+const RUNWAY_BASES = Object.freeze(['cash-only', 'cash-and-short-term-investments', 'unproven']);
+function checkRunwayBasis(r, where, errs) {
+  const { runwayBasis: basis, runwayQuarters: q } = r;
+  if (basis !== null && !RUNWAY_BASES.includes(basis)) errs.push(where + ': runwayBasis invalid');
+  else if (basis !== null && (basis === 'unproven') !== (q === null)) errs.push(`${where}: runwayBasis=${JSON.stringify(basis)} beside runwayQuarters=${q}`);
 }
 
 function validateSurvivalRow(r, where, errs) {
@@ -2620,7 +2644,10 @@ function validateSurvivalRow(r, where, errs) {
   if (typeof r.ticker !== 'string' || !r.ticker) errs.push(`${where}: ticker`);
   if (!('runwayQuarters' in r)) errs.push(`${where}: runwayQuarters missing`);
   else if (r.runwayQuarters !== null && !Number.isFinite(r.runwayQuarters)) errs.push(`${where}: runwayQuarters not finite|null`);
+  if ('runwayBasis' in r) checkRunwayBasis(r, where, errs);
+  if ('runwayQuartersCashOnly' in r) checkNumOrNull(r, 'runwayQuartersCashOnly', where, errs);
   if (!Array.isArray(r.lamps)) errs.push(`${where}: lamps not array`);
+  checkLampsUnjudged(r, where, errs);
   validateGeo(r, where, errs);
   // 2.10: survival-Zeilen sind NIE gescort -> cohortN/cohortFallback nullable (present + null|Typ).
   checkNumOrNull(r, 'cohortN', where, errs);
@@ -3100,6 +3127,7 @@ function selftest() {
   };
   const cleanSv = {
     ticker: 'PAH3.DE', name: 'Porsche Automobil Holding SE', runwayQuarters: 9999, lamps: ['burning'],
+    runwayBasis: null, runwayQuartersCashOnly: 9999,
     country: 'Germany', region: 'Europe', sector: 'Consumer Cyclical',
     marketCap: null, phase: null, mcapBand: 'small', ipoRecency: null,
     cohortN: null, cohortFallback: null, // 2.10: survival nie gescort -> nullable
@@ -3184,6 +3212,12 @@ function selftest() {
   const sNoRank = { ...s0 }; delete sNoRank.rank; trip(validateSurvivalRow, sNoRank, 'survival rank removed');
   trip(validateSurvivalRow, { ...s0, marketCap: 'GARBAGE' }, 'survival marketCap garbage');
   trip(validateSurvivalRow, { ...s0, phase: 'zombie' }, 'survival phase bad enum');
+  trip(validateSurvivalRow, { ...s0, runwayBasis: 'current-assets' }, 'survival runway basis');
+  trip(validateSurvivalRow, { ...s0, runwayBasis: 'unproven' }, 'survival figure beside unproven');
+  trip(validateSurvivalRow, { ...s0, lampsUnjudged: [] }, 'survival lampsUnjudged empty');
+  trip(validateSurvivalRow, { ...s0, lamps: ['shortRunway'], lampsUnjudged: ['shortRunway'] }, 'survival lamp lit and unjudged');
+  trip(validateSurvivalRow, { ...s0, runwayQuarters: null, runwayBasis: 'cash-only' }, 'survival basis without figure');
+  trip(validateSurvivalRow, { ...s0, runwayQuartersCashOnly: '8' }, 'survival runway comparison');
   // M8 (Nacht-Sweep 29.08.): eine survival-Zeile MIT Belegpunkten passierte den --check
   // sauber, obwohl der Vertrag (§4) sie dort ausdruecklich ausschliesst. Beide
   // Richtungen: die saubere Zeile OHNE die Felder muss weiterhin durchgehen (die Pruefung
@@ -3314,7 +3348,7 @@ module.exports = {
   // RUNS it against a fixture marker instead of searching the source for generated_at.
   loadCoverage,
   newerReportHint, OLDER_PAIR_SENTENCE, // sd-halbjahr 12.11.2026: hint `neuerer-bericht`, tests/export-hinweis-neuerer-bericht.test.js
-  build, validateExport, validateFile, validateBoardRow, validateOverviewRow, validateSurvivalRow,
+  build, validateExport, validateFile, validateBoardRow, validateOverviewRow, validateSurvivalRow, checkLampsUnjudged,
   // Vollboards (19.08.) als Seam: tests/scoring/export-vollboard.test.js FUEHRT Bau und
   // Pruefung auf Tmp-Verzeichnissen aus, statt den Quelltext nach Schreibmustern abzusuchen.
   buildFullBoards, validateFullExport, buildBoard,

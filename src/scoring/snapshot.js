@@ -328,8 +328,79 @@ function metricVal(snapshot, key) {
   return Number.isFinite(v) ? v : null;
 }
 
+/**
+ * Shared runway calculation; only the lamp caller supplies its warning threshold. Without the vendor's combined line the
+ * figure stands only if bare cash and the upper bound (current assets without receivables) print as the same whole
+ * quarter; otherwise it is withheld with runwayBasis 'unproven' until the next full pull stores the line. Parts that
+ * contradict each other prove nothing: no figure and no lamp verdict, and no bound is moved to make them agree.
+ * @param {object} s Prepared snapshot.
+ * @param {number} [shortThreshold] Lamp threshold in quarters; omitted for figure-only callers.
+ * @returns {object} Figure, cash-only comparison, basis and nullable short-runway verdict; fundsUnknown = that verdict is
+ *   open and a balance it reads has no combined line or contradicts itself, whatever else is missing there. With a line
+ *   that fits on every balance it reads, an open verdict (dates apart) stays unnamed.
+ */
+function cashRunway(s, shortThreshold) {
+  const cash = norm(s, 'annualBalance', 'totalCash');
+  const fcf = norm(s, 'annualFCF');
+  const bi = cash.findIndex(Number.isFinite), fi = fcf.findIndex(Number.isFinite);
+  const out = { quarters: null, runwayQuartersCashOnly: null, runwayBasis: null, shortRunway: null, fundsUnknown: false };
+  if (fi < 0) return out;
+  if (fcf[fi] >= 0) {
+    out.shortRunway = false;
+    if (bi >= 0) out.quarters = out.runwayQuartersCashOnly = 9999;
+    return out;
+  }
+  const funds = norm(s, 'annualBalance', 'liquidFunds');
+  const assets = norm(s, 'annualBalance', 'currentAssets');
+  const receivables = norm(s, 'annualBalance', 'accountsReceivable');
+  // One currency for the whole packet: without a named one, or after a failed conversion, its parts may differ in unit.
+  const oneCurrency = !s.meta || (!!s.meta.reportingCurrency && s.meta.fxConversionFailed !== true);
+  // Cash is part of the combined line, and that line and the receivables are separate parts of the current assets.
+  // The tolerance only covers the rounding of the currency factor.
+  const fits = i => {
+    const parts = [cash[i], funds[i], assets[i], receivables[i]];
+    if (!oneCurrency || parts.some(x => x < 0)) return false;
+    if (funds[i] != null && cash[i] != null && funds[i] < cash[i]) return false;
+    return assets[i] == null || (funds[i] ?? cash[i] ?? 0) + (receivables[i] ?? 0) <= assets[i] * (1 + 1e-9);
+  };
+  if (bi < 0) { out.fundsUnknown = funds.every((x, i) => x == null || !fits(i)); return out; }
+  const burn = Math.abs(fcf[fi]) / 4;
+  // The upper bound is evidence only, never a displayed amount.
+  const upper = i => (assets[i] == null ? null : (assets[i] - (receivables[i] ?? 0)) / burn);
+  const low = cash[bi] / burn, high = upper(bi);
+  out.runwayQuartersCashOnly = low;
+  if (!fits(bi)) out.runwayBasis = 'unproven';
+  else if (funds[bi] != null) { out.runwayBasis = 'cash-and-short-term-investments'; out.quarters = funds[bi] / burn; }
+  else if (high !== null && Math.round(low) === Math.round(high)) { out.runwayBasis = 'cash-only'; out.quarters = low; }
+  else out.runwayBasis = 'unproven';
+  if (shortThreshold === undefined) return out;
+  const judge = i => {
+    if (cash[i] == null || !fits(i)) return null;
+    if (funds[i] != null) return funds[i] / burn < shortThreshold;
+    if (cash[i] / burn >= shortThreshold) return false;
+    return upper(i) !== null && upper(i) < shortThreshold ? true : null;
+  };
+  const lineMissing = i => i >= 0 && (funds[i] == null || !fits(i));
+  out.shortRunway = judge(bi);
+  out.fundsUnknown = out.shortRunway === null && lineMissing(bi);
+  const bsEnds = s?.annual?.annualBalanceEnds, cfEnds = s?.annual?.annualFCFEnds;
+  // A length mismatch cannot label the selected index reliably.
+  if (!Array.isArray(bsEnds) || bsEnds.length !== cash.length ||
+      !Array.isArray(cfEnds) || cfEnds.length !== fcf.length) return out;
+  const bsDay = _tagesnummer(bsEnds[bi]), cfDay = _tagesnummer(cfEnds[fi]);
+  if (bsDay === null || cfDay === null || Math.abs(bsDay - cfDay) <= 7) return out;
+  const partner = bsEnds.findIndex(end => {
+    const day = _tagesnummer(end);
+    return day !== null && Math.abs(day - cfDay) <= 7;
+  });
+  const other = partner < 0 ? null : judge(partner);
+  if (out.shortRunway !== other) out.shortRunway = null;
+  out.fundsUnknown = out.shortRunway === null && (lineMissing(bi) || lineMissing(partner));
+  return out;
+}
+
 module.exports = {
-  norm, hasPresent, firstPresent, sumPresent, sign, FIELD_REGISTRY,
+  cashRunway, norm, hasPresent, firstPresent, sumPresent, sign, FIELD_REGISTRY,
   // K2-Gate (Urteil T164 K2.2): synthetische OpInc-Historie sperren, Vorzeichen behalten.
   histOpInc, opIncSynthetic, OPINC_SYNTHETIC_LABEL,
   presentValues, firstTwoPresent, recentSumPresent, metricVal, ratioSeries,

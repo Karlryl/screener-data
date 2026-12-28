@@ -1,0 +1,92 @@
+[
+  {
+    "id": "pr302-ELVN-vergleich",
+    "pr": 302,
+    "gueltigAb": "2026-12-29",
+    "gueltigBis": "2027-01-05",
+    "ticker": "ELVN",
+    "board": "survival",
+    "feld": "runwayQuartersCashOnly",
+    "op": "between",
+    "min": 4.5,
+    "max": 6.7,
+    "grund": "Die alte Rechnung aus der reinen Kasse steht bei Enliven als Vergleich daneben, gemessen 5,6 Quartale am 26.12.2026."
+  },
+  {
+    "id": "pr302-ELVN-grundlage",
+    "pr": 302,
+    "gueltigAb": "2026-12-29",
+    "gueltigBis": "2027-01-05",
+    "ticker": "ELVN",
+    "board": "survival",
+    "feld": "runwayBasis",
+    "op": "contains",
+    "muster": "^(cash-(only|and-short-term-investments)|unproven)$",
+    "grund": "Bei Enliven fließt Geld ab und die Kasse ist gespeichert, deshalb steht neben der Reichweite, was sie zählt, oder dass sie nicht belegt ist."
+  },
+  {
+    "id": "pr302-WOLF-lampe",
+    "pr": 302,
+    "gueltigAb": "2026-12-29",
+    "gueltigBis": "2027-01-05",
+    "ticker": "WOLF",
+    "board": "full/semiconductors",
+    "feld": "lamps",
+    "op": "contains",
+    "wert": "shortRunway",
+    "grund": "Bei Wolfspeed ist die kurze Reichweite mit und ohne kurzfristige Geldanlagen bewiesen, die Lampe bleibt an (gemessen am 26.12.2026)."
+  },
+  {
+    "id": "pr302-neuer-wert-kommt-an",
+    "pr": 302,
+    "gueltigAb": "2026-12-31",
+    "gueltigBis": "2027-01-07",
+    "zaehle": "cash-and-short-term-investments",
+    "board": "survival",
+    "feld": "runwayBasis",
+    "op": "between",
+    "min": 1,
+    "max": 110,
+    "grund": "Nach den ersten vollständigen Abrufen trägt mindestens eine Firma in SURVIVAL die Reichweite mit kurzfristigen Geldanlagen; am 26.12.2026 waren es null, weil der Wert noch nie gespeichert war."
+  },
+  {
+    "id": "pr302-lampen-industrials",
+    "pr": 302,
+    "gueltigAb": "2026-12-29",
+    "gueltigBis": "2027-01-02",
+    "zaehle": "shortRunway",
+    "board": "full/industrials",
+    "feld": "lamps",
+    "op": "between",
+    "min": 43,
+    "max": 115,
+    "grund": "Die Lampe für kurze Reichweite leuchtet nur noch, wo sie bewiesen ist: 54 statt 231 Zeilen, nachgerechnet auf dem Stand vom 26.12.2026. Nach oben ist mehr Platz, weil jede neu vollständig abgerufene Firma wieder ein Urteil bekommt."
+  },
+  {
+    "id": "pr302-lampen-health-care",
+    "pr": 302,
+    "gueltigAb": "2026-12-29",
+    "gueltigBis": "2027-01-02",
+    "zaehle": "shortRunway",
+    "board": "full/health-care",
+    "feld": "lamps",
+    "op": "between",
+    "min": 36,
+    "max": 90,
+    "grund": "Die Lampe für kurze Reichweite leuchtet nur noch, wo sie bewiesen ist: 45 statt 148 Zeilen, nachgerechnet auf dem Stand vom 26.12.2026. Nach oben ist mehr Platz, weil jede neu vollständig abgerufene Firma wieder ein Urteil bekommt."
+  },
+  {
+    "id": "pr302-lampen-offen-industrials",
+    "pr": 302,
+    "gueltigAb": "2026-12-29",
+    "gueltigBis": "2027-01-02",
+    "zaehle": "shortRunway",
+    "board": "full/industrials",
+    "feld": "lampsUnjudged",
+    "op": "between",
+    "min": 116,
+    "max": 211,
+    "grund": "Zeilen, deren Lampe erlischt, weil die gespeicherte Bilanz das Urteil offen lässt, sagen es: 177, nachgerechnet auf dem Stand vom 26.12.2026. Nach unten ist mehr Platz, weil neu abgerufene Firmen ein Urteil bekommen.",
+    "optional": true
+  }
+]

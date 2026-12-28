@@ -113,3 +113,9 @@ test('class guard: every export of an old calculation in scripts/ asks the table
   }
   // The text guard finds new sites; the behaviour tests above prove the end on the real writers.
 });
+
+test('runway cash comparison ends by data day after exactly four weeks', () => {
+  assert.deepEqual(COMPARISON_ARMS.runwayCashOnly, { start: '2026-12-28', ends: '2027-01-25' });
+  assert.equal(comparisonShown('runwayCashOnly', '2027-01-24'), true);
+  assert.equal(comparisonShown('runwayCashOnly', '2027-01-25'), false);
+});

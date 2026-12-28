@@ -69,7 +69,7 @@ const { fcfMarginValid } = require('../src/scoring/engine.js');
 const { winsorTailBounds, issuerDedupGroups, issuerDedupComparator, isDataSuspect, routeEntry, dedupCoverage, mcapKlasseOf, mcapBandOf } = require('../src/scoring/score.js');
 const { smallcapSplitOn, istSmallcap, teileNachGroesse, splitKopf } = require('../lib/smallcap-split.js'); // W21 draft, off by default
 const scoringFormulas = require('../src/scoring/formulas/index.js');
-const { newestQtrSuspect, annualCurrencyLeak } = require('../src/scoring/lamps.js');
+const { newestQtrSuspect, annualCurrencyLeak, evaluateLamps } = require('../src/scoring/lamps.js');
 const { route } = require('../src/scoring/router.js');
 const axesFns = require('../src/scoring/axes.js');
 const { revGrowthLeg } = require('../lib/rev-growth-basis.js');
@@ -84,7 +84,7 @@ const { fcfMarginStmtFY, ladeBehoerdenJahre, behoerdenSchutz, SCHATTEN_GRUND } =
 const { isCalendarDay, MAX_FCF_MARGIN_PCT, fcfMargeVertrauenswuerdig } = require('../lib/fcf-ttm.js');
 const { annualPairsShadowForSnapshot } = require('./write-findash-export.js');
 // Card data contract 23.11.2026: ATH with its reason and the 12-month change from the same helpers as the boards.
-const { athUndKurs, checkKartenFelder, warnePrice12mStand } = require('./write-findash-export.js');
+const { athUndKurs, checkKartenFelder, warnePrice12mStand, checkLampsUnjudged } = require('./write-findash-export.js');
 const { loadDupIssuerShadowTable, secondaryIndex, applyDupIssuerShadow } = require('../lib/dup-issuer-shadow-table.js');
 const { shownGrowthMonth } = require('../lib/home-listing.js');
 
@@ -727,6 +727,7 @@ function sammleKandidaten(opts = {}) {
       // Codex R1 on #89 (P1): the coverage and rank capability the scoring computes for this leg (score.js dedupCoverage on the
       // full prepared snapshot), cached before the snapshot is narrowed, so the rank and axes keys decide here as on the boards.
       _dedupCoverage: dedupCoverage(routeEntry(snapshot, scoringFormulas)) || undefined,
+      lampsUnjudged: auchAufBrett ? auchAufBrett.row.lampsUnjudged : evaluateLamps(snapshot).unjudged,
       row: auchAufBrett ? auchAufBrett.row : null,
       branch: auchAufBrett ? auchAufBrett.branch : r.formulaId,
       // Track ohne Brett-Zeile aus dem Vorzeichen der (hier per G0-G2 belegten) Marge —
@@ -891,6 +892,7 @@ function baueZeilen(kandidaten, valueFlags = new Map(), measurement = {}, mcapBo
         overviewValue: istZahl(ov.value) ? ov.value : null,
         overviewCompanion: istZahl(ov.companion) ? ov.companion : null,
         lamps: Array.isArray(row.lamps) ? row.lamps : [],
+        ...(k.lampsUnjudged?.length ? { lampsUnjudged: k.lampsUnjudged } : {}), // off-board rows too, beside lamps []
       };
       for (const f of PASSTHROUGH_FIELDS) zeile[f] = (f in row) ? row[f] : null;
       // Card data contract 23.11.2026: ATH from the state for every row (off-board rows had none only for lack of a
@@ -1330,6 +1332,7 @@ function check(opts = {}) {
     checkRevGrowthBasis(r, '[rule40] ' + Z + i + ' (' + r.ticker + ')', fehler);
     checkKartenFelder(r, '[rule40] ' + Z + i + ' (' + r.ticker + ')', fehler); // card data contract 23.11.2026
     checkOverviewPeriods(r, '[rule40] ' + Z + i + ' (' + r.ticker + ')', fehler); // P267 additive OPTIONAL
+    checkLampsUnjudged(r, '[rule40] ' + Z + i + ' (' + r.ticker + ')', fehler);   // additive OPTIONAL, never beside the lit lamp
     checkValueFlags(r, '[rule40] ' + Z + i + ' (' + r.ticker + ')', fehler);   // Tag 1401 additive OPTIONAL
     if ((r.revGrowthBasis === 'year' || r.revGrowthBasis === 'yearNewerRecord')
         && r.quartalsEnde !== (r.revGrowthPeriodEnd === null ? null : r.revGrowthPeriodEnd + 'T00:00:00.000Z')) {

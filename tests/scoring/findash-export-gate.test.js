@@ -243,5 +243,17 @@ test('size class: mcapKlasse must follow marketCap; marketCap must be > 0', () =
   assert.ok(rowErrs(wfe.validateOverviewRow, { ...ovRow(75), mcapKlasse: 'huge' }).some((x) => /mcapKlasse="huge"/.test(x)));
 });
 
+test('optional survival runway fields reject invalid values and accept legacy rows', () => {
+  const check = r => { const errs = []; wfe.validateSurvivalRow(r, 's', errs); return errs; };
+  const base = wfe.mapSurvivalRow(cleanSv, 0);
+  for (const runwayBasis of [null, 'cash-only', 'cash-and-short-term-investments']) {
+    assert.deepEqual(check({ ...base, runwayBasis, runwayQuartersCashOnly: 5.61 }), []);
+  }
+  for (const value of ['8', NaN, Infinity, undefined]) assert.ok(check({ ...base, runwayQuartersCashOnly: value }).length);
+  for (const value of ['current-assets', '', 8, undefined]) assert.ok(check({ ...base, runwayBasis: value }).length);
+  const { runwayBasis, runwayQuartersCashOnly, ...legacy } = base;
+  assert.deepEqual(check(legacy), []);
+});
+
 console.log(`\nfindash-export-gate.test.js: ${pass} ok, ${fail} fail`);
 process.exit(fail ? 1 : 0);
