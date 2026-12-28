@@ -422,7 +422,7 @@ const unpack = (dir, pointer) => { const to = fresh('store'); const r = spawnSyn
     const argsOf = (part) => steps({ inputs: dir, out: 'o', asOf: D1, snapshots: 's', prices: 'p', history: 'h', calendar: 'c', view: 'v' }).find(([p]) => p === part)[2];
     assert.ok(seen.length > 0); for (const a of [...seen, argsOf('shares')]) assert.deepEqual(within(a), evidence);
     const names = (script) => [...fs.readFileSync(path.join(__dirname, '../scripts', script), 'utf8').matchAll(/'(--[a-z-]+)'/g)].map((x) => x[1]);
-    for (const [part, script, args] of steps({ inputs: dir, out: 'o', asOf: D1, snapshots: 's', prices: 'p', history: 'h', calendar: 'c', view: 'v' })) if (['statements', 'shares', 'size'].includes(part)) for (const x of args.filter((y) => y.startsWith('--'))) assert.ok(names(script).includes(x), script + ' knows ' + x);
+    for (const [part, script, args] of steps({ inputs: dir, out: 'o', asOf: D1, snapshots: 's', prices: 'p', history: 'h', calendar: 'c', view: 'v' })) if (['statements', 'shares', 'size', 'eps', 'cash'].includes(part)) for (const x of args.filter((y) => y.startsWith('--'))) assert.ok(names(script).includes(x), script + ' knows ' + x);
     assert.equal(arg(argsOf('size'), '--facts'), path.join(dir, 'sec', 'facts'), 'without it the count check never runs'); assert.ok(!argsOf('size').includes('--class-rights'), 'an open question of method');
     assert.ok(!argsOf('statements').includes('--predecessors')); put(path.join(dir, 'predecessors', 'ciks.json'), '{}'); assert.equal(arg(argsOf('statements'), '--predecessors'), path.join(dir, 'predecessors'));
   });

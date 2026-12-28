@@ -36,7 +36,7 @@ function steps({ inputs, out, asOf, snapshots, prices, history, calendar, view }
     ['admission', 'official-admission-report.js', ['--dates', o('dates'), '--statements', o('statements'), '--size', o('size'), '--sector', o('sector'), '--code-release', path.join(ROOT, 'configs', 'sic-code-release.json'), ...day, '--fetched-at', asOf, '--readings', o('readings.json'), '--out', o('admission')], 'admission/report.json'],
     ['records', 'official-snapshot-shadow.js', ['--snapshots', snapshots, '--statements', o('statements'), '--dates', o('dates'), '--size', o('size'), '--admission', o('admission'), '--rounding', o('rounding'), '--ciks', i('ciks.json'), ...day, '--out', o('records')], 'records/report.json'],
     ['eps', 'official-eps-report.js', ['--records', o('records', 'records.ndjson.gz'), '--facts', i('sec', 'facts'), '--shares', o('shares'), ...day, '--out', o('eps.json')], 'eps.json'],
-    ['cash', CASH, ['--view', view || '', '--statements', o('statements'), '--rounding', o('rounding'), '--shares', o('shares'), '--size', o('size'), '--facts', i('sec', 'facts'), '--print', i('print'), '--face', i('sec', 'face'), ...day, '--out', o('cash.json')], 'cash.json'],
+    ['cash', CASH, ['--view', view || '', '--statements', o('statements'), '--rounding', o('rounding'), '--shares', o('shares'), '--size', o('size'), '--facts', i('sec', 'facts'), '--subs', i('sec', 'subs'), '--print', i('print'), '--face', i('sec', 'face'), ...day, '--out', o('cash.json')], 'cash.json'],
   ];
 }
 

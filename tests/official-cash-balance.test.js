@@ -293,11 +293,44 @@ test('companyfacts: two amounts of one filing for one period prove nothing', () 
 });
 
 const view = (rows) => ({ schema: 'sec-official-view/v1', asOf: '2026-12-19', rows });
-const input = () => { const p = parts(); return { view: view([p.view]), records: new Map([[CIK, p.record]]), rounding: new Map(), shares: [p.listing], size: [{ ticker: 'AAA', evidence: { marketCap: p.size } }], factsOf: () => null, printedOf: () => p.printed, asOf: '2026-12-19', generatedAt: 'x' }; };
+const input = () => { const p = parts(); return { view: view([p.view]), records: new Map([[CIK, p.record]]), rounding: new Map(), shares: [p.listing], size: [{ ticker: 'AAA', evidence: { marketCap: p.size } }], factsOf: () => null, printedOf: () => p.printed, exitOf: () => null, asOf: '2026-12-19', generatedAt: 'x' }; };
 test('the file accounts for every firm of the list', () => {
   const i = input(); i.view.rows.push({ ...parts().view, ticker: 'BBB', cik: '0000000009' });
   const { file } = build(i);
   assert.deepEqual([file.counts.listed, file.counts.rows, file.without], [2, 1, [{ ticker: 'BBB', reason: 'not-in-the-statement-store' }]]);
+});
+test('a listing the list lacks or refuses has its row from the statements of its firm', () => {
+  // The official list knows one listing of each firm and leaves firms out for rules of its own: GOOG and 145 others had no net debt for that alone.
+  const i = input(), other = '0000000009', record = { ...structuredClone(parts().record), cik: other, name: 'O Inc.', newest: { end: END, filed: '2026-11-01', accn: Q } }, b = { class: 'B', title: 'Class B', value: 50, symbols: ['AAA-B'] };
+  Object.assign(i.records.get(CIK), { name: 'A Inc.' }); Object.assign(i.records.get(CIK).newest, { filed: '2026-11-01', accn: Q });
+  i.records.set(other, record); i.records.set('0000000010', { cik: '0000000010', status: 'files-20-F' });
+  i.shares.push({ ...parts().listing, ticker: 'AAA-B', value: null, reason: 'class-not-listed', classes: [parts().listing.classes[0], b] }, { ...parts().listing, ticker: 'OOO', cik: other }, { ...parts().listing, ticker: 'FOR', cik: '0000000010' }, { ticker: 'NON', cik: null });
+  i.size.push({ ticker: 'OOO', evidence: { marketCap: { value: 1000 } } });
+  i.rounding = readRounding('ticker,line,kind,end,change,amount,why\n' + `AAA,capex,twelve-months,${END},emptied,40,too-rough`);
+  const { file } = build(i), of = (t) => file.rows.find((r) => r.ticker === t);
+  assert.deepEqual(file.rows.map((r) => r.ticker), ['AAA', 'AAA-B', 'OOO']);
+  assert.deepEqual([file.counts.listed, file.counts.fromStatements, file.counts.rows], [1, 2, 3]);
+  assert.deepEqual(file.without, [{ ticker: 'FOR', reason: 'statements-not-read' }, { ticker: 'NON', reason: 'not-in-the-statement-store' }]);
+  // The amounts of the firm are those of its other listing, rounding included; the shares are its own.
+  for (const part of ['cash', 'balance', 'netDebt']) assert.deepEqual(of('AAA-B')[part], of('AAA')[part], part);
+  assert.match(of('AAA-B').cash.freeCashFlowTtm.reason, /^rounding:/);
+  assert.deepEqual([of('AAA').shares.everyClassPriced, of('AAA-B').shares.everyClassPriced, of('AAA-B').shares.whyNotPriced], [true, false, 'class-not-listed']);
+  assert.deepEqual([of('OOO').name, of('OOO').end, of('OOO').newestFiled, of('OOO').netDebt.value], ['O Inc.', END, '2026-11-01', 20]);
+  // What needs the twelve months of the list stays empty.
+  reason(of('OOO').margins.freeCashFlow, 'revenue-not-in-the-official-list'); reason(of('OOO').ruleOf40, 'margin:revenue-not-in-the-official-list');
+});
+test('what the list refuses about the firm itself stays refused for each of its listings, a cell only the list needs does not', () => {
+  const cik = (n) => '00000009' + String(n).padStart(2, '0'), i = input(), add = (n, tickers, reason) => { i.records.set(cik(n), { ...structuredClone(parts().record), cik: cik(n), newest: { end: END, filed: '2026-11-01', accn: Q } }); for (const t of tickers) i.shares.push({ ...parts().listing, ticker: t, cik: cik(n) }); if (reason) i.view.without.push({ ticker: tickers[0], reason }); };
+  i.view.without = [];
+  // Corteva: the seed business left one day after the quarter. Its net debt over today's price would give a wrong ratio, and so would that of a second listing.
+  add(1, ['LEFT', 'LEFT-B'], 'business-left-after-the-report'); add(2, ['OLD'], 'older-report-not-read-yet'); add(3, ['NEW'], 'a-reason-of-tomorrow');
+  add(4, ['NI'], 'no-net-income-in-the-newest-quarter'); add(5, ['REV'], 'no-revenue-in-the-newest-quarter'); add(6, ['RYA'], 'no-revenue-a-year-before'); add(7, ['QYA'], 'no-quarter-a-year-before');
+  // The list does not know these two, or refuses them only for a cell: their own filing lists are asked.
+  add(8, ['DEAL']); add(9, ['NI-LEFT'], 'no-net-income-in-the-newest-quarter');
+  i.exitOf = (c) => ({ [cik(8)]: 'deal-not-read-yet', [cik(9)]: 'business-left-after-the-report' })[c] ?? null;
+  const { file } = build(i);
+  assert.deepEqual(file.rows.map((r) => r.ticker), ['AAA', 'NI', 'QYA', 'REV', 'RYA']);
+  assert.deepEqual(file.without.map((w) => w.ticker + ' ' + w.reason), ['DEAL deal-not-read-yet', 'LEFT business-left-after-the-report', 'LEFT-B business-left-after-the-report', 'NEW a-reason-of-tomorrow', 'NI-LEFT business-left-after-the-report', 'OLD older-report-not-read-yet']);
 });
 test('the printed sheet and the marks of special dividends reach the row', () => {
   const i = input(), asked = []; i.printedOf = (...a) => { asked.push(a); return printed(above(), below(['x:Row', 'Bank acceptance payable', 10])); };
@@ -334,9 +367,23 @@ test('one of three printed sheets not found stops the run', () => {
   put('view.json', JSON.stringify(view(ciks.map((cik, n) => ({ ...parts().view, cik, ticker: 'AAA' + n }))))); put('st/report.json', JSON.stringify({ asOf: '2026-12-19' }));
   put('st/statements.ndjson.gz', ciks.map((cik) => JSON.stringify({ ...parts().record, cik }) + '\n').join('')); put('ro/changes.csv', 'ticker,line,kind,end,change,amount,why\n');
   put('sh/listings.json', JSON.stringify(i.shares)); put('si/listings.json', JSON.stringify(i.size)); put('fa/x', ''); put('fc/x', '');
-  const run = () => main(['--view', at('view.json'), '--statements', at('st'), '--rounding', at('ro'), '--shares', at('sh'), '--size', at('si'), '--facts', at('fa'), '--print', at('pr'), '--face', at('fc'), '--as-of', '2026-12-19', '--out', at('out.json')]);
+  const run = () => main(['--view', at('view.json'), '--statements', at('st'), '--rounding', at('ro'), '--shares', at('sh'), '--size', at('si'), '--facts', at('fa'), '--subs', at('su'), '--print', at('pr'), '--face', at('fc'), '--as-of', '2026-12-19', '--out', at('out.json')]);
   console.log = console.error = () => {};
   try { write(3); assert.equal(run(), 0); write(2); assert.equal(run(), 1); } finally { console.log = log; console.error = err; fs.rmSync(dir, { recursive: true, force: true }); }
+});
+test('command line: the filing list of a firm the official list lacks is asked, and without it nothing is written', () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'cash-balance-')), i = input(), at = (n) => path.join(dir, n), log = console.log, err = console.error, put = (n, x) => { fs.mkdirSync(path.dirname(at(n)), { recursive: true }); fs.writeFileSync(at(n), /gz$/.test(n) ? zlib.gzipSync(x) : x); }, other = '0000000009';
+  put('view.json', JSON.stringify(i.view)); put('st/report.json', JSON.stringify({ asOf: '2026-12-19' })); put('ro/changes.csv', 'ticker,line,kind,end,change,amount,why\n'); put('fa/x', ''); put('fc/x', '');
+  put('st/statements.ndjson.gz', [parts().record, { ...parts().record, cik: other }].map((r) => JSON.stringify(r) + '\n').join('')); for (const c of [CIK, other]) put(`pr/${c}/2026q4.json.gz`, JSON.stringify({ [Q]: printed() }));
+  put('sh/listings.json', JSON.stringify([...i.shares, { ...parts().listing, ticker: 'OOO', cik: other }])); put('si/listings.json', JSON.stringify(i.size));
+  const subs = (items) => put(`su/${other}.json.gz`, JSON.stringify({ cik: other, filings: { recent: { form: ['8-K', '10-Q'], filingDate: ['2026-11-20', '2026-11-01'], reportDate: ['2026-11-19', END], items: [items, ''], accessionNumber: ['0000000009-26-000002', '0000000009-26-000001'] } } }));
+  const run = () => main(['--view', at('view.json'), '--statements', at('st'), '--rounding', at('ro'), '--shares', at('sh'), '--size', at('si'), '--facts', at('fa'), '--subs', at('su'), '--print', at('pr'), '--face', at('fc'), '--as-of', '2026-12-19', '--out', at('out.json')]), out = () => JSON.parse(fs.readFileSync(at('out.json'), 'utf8'));
+  console.log = console.error = () => {};
+  try {
+    assert.equal(run(), 1); assert.equal(fs.existsSync(at('out.json')), false);
+    subs('5.02'); assert.equal(run(), 0); assert.deepEqual([out().rows.map((r) => r.ticker), out().without], [['AAA', 'OOO'], []]);
+    subs('2.01'); assert.equal(run(), 0); assert.deepEqual([out().rows.map((r) => r.ticker), out().without], [['AAA'], [{ ticker: 'OOO', reason: 'deal-not-read-yet' }]]);
+  } finally { console.log = log; console.error = err; fs.rmSync(dir, { recursive: true, force: true }); }
 });
 test('command line: writes the file, and writes nothing when an input is broken', () => {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'cash-balance-')), i = input(), at = (n) => path.join(dir, n), log = console.log, err = console.error;
@@ -346,7 +393,7 @@ test('command line: writes the file, and writes nothing when an input is broken'
   fs.writeFileSync(at('view.json'), JSON.stringify(i.view)); fs.writeFileSync(at('st/report.json'), JSON.stringify({ asOf: '2026-12-19' }));
   fs.writeFileSync(at('st/statements.ndjson.gz'), zlib.gzipSync(JSON.stringify(parts().record) + '\n'));
   fs.writeFileSync(at('ro/changes.csv'), 'ticker,line,kind,end,change,amount,why\n'); fs.writeFileSync(at('sh/listings.json'), JSON.stringify(i.shares)); fs.writeFileSync(at('si/listings.json'), JSON.stringify(i.size));
-  const args = (asOf) => ['--view', at('view.json'), '--statements', at('st'), '--rounding', at('ro'), '--shares', at('sh'), '--size', at('si'), '--facts', at('fa'), '--print', at('pr'), '--face', at('fc'), '--as-of', asOf, '--out', at('out/x.json')];
+  const args = (asOf) => ['--view', at('view.json'), '--statements', at('st'), '--rounding', at('ro'), '--shares', at('sh'), '--size', at('si'), '--facts', at('fa'), '--subs', at('su'), '--print', at('pr'), '--face', at('fc'), '--as-of', asOf, '--out', at('out/x.json')];
   console.log = console.error = () => {};
   try {
     assert.equal(main(args('2026-12-20')), 1); assert.equal(fs.existsSync(at('out/x.json')), false);
