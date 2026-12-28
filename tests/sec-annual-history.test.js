@@ -301,6 +301,12 @@ test('diluted shares: millions, one count for basic and diluted, class A as conv
   printed(historyOf('visa'), '2021-09-30', M, { dilutedShares: 2188 });
 });
 
+test('a split of a filer that printed its counts by class only (Alphabet 10-K 0001652044-22-000019: 112.20, 58.61; -23-000016: 5.61, 2.93; net income 76,033 in both)', () => {
+  const row = historyOf('alphabetsplit');
+  assert.deepEqual(row.splits.map((s) => [s.factor, ...s.betweenFiled]), [[20, '2022-02-02', '2023-02-03']]);
+  printed(row, '2021-12-31', M, { netIncome: 76033 });
+});
+
 test('counts by class in a note only stay empty (Greif 10-K 0000043920-24-000056; Alphabet 0001652044-21-000010)', () => {
   assert.equal(why(historyOf('greif'), '2024-10-31', 'dilutedShares'), 'only-by-class-of-shares');
   assert.equal(year(historyOf('alphabet'), '2020-12-31').f.dilutedShares.v, null);
@@ -872,6 +878,29 @@ test('two rows of revenue that differ: the one the costs confirm, or none', () =
 test('cash of the balance sheet, else of the cash flow statement', () => {
   const cashTag = 'CashAndCashEquivalentsAtCarryingValue';
   assert.equal(only({}, { [cashTag]: 5 }, [TOP, BS('CashCashEquivalentsAndShortTermInvestments', 'Cash and investments', 2)], 'cash'), 5);
+});
+
+const EPS = 'EarningsPerShareDiluted', SHEET = 'CommonStockSharesOutstanding';
+/** Two annual reports a year apart: earnings per share of 2018 and 2017 in both, no weighted counts. */
+const twice = ({ was, is, income: [n, m] = [5000, 5000], count, unchanged }) => {
+  const of = (list, more = []) => [...list.map(([y, v]) => [EPS, ...Y(y), v, 'USD/shares']), ...more];
+  return run([report(2018, { NetIncomeLoss: n }, {}, [], { more: of([...was, ...(unchanged ? [[2016, 7]] : [])], count ? [[SHEET, null, '2018-12-31', 1000, 'shares'], ['NetIncomeLoss', ...Y(2017), 4000]] : [['NetIncomeLoss', ...Y(2017), 4000]]) }),
+    report(2019, { NetIncomeLoss: 6000 }, {}, [], { more: of([...is, ...(unchanged ? [[2016, 7]] : [])], [['NetIncomeLoss', ...Y(2018), m], ['NetIncomeLoss', ...Y(2017), 4000], ...(count ? [[SHEET, null, '2018-12-31', count, 'shares']] : [])]) })]).splits.map((s) => s.factor);
+};
+test('a split without weighted counts of one period in two reports: earnings per share with a second sign', () => {
+  assert.deepEqual(twice({ was: [[2018, 100], [2017, 80]], is: [[2018, 5], [2017, 4]] }), [20]);
+  assert.deepEqual(twice({ was: [[2018, 5], [2017, 4]], is: [[2018, 50], [2017, 40]] }), [0.1]);
+  assert.deepEqual(twice({ was: [[2018, 100]], is: [[2018, 5]], count: 20000 }), [20]);
+  assert.deepEqual(twice({ was: [[2018, 1.004], [2017, 2.002]], is: [[2018, 2508], [2017, 5003]] }), [1 / 2500]);
+  assert.deepEqual(twice({ was: [[2018, 100]], is: [[2018, 5]], count: 1010 }), []);
+  assert.deepEqual(twice({ was: [[2018, 100]], is: [[2018, 5]] }), []);
+  // Another income, another factor, another unit, or a period that stayed as it was.
+  assert.deepEqual(twice({ was: [[2018, 100]], is: [[2018, 5]], income: [5000, 250], count: 20000 }), []);
+  assert.deepEqual(twice({ was: [[2018, 100], [2017, 80]], is: [[2018, 73], [2017, 58.4]] }), []);
+  assert.deepEqual(twice({ was: [[2018, 9000], [2017, 8000]], is: [[2018, 9], [2017, 8]] }), []);
+  assert.deepEqual(twice({ was: [[2018, 100], [2017, 80]], is: [[2018, 5], [2017, 4]], unchanged: true }), []);
+  // Cents too few to tell the factor.
+  assert.deepEqual(twice({ was: [[2018, 0.04], [2017, 0.06]], is: [[2018, 0.02], [2017, 0.03]] }), []);
 });
 
 console.log(passed + ' passed, ' + failed + ' failed');
