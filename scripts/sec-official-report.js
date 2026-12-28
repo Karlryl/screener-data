@@ -132,7 +132,7 @@ function cachedInstances(dir, cik) {
   if (!folder || !fs.existsSync(folder)) return [];
   return fs.readdirSync(folder).filter((n) => n.endsWith('.json')).sort().map((n) => {
     const filing = JSON.parse(fs.readFileSync(path.join(folder, n), 'utf8'));
-    return { accn: filing.accn, ...readInstance(zlib.gunzipSync(fs.readFileSync(path.join(folder, filing.accn + '.xml.gz'))).toString('utf8'), filing) };
+    return { accn: filing.accn, filed: filing.filed, reportDate: filing.reportDate, ...readInstance(zlib.gunzipSync(fs.readFileSync(path.join(folder, filing.accn + '.xml.gz'))).toString('utf8'), filing) };
   });
 }
 
