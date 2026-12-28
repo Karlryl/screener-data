@@ -22,8 +22,8 @@ const { mischVal, mischVerhaeltnisUnkorrigiert } = require('./write-board-histor
 const { loadWatchlist } = require('../lib/watchlist-fs.js');
 const { filterToAuthorizedUniverse } = require('../src/scoring/run-screener.js');
 const { loadFrozenRuns, frozenReason, frozenFields, FROZEN_LABELS } = require('../lib/frozen-close.js');
-const { shownGrowthCheck } = require('../lib/shown-growth-check.js');
-const { table: knownCases, storeHeld } = require('../lib/financial-known-cases.js');
+const { shownGrowthHold, growthReason } = require('../lib/shown-growth-hold.js');
+const { table: knownCases, storeHeld, reviewHold, scopeBreakReason } = require('../lib/financial-known-cases.js');
 const { revGrowthLeg } = require('../lib/rev-growth-basis.js');
 const { newerPeriodFacts, newerPeriodLabel, compactNewerPeriod, decodeNewerPeriod, reportCalendar } = require('../lib/stale-period.js'); // Stufe 4
 
@@ -41,7 +41,9 @@ const SCHEMA = 'findash-export/v1';
 // w6-filter-universe.test.js).
 const MAX_BYTES = 8_000_000;
 const ATH_RESEED = 'Abstand zum Allzeithoch wird nicht gezeigt, weil die alten Kurse dafür erst neu geprüft werden müssen.';
-const ROW_KEYS = 't n b sc rk c rg s mc g g3 ps evs pe peSt fpe dy dySt po roe fcf fp fq r40 gm d52 ath asOf aus np'.split(' ');
+const { evProof, evUntested, evImpossible } = require('../lib/ev-proof.js');
+const { loadContradictedHighs, HIGH_CONTRADICTED } = require('../lib/high52-check.js'); // interim until PR #264
+const ROW_KEYS = 't n b sc rk c rg s mc g g3 ps evs pe peSt fpe dy dySt po roe fcf fp fq r40 gm d52 ath asOf aus np evsSt'.split(' ');
 const NUMBER_KEYS = 'sc rk mc g g3 ps evs pe fpe dy po roe fcf r40 gm d52 ath'.split(' ');
 const STRING_KEYS = 'n b c rg s asOf fp fq'.split(' ');
 const finite = Number.isFinite;
@@ -62,6 +64,23 @@ const FPE_MIN = 1.5;
 const EV_FACTOR_MIN = Math.E; // with EV_MARGIN 1.0 a factor inside 1/e..e can never win the balance comparison
 const EV_MARGIN = 1.0;        // one reading must beat the other by a factor e (ln distance 1.0)
 const EV_IMPLAUSIBLE_LN = 1.5; // EV is mcap + debt - cash by definition; beyond a factor e^1.5 it is impossible
+const EV_UNPROVABLE = 'EV/Sales wird nicht gezeigt, weil die Firma in einer anderen Währung berichtet, als ihre Aktie gehandelt wird, und Angaben zum Nachprüfen fehlen (Börsenwert, Schulden oder Kasse).';
+// 25.12.2026: on the New Zealand line of a firm that reports in Australian dollars the vendor's trailing revenue is 1.753 times that of the
+// Australian line (VNT, EBO, ANZ, WBC, the same factor on all four), so P/S reads 1.753 times too low and EV/Sales
+// 1.40 to 1.64 times. Why the vendor does this is not known.
+const SALES_NZD = 'P/S und EV/Sales werden nicht gezeigt, weil Yahoo den Umsatz der letzten zwölf Monate bei dieser neuseeländischen Notierung so angibt, dass er nicht zum letzten Geschäftsjahr passt oder sich nicht damit vergleichen lässt. Die Firma berichtet in australischen Dollar.';
+const NZD_MAX_TTM_YEAR = 1.3; // the four lines read 1.44 to 1.71, their Australian lines 0.82 to 0.98
+/**
+ * The trailing revenue of a New Zealand line with Australian reporting currency is not near the last fiscal year (or cannot be compared).
+ * Ends by itself once the vendor's figure fits.
+ * @param {object} snapshot Prepared snapshot, all amounts in USD.
+ * @returns {boolean} True when the ratios on the trailing revenue must stay empty.
+ */
+function salesWrongNzd(snapshot) {
+  if (snapshot.meta?.tradingCurrencyOriginal !== 'NZD' || snapshot.meta?.reportingCurrencyOriginal !== 'AUD') return false;
+  const year = snapshot.annual?.annualRev?.[0], base = finite(year) ? year : year?.value, ttm = metricVal(snapshot, 'revenueTTM');
+  return !(ttm > 0 && base > 0 && ttm / base <= NZD_MAX_TTM_YEAR);
+}
 const readJson = file => JSON.parse(fs.readFileSync(file, 'utf8'));
 const snapshotFiles = dir => fs.readdirSync(dir).filter(f => f.endsWith('.json') && !isMetadataSnapshot(f)).sort();
 
@@ -81,6 +100,7 @@ function growth3(snapshot) {
   return revenue[0] > 0 && revenue[3] > 0 ? round((Math.cbrt(revenue[0] / revenue[3]) - 1) * 100) : null;
 }
 
+const DY_UNNAMED = 'Dividendenrendite wird nicht gezeigt, weil Yahoo für diese Aktie keine nennt. Ob die Firma eine Dividende zahlt, ist damit offen.';
 function dividend(snapshot) {
   const value = metricVal(snapshot, 'dividendYield');
   const status = snapshot.metrics?.dividendStatus?.value;
@@ -89,8 +109,9 @@ function dividend(snapshot) {
   if (finite(value) && value > 0 && (status == null || status === 'zahlt')) {
     return value > DY_MAX_PCT ? { dy: null, dySt: 'unbekannt', implausible: true } : { dy: round(value), dySt: 'zahlt' };
   }
-  // Old nulls cannot prove that summaryDetail answered.
-  return { dy: null, dySt: status === 'keine' && value == null ? 'keine' : 'unbekannt' };
+  // 25.12.2026: `keine` only means that Yahoo's answer has no yield field, and that proves no missing dividend: 261 of the 330
+  // listings shown as non-payers on 24.12.2026 had paid since June 2025. Many non-payers (AMZN, NFLX) come with a yield of 0 and read `unbekannt` as well.
+  return { dy: null, dySt: 'unbekannt', unnamed: status === 'keine' && value == null };
 }
 
 function mixedCurrency(meta) {
@@ -187,6 +208,7 @@ function salesMultiples(snapshot, withheld) {
   const revenue = metricVal(snapshot, 'revenueTTM');
   // ponytail: revenue exactly 0 is treated as a placeholder (T2), only a negative divisor proves the sign.
   if ((revenue !== null && revenue < 0) || (ps !== null && ps <= 0)) return { ps: null, evs: null, reason: 'umsatz-negativ' };
+  if (salesWrongNzd(snapshot)) return { ps: null, evs: null, reason: SALES_NZD };
   return { ps: round(ps), evs: evs !== null && evs > 0 ? round(evs) : null, reason: evs !== null && evs <= 0 ? 'ev-negativ' : null };
 }
 
@@ -204,21 +226,6 @@ function usableRule40(snapshot, generatedAt) {
   return end !== null && (Date.parse(generatedAt) - end) / 86400000 <= r40.MAX_FISCAL_AGE_DAYS;
 }
 
-// S11 Stufe 4 (22.11.2026): German reason when the shown revenue growth of a China A-share misses the exchange figures of
-// the same two periods (lib/shown-growth-check.js). No number in it: the feed shows none in its place.
-const GROWTH_REASON_LEG = { quarter: 'Quartal', year: 'Geschäftsjahr', yearNewerRecord: 'Geschäftsjahr' };
-/**
- * German reason for a growth figure withheld by shownGrowthCheck.
- * @param {{basis: string, periodEnd: string, priorPeriodEnd: string}} check A 'mixed' result of shownGrowthCheck.
- * @param {boolean} withR40 Whether the row's Rule of 40 is withheld with it.
- * @returns {string} One sentence naming the two periods, without a number in place of the value.
- */
-function growthReason(check, withR40) {
-  const day = iso => iso.slice(8, 10) + '.' + iso.slice(5, 7) + '.' + iso.slice(0, 4);
-  return (withR40 ? 'Umsatzwachstum und Rule of 40 werden' : 'Umsatzwachstum wird') + ' nicht gezeigt, weil das Wachstum ' +
-    `nicht zu den Umsätzen der Börsenmeldung (Eastmoney) für dieselben Zeiträume passt (${GROWTH_REASON_LEG[check.basis]} bis ` +
-    `${day(check.periodEnd)} gegen ${day(check.priorPeriodEnd)}, Abweichung mehr als 2 Prozentpunkte und mehr als 5 % des Wachstums laut Börsenmeldung).`;
-}
 // Field defaults a withheld price value leaves behind, so peSt and dySt stay consistent with their empty value.
 const FROZEN_STATUS = { pe: ['peSt', 'unbekannt'], dy: ['dySt', 'unbekannt'] };
 
@@ -281,10 +288,10 @@ function withholdWithdrawn(row) {
 
 /**
  * Join every supplied snapshot with detached official board and exclusion records.
- * @param {object} input Prepared snapshots, board map, exclusion map, ATH entries, frozen OTC closes and generation.
+ * @param {object} input Prepared snapshots, board map, exclusion map, ATH entries, frozen OTC closes, tickers with a contradicted 52-week high and generation.
  * @returns {object} Compact v1 envelope; no score, input or board is mutated.
  */
-function buildUniverse({ snapshots, boards = new Map(), excluded = new Map(), athEntries = {}, frozenCloses = new Map(), generatedAt }) {
+function buildUniverse({ snapshots, boards = new Map(), excluded = new Map(), athEntries = {}, frozenCloses = new Map(), contradictedHighs = new Set(), generatedAt }) {
   if (!text(generatedAt) || !finite(Date.parse(generatedAt))) throw new Error('Invalid generation');
   const eligible = new Set(snapshots.filter(s => usableRule40(s, generatedAt)));
   const bounds = eligible.size >= r40.MIN_WINSOR_SAMPLE
@@ -323,8 +330,11 @@ function buildUniverse({ snapshots, boards = new Map(), excluded = new Map(), at
     if (sales.reason) aus.push(sales.reason);
     const evsCurrency = sales.evs !== null && evInReportingCurrency(snapshot);
     if (evsCurrency) aus.push('evs-waehrung');
-    const evsBad = sales.evs !== null && !evsCurrency && evImplausible(snapshot);
+    // 25.12.2026 (lib/ev-proof.js): two close currencies, where the pull tests no reading: confirmed by the firm's own figures or empty.
+    const evsProof = sales.evs !== null && !evsCurrency && evUntested(snapshot) ? evProof(snapshot) : null;
+    const evsBad = sales.evs !== null && !evsCurrency && (evsProof === 'off' || evImpossible(snapshot) || (evsProof === null && evImplausible(snapshot)));
     if (evsBad) aus.push('evs-implausible');
+    if (evsProof === 'open' && !evsBad) aus.push(EV_UNPROVABLE);
     // The pull found no reading that fits the definition and left the ratio empty: the field keeps its reason.
     if (meta.evCurrencyReading === 'withheld') aus.push('evs-waehrung');
     const trailing = ratio('pe', mixed);
@@ -348,12 +358,13 @@ function buildUniverse({ snapshots, boards = new Map(), excluded = new Map(), at
     const highImplausible = highRatio !== null && (highRatio > 1.20 || highRatio < 0.05);
     if (highImplausible) aus.push('d52-implausible');
     const ath = storeHeld(ticker, 'ath') ? null : board?.ath ?? displayFor(athEntries[ticker]);
-    // 24.12.2026: a high held as needsReseed says so; a storeFields hold brings its own sentence.
-    if (!ath && !storeHeld(ticker, 'ath') && athEntries[ticker]?.needsReseed) aus.push(ATH_RESEED);
+    // 24.12.2026: a high held as needsReseed says so; a storeFields hold brings its own sentence, also without a held metric (25.12.2026).
+    if (storeHeld(ticker, 'ath')) aus.push(reviewHold(ticker).reason);
+    else if (!ath && athEntries[ticker]?.needsReseed) aus.push(ATH_RESEED);
     const metricDates = Object.values(snapshot.metrics || {}).map(m => m?.asOf);
     const dates = [meta.fundamentalsAsOf || meta.asOf, ...metricDates, ath?.lastDate]
       .filter(d => typeof d === 'string' && finite(Date.parse(d))).sort((a, b) => Date.parse(a) - Date.parse(b));
-    const { implausible: dyBad, ...div } = dividend(snapshot), payout = metricVal(snapshot, 'payoutRatio');
+    const { implausible: dyBad, unnamed: dyUnnamed, ...div } = dividend(snapshot), payout = metricVal(snapshot, 'payoutRatio');
     const grossMargin = metricVal(snapshot, 'grossMargin');
     const gmBad = finite(grossMargin) && Math.abs(round(grossMargin)) > GM_MAX_ABS_PCT;
     // Only a negative payout or a unit error is withheld; the vendor yield, not the payout, is the broken field (000059.SZ).
@@ -378,20 +389,31 @@ function buildUniverse({ snapshots, boards = new Map(), excluded = new Map(), at
     if (kursAlt && div.dy !== null && zeige('Dividendenrendite', div.dy) === null) Object.assign(div, { dy: null, dySt: 'unbekannt' });
     if (gmBad) aus.push('gm-implausible');
     if (dyBad) aus.push('dy-implausible');
+    if (dyUnnamed) aus.push(DY_UNNAMED);
     if (poBad) aus.push('po-implausible');
     // Stufe 4 (22.11.2026, lib/stale-period.js): compact label `np` when the shown growth or FCF period is older than a newer
     // published one. Growth period: the board row's label, or the leg of exactly the snapshot growth shown off board.
     const g = board ? round(board.revGrowthYoYPct) : meta.financialDataIssue ? null : round(revGrowthLevel(snapshot));
     const fcfShown = fcfLabel(snapshot);
+    // G2, PR #72 review: a quarantined packet has no comparable year and its reason says so (PRN.L -8.86, 402340.KS +967); no growth from it.
+    const g3 = meta.financialDataIssue ? null : growth3(snapshot);
+    // 26.12.2026: an end year the hand table emptied leaves three-year growth empty. Its reason is added only when it speaks of that growth:
+    // the other annual holds explain a one-year growth or a missing revenue and would mislead here.
+    // 28.12.2026: a listing whose years change scope (scopeBreak rows) gets its one sentence there, whichever years the vendor sends.
+    const scope = g3 === null && !meta.financialDataIssue ? scopeBreakReason(snapshot) : null;
+    if (scope) aus.push(scope);
+    else if (g3 === null && !meta.financialDataIssue) for (const i of [0, 3]) {
+      const cell = snapshot.annual?.annualRev?.[i], reason = cell?.value === null ? (cell.financialMissing || cell.financialCorrection)?.reason : null;
+      if (reason && /Dreijahreswachstum|wachstum über drei Jahre/i.test(reason)) aus.push(reason);
+    }
     const row = {
       t: ticker, n: text(board?.name ?? meta.name), b: official?.branch ?? null,
       sc: finite(board?.score) ? board.score : null, rk: finite(board?.rank) ? board.rank : null,
       c: text(board?.country ?? geo.country), rg: text(board?.region ?? geo.region), s: text(board?.sector ?? meta.sector),
       mc: meta.marketCapReason || marketCapCases[ticker] ? (finite(snapshot.marketCap?.value) ? round(snapshot.marketCap.value) : null) : board ? (finite(board.marketCap) ? board.marketCap : null)
         : (beurteileWaehrungsbeleg(meta).ok ? round(snapshot.marketCap?.value) : null),
-      // G2, PR #72 review: a quarantined packet has no comparable year and its reason says so (PRN.L -8.86, 402340.KS +967); no growth from it.
-      g, g3: meta.financialDataIssue ? null : growth3(snapshot),
-      ps: sales.ps, evs: evsCurrency || evsBad ? null : sales.evs,
+      g, g3,
+      ps: sales.ps, evs: evsCurrency || evsBad || evsProof === 'open' ? null : sales.evs,
       ...(peShown => ({ pe: peShown, peSt: mixed ? 'waehrung' : peShown !== null ? 'vorhanden' : finite(netIncome) && netIncome < 0 && !explained('pe') ? 'verlust' : 'unbekannt' }))(zeige('P/E', pe)),
       fpe: zeige('Forward P/E', fpeBad ? null : fpe),
       ...div, po: poBad || (payout === 0 && (zahlt || dyBad)) ? null : round(payout), roe: round(metricVal(snapshot, 'returnOnEquity')),
@@ -404,21 +426,31 @@ function buildUniverse({ snapshots, boards = new Map(), excluded = new Map(), at
       ath: athAlt ? null : round(ath?.distancePct), asOf: dates.length ? new Date(dates[0]).toISOString().slice(0, 10) : null,
       aus: [...new Set(aus)],
     };
-    // S11 Stufe 4: growth that misses the exchange figures of its own two periods (China A-shares; null elsewhere).
-    const growthCheck = row.g !== null && row.g !== undefined ? shownGrowthCheck(snapshot) : null;
-    if (growthCheck?.status === 'mixed') {
+    // Read the snapshot even when the board has already withheld this growth.
+    const growthHold = shownGrowthHold(snapshot);
+    if (growthHold && !meta.financialDataIssue && (g != null || board?.revGrowthReason === growthHold.reason || board?.revGrowthReason === growthHold.reasonWithR40)) {
       // Rule of 40 adds this growth, so it goes with it.
-      row.aus.push(growthReason(growthCheck, row.r40 !== null && row.r40 !== undefined));
+      const reason = row.r40 != null ? growthHold.reasonWithR40 : growthHold.reason;
+      row.aus = [...new Set([...row.aus.filter(r => r !== growthHold.reason && r !== growthHold.reasonWithR40), reason])];
       row.g = null; row.r40 = null;
     }
     withholdForeign(row);
     withholdWithdrawn(row);
     withholdFrozen(row, frozenCloses.get(ticker));
+    // 28.12.2026 (lib/high52-check.js): no distance to a stored high the own closes contradict, until PR #264 takes the high daily.
+    if (row.d52 !== null && row.d52 !== undefined && contradictedHighs.has(ticker)) {
+      row.d52 = null;
+      row.aus.push(HIGH_CONTRADICTED);
+    }
     // The np label is set after the holds, so it never names a growth or FCF period whose value the row no longer shows.
     // Date bound: the run's data day (RUN_DATE_UTC), the same as the board writers.
     row.np = compactNewerPeriod(newerPeriodLabel(newerPeriodFacts(snapshot, dataDay(), nextReportOf(ticker)), {
       revGrowth: row.g === null || row.g === undefined ? null : board ? board.revGrowthPeriodEnd : revGrowthLeg(snapshot).periodEnd,
       fcfMargin: row.fp ?? null }));
+    // Mark "EV/Sales confirmed" for rows with two currencies, after the holds, by today's figures only (a reading accepted at the pull can have
+    // drifted: TONPF, ZSICY, MAAS). Absent never means wrong on a one-currency row.
+    // Switch EVS_MARK (daily-pull.yml): findash shows an alert above the filter for a field it does not know, so the mark waits for findash#302.
+    row.evsSt = process.env.EVS_MARK === '1' && mixed && row.evs !== null && row.evs !== undefined && evProof(snapshot) === 'fits' ? 'geprueft' : null;
     return Object.fromEntries(Object.entries(row).filter(([, value]) => value !== null && value !== undefined));
   }).filter(Boolean).sort((a, b) => a.t.localeCompare(b.t, 'en'));
   return { schema: SCHEMA, generated_at: generatedAt, snapshotCount: snapshots.length, ...(marketCapDropped ? { marketCapDropped } : {}), rows };
@@ -471,11 +503,14 @@ function validateUniverse(feed, bytes) {
     if (row.aus.includes('po-implausible') && row.po != null) errors.push(where + ': inconsistent po reason');
     if (row.aus.includes('evs-waehrung') && row.evs != null) errors.push(where + ': inconsistent ev currency reason');
     if (row.aus.includes('evs-implausible') && (row.evs != null || row.aus.includes('evs-waehrung'))) errors.push(where + ': inconsistent ev implausible reason');
+    if (row.aus.includes(EV_UNPROVABLE) && row.evs != null) errors.push(where + ': EV/S shown beside its missing proof');
+    if (row.evsSt !== undefined && (row.evsSt !== 'geprueft' || row.evs == null || !row.aus.includes('mischwaehrung'))) errors.push(where + ': EV/S mark without its value or on one currency');
     if (['ps', 'evs'].some(k => row[k] != null && row[k] <= 0)) errors.push(where + ': non-positive sales multiple');
-    if (row.aus.includes('umsatz-negativ') && (row.ps != null || row.evs != null)) errors.push(where + ': sales multiple on negative revenue');
+    if ((row.aus.includes('umsatz-negativ') || row.aus.includes(SALES_NZD)) && (row.ps != null || row.evs != null)) errors.push(where + ': sales multiple beside the reason that empties it');
     if (row.aus.includes('ev-negativ') && row.evs != null) errors.push(where + ': inconsistent ev reason');
     if (row.d52 != null && (row.d52 < -100 || row.d52 > 0)) errors.push(where + ': invalid d52');
     if (row.aus.includes('d52-implausible') && row.d52 != null) errors.push(where + ': inconsistent d52 reason');
+    if (row.aus.includes(HIGH_CONTRADICTED) && row.d52 != null) errors.push(where + ': d52 beside a contradicted 52-week high');
     // A stale-price hold empties every value that rests on the same Yahoo quote message.
     if (row.aus.some(a => a.endsWith(STALE_PRICE_RETURN)) && ['pe', 'fpe', 'dy', 'd52'].some(k => row[k] != null)) errors.push(where + ': price-dependent value beside a stale quote hold');
     if (row.fcf != null && row.fcf > r40.MAX_FCF_MARGIN_PCT) errors.push(where + ': invalid fcf');
@@ -533,7 +568,8 @@ function build({ snapshotsDir, v1Dir, athFile = path.join(ROOT, 'external-data',
   try { athEntries = readJson(athFile).entries || {}; }
   catch (error) { if (error.code !== 'ENOENT') throw error; }
   const frozenCloses = loadFrozenRuns(pricesDir, snapshots);
-  const feed = buildUniverse({ snapshots, boards, excluded, athEntries, frozenCloses, generatedAt: index.generated_at });
+  const contradictedHighs = loadContradictedHighs(pricesDir, snapshots, index.generated_at.slice(0, 10));
+  const feed = buildUniverse({ snapshots, boards, excluded, athEntries, frozenCloses, contradictedHighs, generatedAt: index.generated_at });
   const bytes = Buffer.byteLength(JSON.stringify(feed));
   const errors = validateUniverse(feed, bytes);
   if (errors.length) throw new Error(errors.slice(0, 10).join('; ') + ' (measured ' + bytes + ' bytes)');
@@ -573,4 +609,4 @@ function main(argv) {
 
 // Codex R22 (04.11.2026): the data day first, before any snapshot is read and outside every catch.
 if (require.main === module) { if (!process.argv.includes('--check')) require('../lib/annual-pairs.js').requireDataDay(); process.exitCode = main(process.argv.slice(2)); }
-module.exports = { evInReportingCurrency, evImplausible, GM_MAX_ABS_PCT, DY_MAX_PCT, PO_MAX_PCT, FPE_MIN, buildUniverse, growth3, salesMultiples, validateUniverse, build, main, ROW_KEYS, NUMBER_KEYS, MAX_BYTES, fcfLabel, fcfLeerGrund, withholdFrozen, growthReason };
+module.exports = { evInReportingCurrency, evImplausible, EV_UNPROVABLE, SALES_NZD, GM_MAX_ABS_PCT, DY_MAX_PCT, PO_MAX_PCT, FPE_MIN, buildUniverse, growth3, salesMultiples, validateUniverse, build, main, ROW_KEYS, NUMBER_KEYS, MAX_BYTES, fcfLabel, fcfLeerGrund, withholdFrozen, growthReason };

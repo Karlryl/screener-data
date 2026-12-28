@@ -179,5 +179,100 @@ test('on the REAL long history: every letzterVerlust year carries a real negativ
   assert.ok(luecken > 0, 'the long history holds series ending at a gap; this check must see them');
 });
 
+test('Gildan: filing dates bridge shifted labels but stop at the missing report', () => {
+  const annual = {
+    _fys: [2025, 2024, 2023, 2022, 2020, 2019],
+    annualFiled: ['2026-02-26', '2025-02-19', '2024-02-21', '2023-02-23', '2022-02-24', '2020-02-21'],
+    annualOpInc: reihe([6, 5, 4, 3, 2, 1]),
+  };
+  assert.deepEqual(S.profitStreak('X', annual),
+    { jahre: 5, tiefe: 5, mindestens: true, letzterVerlust: null, basis: 'opInc' });
+});
+
+test('Colliers: consecutive labels cannot bridge a filing gap', () => {
+  assert.deepEqual(S.profitStreak('X', {
+    _fys: [2025, 2024, 2023, 2022, 2021],
+    annualFiled: reihe(['2026-02-20', '2025-02-20', '2024-02-20', '2023-02-20', '2021-02-20']),
+    annualOpInc: reihe([5, 4, 3, 2, 1]),
+  }), { jahre: 4, tiefe: 4, mindestens: true, letzterVerlust: null, basis: 'opInc' });
+});
+
+test('filings decide ahead of labels; exactly 550 days still passes, 551 stops', () => {
+  const annual = { _fys: [2025, 2023], annualFiled: ['2026-02-20', '2025-02-20'], annualOpInc: reihe([2, 1]) };
+  assert.equal(S.profitStreak('X', annual).jahre, 2, 'a label jump alone is no gap');
+  annual.annualFiled = ['2026-07-05', '2025-01-01'];
+  assert.equal(S.profitStreak('X', annual).jahre, 2, '550 days');
+  annual.annualFiled[0] = '2026-07-06';
+  assert.deepEqual(S.profitStreak('X', annual),
+    { jahre: 1, tiefe: 1, mindestens: true, letzterVerlust: null, basis: 'opInc' });
+});
+
+test('an earlier loss or null gap wins; a missing year before the loss hides that loss', () => {
+  const annual = { _fys: [2025, 2024, 2023, 2022],
+    annualFiled: ['2026-02-20', '2025-02-20', '2023-02-20', '2022-02-20'], annualOpInc: reihe([5, -1, 3, 2]) };
+  assert.deepEqual(S.profitStreak('X', annual),
+    { jahre: 1, tiefe: 4, mindestens: false, letzterVerlust: 2024, basis: 'opInc' });
+  annual.annualOpInc = reihe([5, null, 3, 2]);
+  assert.deepEqual(S.profitStreak('X', annual),
+    { jahre: 1, tiefe: 1, mindestens: true, letzterVerlust: null, basis: 'opInc' });
+  annual.annualOpInc = reihe([5, 4, -1, 2]);
+  assert.deepEqual(S.profitStreak('X', annual),
+    { jahre: 2, tiefe: 2, mindestens: true, letzterVerlust: null, basis: 'opInc' });
+});
+
+test('missing or invalid filing dates use labels only when both labels are known', () => {
+  for (const filed of [undefined, null, { value: null }, 'invalid', '2025-02-30']) {
+    for (const annualFiled of [[filed, '2024-02-20'], ['2026-02-20', filed]]) {
+      const annual = { _fys: [2025, null], annualFiled, annualOpInc: reihe([2, 1]) };
+      assert.equal(S.profitStreak('X', annual).jahre, 2, 'missing label leaves the distance unknown');
+      annual._fys = [2025, 2023];
+      assert.deepEqual(S.profitStreak('X', annual),
+        { jahre: 1, tiefe: 1, mindestens: true, letzterVerlust: null, basis: 'opInc' });
+    }
+  }
+  assert.equal(S.profitStreak('X', { _fys: [2025, 2023], annualOpInc: reihe([2, 1]) }).jahre, 1);
+});
+
+test('newest filing: 480 days passes, 481 is stale; absent data day or filing cannot decide', () => {
+  const annual = { _fys: [2025], annualFiled: [{ value: '2025-09-04' }], annualOpInc: reihe([1]) };
+  const expected = { jahre: 1, tiefe: 1, mindestens: true, letzterVerlust: null, basis: 'opInc' };
+  assert.deepEqual(S.profitStreak('X', annual, '2026-12-28'), expected, '480 days');
+  annual.annualFiled = ['2025-09-03'];
+  assert.deepEqual(S.profitStreak('X', annual), expected, 'no implicit clock or environment in the pure function');
+  assert.deepEqual(S.profitStreak('X', annual, null), expected);
+  assert.equal(S.profitStreak('X', annual, '2026-12-28'), null, '481 days');
+  for (const date of [null, { value: null }, 'invalid', '2025-02-30']) {
+    annual.annualFiled = [date];
+    assert.deepEqual(S.profitStreak('X', annual, '2026-12-28'), expected);
+  }
+});
+
+test('cached lookup defaults to RUN_DATE_UTC and accepts an explicit data day or null', () => {
+  const saved = process.env.RUN_DATE_UTC;
+  S._setKarte(new Map([['X', { _fys: [2024], annualFiled: ['2025-09-03'], annualOpInc: reihe([1]) }]]));
+  try {
+    delete process.env.RUN_DATE_UTC;
+    assert.equal(S.profitStreakOf('X').jahre, 1);
+    process.env.RUN_DATE_UTC = '2026-12-28';
+    assert.equal(S.profitStreakOf('X', null).jahre, 1);
+    assert.equal(S.profitStreakOf('X', '2026-12-27').jahre, 1);
+    assert.equal(S.profitStreakOf('X'), null);
+    assert.equal(S.profitStreakOf('X', '2026-12-28'), null);
+  } finally {
+    S._setKarte(null);
+    if (saved === undefined) delete process.env.RUN_DATE_UTC; else process.env.RUN_DATE_UTC = saved;
+  }
+});
+
+test('loss labels: next-year and June filings keep the year, shifted Shopify and Tenaris labels do not', () => {
+  for (const annualFiled of [['2026-02-20', '2025-02-20', '2024-02-20'], ['2025-08-20', '2024-08-20', '2023-08-20']]) {
+    assert.equal(S.profitStreak('X', { _fys: [2025, 2024, 2023], annualFiled, annualOpInc: reihe([2, 1, -1]) }).letzterVerlust, 2023);
+  }
+  assert.deepEqual(S.profitStreak('X', { _fys: [2025, 2024, 2022],
+    annualFiled: ['2026-02-11', '2025-02-11', '2024-02-13'], annualOpInc: reihe([2, 1, -1]) }),
+  { jahre: 2, tiefe: 3, mindestens: false, letzterVerlust: null, basis: 'opInc' });
+  assert.equal(S.profitStreak('X', { _fys: [2019], annualFiled: ['2021-03-30'], annualOpInc: reihe([-1]) }).letzterVerlust, null);
+});
+
 console.log('\nprofit-streak.test.js: ' + pass + ' ok, ' + fail + ' fail');
 process.exit(fail ? 1 : 0);

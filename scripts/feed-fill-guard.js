@@ -53,7 +53,8 @@ function explanation(row, field) {
   const aus = Array.isArray(row.aus) ? row.aus.filter(a => typeof a === 'string') : [];
   // A frozen-close reason names the fields it emptied, so a field the row never had is not counted (unlike ps/evs below).
   if (aus.some(a => frozenFields(a).includes(field))) return 'frozen';
-  if (HIDDEN_LABEL[field]) return aus.some(a => a.startsWith(HIDDEN_LABEL[field] + ' wird nicht gezeigt, ')) ? 'quote' : null;
+  if (HIDDEN_LABEL[field]) return aus.some(a => a.startsWith(HIDDEN_LABEL[field] + ' wird nicht gezeigt, ') &&
+    (field !== 'dy' || a.endsWith(' ist zu alt.'))) ? 'quote' : null; // 25.12.2026: a yield Yahoo does not name is a gap, no stale quote
   const staleQuote = STALE_FIELDS.has(field) && aus.some(a => a.endsWith(STALE_PRICE_RETURN));
   if (field === 'r40') {
     if (!isFilled(row.g)) return null;
