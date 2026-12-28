@@ -301,6 +301,11 @@ test('diluted shares: millions, one count for basic and diluted, class A as conv
   printed(historyOf('visa'), '2021-09-30', M, { dilutedShares: 2188 });
 });
 
+test('a row of its own that equals two others by chance (NextEra 10-K 0000753308-19-000039), notes due from affiliates (Life360 0001581760-23-000031)', () => {
+  printed(historyOf('nextera'), '2018-12-31', M, { shortTermBorrowings: 2749 + 5465, currentDebt: 2716, longTermDebt: 26782, totalDebt: 2749 + 5465 + 2716 + 26782 });
+  printed(historyOf('life360'), '2022-12-31', 1e3, { currentDebt: 3513, longTermDebt: 4060, totalDebt: 7573 });
+});
+
 test('a split of a filer that printed its counts by class only (Alphabet 10-K 0001652044-22-000019: 112.20, 58.61; -23-000016: 5.61, 2.93; net income 76,033 in both)', () => {
   const row = historyOf('alphabetsplit');
   assert.deepEqual(row.splits.map((s) => [s.factor, ...s.betweenFiled]), [[20, '2022-02-02', '2023-02-03']]);
@@ -648,8 +653,20 @@ test('a printed total of the debt stands for the rows above it, or the total sta
 });
 
 test('a sum between its parts counts once, two tags of one line are one row', () => {
-  assert.equal(sheetOf([['ShortTermBorrowings', 'Domestic loans', 20, 1234], ['LinesOfCreditCurrent', 'Revolving debt', 21, 3801], ['CommercialPaper', 'Foreign loans', 22, 2567]]), 3801);
+  const three = (a, b, c) => sheetOf([['ShortTermBorrowings', a, 20, 1234], ['LinesOfCreditCurrent', b, 21, 3801], ['CommercialPaper', c, 22, 2567]]);
+  assert.equal(three('Foreign revolving credit facilities', 'Revolving debt', 'Domestic revolving credit facility'), 3801);
+  assert.equal(three('Commercial paper', 'Total borrowings', 'Bank loans'), 3801);
+  // The same figures by chance: the name says that the row is its own, or nothing at all.
+  assert.equal(three('Commercial paper', 'Other short-term debt', 'Current portion of long-term debt'), 7602);
+  assert.equal(three('Notes payable', 'Convertible notes in default', 'Bank loans'), 7602);
+  assert.equal(three('Commercial paper', 'Short-term debt', 'Bank loans'), 'printed-debt-row-not-counted');
   assert.equal(only({}, { LongTermDebtCurrent: 5, LongTermDebtNoncurrent: 50 }, [TOP, CURRENT, END, BS(DUE[0], DUE[1], 21), BS(LONG[0], LONG[1], 40), BS('Mine', LONG[1], 41, 1)], 'totalDebt', { figures: [['Mine', E20, 0, 'USD', '~parts', null]] }), 55);
+});
+
+test('a note due from somebody is no borrowing', () => {
+  assert.equal(sheetOf([DUE, LONG, ['StockholdersEquityNoteSubscriptionsReceivable', 'Notes due from affiliates', 45, 9]]), 55);
+  assert.equal(sheetOf([DUE, LONG, ['Mine', 'Loans due from officers', 45, 9, 1]]), 55);
+  assert.equal(sheetOf([DUE, LONG, ['Mine', 'Loans due to officers', 45, 9, 1]]), 64);
 });
 
 test('what follows the last total repeats the sheet, unless it is a borrowing of the filer\'s own', () => {
