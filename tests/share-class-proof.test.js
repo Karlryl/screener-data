@@ -26,15 +26,27 @@ const PASSAGES = {
   VICR: ["Yes ☐ No ☑ The number of shares outstanding of each of the issuer's classes of Common Stock as of October 19, 2026 was: Common Stock, $.01 par value 34,430,882 Class B Common Stock, $.01 par value 11,717,718 Table of Contents", 34430882],
   AKTS: ["Yes ☐ No ☒ The number of shares of Registrant's Common Stock and Class A common stock outstanding as of October 30, 2026 was 53,925,016 and 1,872,829, respectively. Table of Contents", 53925016],
   XNDU: ['As of April 2, 2026, the issuer had 255,226,928 Class A Multiple Voting Shares, without par value, issued and outstanding, and 43,284,436 Class B Subordinate Voting Shares, without par value, issued and outstanding. Indicate', 43284436],
+  AON: ['Yes ☐ No ☒ Number of class A ordinary shares of Aon plc, $0.01 nominal value, outstanding as of October 27, 2026: 212,157,176 INFORMATION CONCERNING FORWARD-LOOKING STATEMENTS This report contains certain statements related to future results, or states our intentions, beliefs, and expectations or predictions for the future, all of which are forward-looking statements', 212157176],
+  LCID: ["o Yes x No Number of shares of the registrant's common stock outstanding on November 3, 2026: 396,252,830 INDEX TO FORM 10-Q Page PART I. FINANCIAL INFORMATION", 396252830],
+  INTR: ['reporting obligation pursuant to Section 15(d) of the Act: Class A common shares The number of outstanding shares of each class of stock of Inter & Co, Inc. as of December 31, 2025 was: 117,037,105 Class B common shares, each with par value of US$0.0000025 324,284,558 Class A common shares, each with par value of US$0.0000025 Indicate by check mark', 117037105],
+  DLO: ["Indicate the number of outstanding shares of each of the issuer's classes of capital or common stock as of the close of the period covered by the annual report: 294,931,956 Class A and Class B common shares, as of December 31, 2025 Indicate by check mark", 294931956],
+  BBUC: ["as of the close of the period covered by the annual report: As of December 31, 2025, there were 87,720,678 Limited Partnership Units of Brookfield Business Partners L.P. outstanding As of March 27, 2026, the following securities of Brookfield Business Corporation were outstanding: 207,007,465 Class A Subordinate Voting Shares 4 Class B Multiple Voting Shares 4 Special Non-Voting Incentive Shares Indicate by check mark", 87720678],
+  BTDR: ['as of the close of the period covered by the annual report: 235,552,084 outstanding ordinary shares as of December 31, 2025 (excluding 3,364,711 Class A ordinary shares that have been repurchased but not cancelled and 7,258,176 Class A ordinary shares reserved for future issuances upon the exercise of awards granted under our share incentive plans), including 191,152,162 Class A ordinary shares', 235552084],
+  META: ["of each of the issuer's classes of Common Stock, as of the latest practicable date. Class Number of Shares Outstanding Class A Common Stock $0.000006 par value 2,214,472,367 shares outstanding as of October 16, 2026 Class B Common Stock $0.000006 par value 341,768,886 shares outstanding as of October 16, 2026 Meta Platforms, Inc. Form 10-Q", 2214472367],
+  SENEA: ["The number of shares outstanding of each of the registrant's classes of common stock as of October 23, 2026 are as follows: Class Shares Outstanding Common Stock Class A, $0.25 Par 5,203,777 Common Stock Class B, $0.25 Par 1,555,890 Table of Contents", 5203777],
   BB: ['Yes ☐ No x The registrant had 584,022,080 common shares issued and outstanding as of December 15, 2026. 2 BLACKBERRY LIMITED', 584022080],
 };
 const read = (name) => classBeside(...PASSAGES[name]).named;
 
 test('a class is read only where the cover ties it to the number', () => {
-  for (const name of ['MBLY', 'RXRX', 'APH', 'CME', 'EE', 'KNTK', 'LAMR', 'MWH', 'CWST', 'EVR']) assert.equal(read(name), 'A', name);
+  for (const name of ['MBLY', 'RXRX', 'APH', 'CME', 'EE', 'KNTK', 'LAMR', 'MWH', 'CWST', 'EVR', 'AON']) assert.equal(read(name), 'A', name);
   for (const name of ['AFRM', 'XNDU']) assert.equal(read(name), 'B', name);
 });
 test('a count of the common stock as a whole names no class', () => { for (const name of ['COMP', 'NUVB', 'QBTS', 'BB', 'EXPE', 'VICR']) assert.equal(read(name), '', name); });
+test('the next heading of the page ends a label, unless it speaks of the shares', () => {
+  for (const words of ['INCLUDING TREASURY SHARES HELD BY A TRUST This report', 'CLASS B SHARES EXCLUDED This report', 'including 400 shares held in trust']) assert.equal(classBeside(PASSAGES.AON[0].replace(/INFORMATION CONCERNING.*/, words), 212157176).named, null, words);
+  assert.equal(classBeside(PASSAGES.LCID[0], 396252830).named, '', 'a label without a class stays without one');
+});
 test('two classes, a number inside the number or a count that is not there stay open', () => {
   for (const name of ['PENN', 'CHYM', 'AKTS']) assert.equal(read(name), null, name);
   assert.equal(classBeside(PASSAGES.MBLY[0], 1234567).named, null);
@@ -64,11 +76,22 @@ test('one untagged count beside a title with a class: only the printed class pro
 test('Inter & Co: a count under a neutral name beside the listing of class A is no proof', () => {
   const row = listed({ class: 'ClassesOfShareCapital=OrdinaryShares;', value: 117037105, title: 'Class A common shares, par value of US$0.0000025 per share' });
   assert.equal(bound(record([row])).lowerBoundReason, 'class-assignment-not-proven');
-  assert.equal(bound(record([row]), { [row.class]: printed(117037105, 'Class B common shares') }).lowerBoundReason, 'class-assignment-not-proven');
+  assert.equal(classBeside(...PASSAGES.INTR).named, 'B', 'the cover prints class B behind this number');
+  assert.equal(bound(record([row]), { [row.class]: PASSAGES.INTR[0] }).lowerBoundReason, 'class-assignment-not-proven');
 });
-test('DLocal, Compass, Nuvation, Brookfield Business: one count of all classes is not the count of class A', () => {
-  for (const [title, value, words] of [['Class A common shares, par value US$0.002 per share', 294931956, 'common shares'], ['Class A Common Stock, $0.00001 par value per share', 766884741, "shares of the registrant's common stock"],
-    ['Class A Subordinate Voting Shares', 87720678, 'shares']]) assert.equal(bound(record([listed({ title, value })]), { '': printed(value, words) }).lowerBoundReason, 'class-assignment-not-proven', title);
+test('dLocal, Compass, Brookfield Business, Bitdeer, Lucid: a count of all classes or of another security is not the count of class A', () => {
+  for (const [name, title] of [['DLO', 'Class A common shares, par value US$0.002 per share'], ['COMP', 'Class A Common Stock, $0.00001 par value per share'], ['BBUC', 'Class A Subordinate Voting Shares'],
+    ['BTDR', 'Class A ordinary shares, par value US$0.0000001 per share'], ['LCID', 'Class A Common Stock, $0.0001 par value per share']]) {
+    const [passage, value] = PASSAGES[name], r = bound(record([listed({ title, value })]), { '': passage });
+    assert.deepEqual([r.marketCapLowerBound, r.lowerBoundReason], [null, 'class-assignment-not-proven'], name);
+  }
+});
+test('Meta and Seneca: the printed class agrees with the tag of the count', () => {
+  for (const name of ['META', 'SENEA']) {
+    const [passage, value] = PASSAGES[name], row = listed({ class: 'ClassOfStock=CommonClassA;', listingProof: 'class-letter-in-title', value });
+    assert.equal(classBeside(passage, value).named, 'A', name);
+    assert.equal(bound(record([row], { reason: 'class-not-listed' }), { [row.class]: passage }).marketCapLowerBound.classes[0].classProof, 'class-tagged-with-the-count', name);
+  }
 });
 test('a tag of the class proves it, unless the cover prints another class beside the number', () => {
   const row = listed({ class: 'ClassOfStock=CommonClassA;', listingProof: 'class-letter-in-title', value: 345678901 }), other = { class: 'ClassOfStock=CommonClassB;', value: 5, symbols: [], asOf: '2026-10-21' };
