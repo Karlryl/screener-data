@@ -9,7 +9,8 @@
     "2026-10-23 (numbers-trust audit 23.10.): circle, strategy, energy-fuels, star-bulk, vinci and the GE leg 1GE.MI were added with sources fetched and quotes checked verbatim on 2026-10-23; vinci's home listing DG.PA is excluded by production, so its legs DG.SW and DG.VI keep their ranks until DG.PA stands in the ranking.",
     "2026-10-24 (numbers-trust audit 23.10.): skydance added with sources fetched and quotes checked verbatim on 2026-10-24; PSKY is the former Nasdaq ticker of the same Class B common stock (listing transferred to the NYSE as SKYD on 2026-10-06), so it is a stale leg of SKYD, not a second class.",
     "2026-10-30 (P290): Amrize gets the home listing AMRZ on the company's own wording and the US share of volume, a decision that names neither line formally primary; AMRZ.SW loses its rank when both legs stand in a ranking, the marker stays where it was. A first draft with AMRZ.SW was reversed by blind review: it blanked a correct P/E and EPS list on the visible row and surfaced a mixed-currency EV/Sales. Three cases stay out on purpose: Aeromexico (the sources name AERO.MX, but its vendor series would put a wrong 52-week distance and a flat price step on the visible row, see its note); Siltronic and the Madrid leg XAXIA.MC of AXIA (the home legs WAF.DE and AXIA3.SA lose the sealed production dedup in src/scoring/score.js before the export, so this table can neither show them nor remove a rank without hiding the firm).",
-    "RBI (QSR / QSP.TO) and Molson Coors (TAP-A / TPX.TO) are deliberately absent: economically equivalent exchangeable shares, not secondary listings; TPX.TO class attribution is unproven."
+    "RBI (QSR / QSP.TO) and Molson Coors (TAP-A / TPX.TO) are deliberately absent: economically equivalent exchangeable shares, not secondary listings; TPX.TO class attribution is unproven.",
+    "2026-12-27: Galaxy's Xetra line, SpaceX and Lygend added, sources opened and quotes checked on 2026-12-27; one issuer holds one rank across both tracks of a branch board, including its small-cap lists. Rows, scores and cohort membership stay unchanged."
   ],
   "aerovironment": {
     "issuer": "AeroVironment",
@@ -39,7 +40,7 @@
   },
   "galaxy-digital": {
     "issuer": "Galaxy Digital",
-    "tickers": ["GLXY", "1GLXY.MI"],
+    "tickers": ["GLXY", "1GLXY.MI", "0P0.DE"],
     "codeKeeps": "GLXY",
     "homeListingProposal": "GLXY",
     "source": {
@@ -48,7 +49,33 @@
     },
     "sourceCheckedOn": "2026-09-30",
     "enteredOn": "2026-10-06",
-    "note": "R11 home-listing proposal: GLXY."
+    "note": "R11 home-listing proposal: GLXY. Xetra line 0P0.DE added 2026-12-27; the instrument list of Deutsche Boerse carries GALAXY DIGITAL DL-,01 with ISIN US36317J2096 and mnemonic 0P0 (https://www.cashmarket.deutsche-boerse.com/resource/blob/1528/latest/data/t7-xetr-allTradableInstruments.csv, list of 28.12.2026), the same ISIN as in the Milan source. The market values of the two lines differ; which one is right is open."
+  },
+  "spacex": {
+    "issuer": "Space Exploration Technologies",
+    "tickers": ["SPCX", "SPCX.WA"],
+    "codeKeeps": "SPCX",
+    "homeListingProposal": "SPCX",
+    "source": {
+      "url": "https://gpwglobalconnect.pl/spolka?isin=US84615Q1031",
+      "quote": "SPACE EXPLORATION TECHNOLOGIES CORP. (SPCX)"
+    },
+    "sourceCheckedOn": "2026-12-27",
+    "enteredOn": "2026-12-27",
+    "note": "The Warsaw Stock Exchange lists the same share (ISIN US84615Q1031) on its GlobalConnect market; the home listing is Nasdaq."
+  },
+  "lygend-resources": {
+    "issuer": "Lygend Resources & Technology",
+    "tickers": ["2245.HK", "001246.SZ"],
+    "codeKeeps": "2245.HK",
+    "homeListingProposal": "2245.HK",
+    "source": {
+      "url": "https://www1.hkexnews.hk/listedco/listconews/sehk/2026/1211/2026121101673.pdf",
+      "quote": "the H Shares of which are listed on the Stock Exchange (Stock Code: 2245), and the A Shares of which are listed on the SZSE (Stock Code: 001246)"
+    },
+    "sourceCheckedOn": "2026-12-27",
+    "enteredOn": "2026-12-27",
+    "note": "Circular of 11.12.2026, PDF page 3; two share classes of one issuer. The source names neither line primary; the Hong Kong line keeps the rank because it is the older listing (2022 against 2026) and carries a full twelve-month price history. The market value of both lines rests on a vendor share count that differs from the exchange filing, see docs/gewinnjahre-doppelte-raenge-vorher-nachher-2026-12-27.md."
   },
   "ascentage-pharma": {
     "issuer": "Ascentage Pharma",
