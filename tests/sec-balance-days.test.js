@@ -113,7 +113,7 @@ test('a later amount in a coarser unit repeats the figure, one beyond the roundi
     return mio(day(c, D).assets);
   };
   assert.deepEqual([exact(500), exact(500.2), exact(500, 500099e3), exact(500.1, 500099e3), exact(500, 503200e3)], [500.01, 'later-filing-prints-another-figure', 500.1, 500.1, 'later-filing-prints-another-figure'], 'round amounts excuse no more than a tenth of a percent');
-  assert.deepEqual([exact(1534.5, 1534559e3), exact(1534.4, 1534559e3)], [1534.56, 'later-filing-prints-another-figure'], 'one printed unit of the later amount is rounding (Primoris), more is not');
+  assert.equal(exact(192800, 192877e6), 'later-filing-prints-another-figure', 'a restated amount can end in zeros by chance (Ally Financial): no more than half a unit is rounding');
 });
 
 test('the total of another day under this day is a wrong date, no restatement (General Dynamics, Commercial Metals)', () => {
