@@ -9,7 +9,7 @@ const path = require('node:path');
 const zlib = require('node:zlib');
 const { spawnSync } = require('node:child_process');
 const ROOT = path.join(__dirname, '..');
-const { BOARD_WORDS, boardSector, applyRounding, newestEmpty, trackBasis } = require('../lib/official-parts.js');
+const { BOARD_WORDS, boardSector, applyRounding, roundingByFirm, newestEmpty, trackBasis } = require('../lib/official-parts.js');
 const { indexSicMap } = require('../lib/sic-sector.js');
 const { route } = require('../src/scoring/router.js');
 const { trackOf } = require('../src/scoring/score.js');
@@ -24,6 +24,37 @@ const copy = structuredClone;
 
 let failed = 0;
 const check = (name, fn) => { try { fn(); console.log('ok   ' + name); } catch (e) { failed++; console.log('FAIL ' + name + '\n     ' + e.message); } };
+
+check('the rounding list names one listing of a firm, and its corrections reach every listing', () => {
+  // ResMed: the list names RSMDF, so RMD kept an operating margin that the rule empties.
+  const rows = [{ line: 'operatingIncome' }], ciks = { RMD: '0000943819', RSMDF: '0000943819', AAA: '0000000001' }, by = (list) => roundingByFirm(new Map(list), (t) => ciks[t]);
+  assert.equal(by([['RSMDF', rows]]).get(ciks.RMD), rows);
+  assert.equal(by([['0000000002', rows]]).get('0000000002'), rows, 'a firm without a listing stands there under its CIK');
+  assert.throws(() => by([['ZZZ', rows]]), /no firm is known for ZZZ/);
+  assert.throws(() => by([['RSMDF', rows], ['RMD', rows]]), /under two names/);
+});
+
+check('a list is looked up by listing only where it has every listing of a firm; corrections and holds go by firm', () => {
+  // A new lookup by listing turns this red: say here why it may, or look the list up by CIK.
+  const whole = 'a report with a row for every listing', price = 'a price belongs to the listing', self = 'built in the script from its own rows';
+  const allowed = {
+    'scripts/official-admission-report.js': { 'data.size': whole, 'data.listed': whole, 'data.sector': whole, 'data.earlier': 'the CIK of a listing at an earlier day', today: self },
+    'scripts/official-cash-balance.js': { out: self, listings: whole, listed: 'the CIK of a listing', sizes: whole },
+    'scripts/official-corpus.js': { 'earnings.firms': whole, closes: price, cashOf: 'its own row for each listing; the figures in it come from the firm' },
+    'scripts/official-eps-report.js': { firms: self },
+    'scripts/official-export-check.js': { held: 'excluded.json names every listing that is left out, by itself or as the other line of a firm', records: whole },
+    'scripts/official-poison-run.js': { mixed: self, none: self },
+    'scripts/official-snapshot-shadow.js': { out: self, admission: whole, cikOf: 'the CIK of a listing', size: whole, dates: whole, records: self, b: self, row: self },
+    'scripts/official-store-pack.js': { sizes: whole, eps: whole, rows: whole, before: whole, size: whole, cikOf: 'the CIK of a listing' },
+    'scripts/sec-official-shares-report.js': { 'data.byTicker': 'the CIK of a listing' },
+    'lib/official-registrant.js': { earlier: 'the CIK of a listing at an earlier day' },
+  };
+  const name = '(?:ticker|t|[a-z]+\\.(?:meta\\.)?ticker)', lookup = new RegExp(`([A-Za-z_$][\\w$]*(?:\\.[\\w$]+|\\[[^\\]]{1,40}\\])*)(?:\\.get\\(${name}\\)|\\[${name}\\])`, 'g');
+  const files = ['scripts', 'lib'].flatMap((dir) => fs.readdirSync(path.join(ROOT, dir)).filter((f) => /^(?:official-|sec-official-|filed-precision).*\.js$/.test(f)).map((f) => `${dir}/${f}`));
+  const found = files.flatMap((f) => [...new Set([...fs.readFileSync(path.join(ROOT, f), 'utf8').replace(/^\s*(?:\/\/|\*).*$/gm, '').matchAll(lookup)].map((m) => m[1]))].map((list) => `${f} ${list}`));
+  assert.deepEqual(found.filter((x) => { const [f, list] = x.split(' '); return !allowed[f]?.[list]; }), []);
+  assert.ok(found.length > 25, 'the search finds the lookups: ' + found.length);
+});
 
 check('every board has words that the router leads back to it, and nothing else in them', () => {
   assert.deepEqual(Object.keys(BOARD_WORDS).sort(), Object.keys(formulas).filter((k) => formulas[k]?.axes).sort());

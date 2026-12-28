@@ -17,7 +17,7 @@ ticker; in this run every listing is its own firm. Numbers come from one local r
 | --- | --- | --- |
 | Revenue, profit lines, cash flow, investments, balance sheet, shares per year, all their end dates | Statements in 10-K and 10-Q (`lib/sec-official-statements.js`) | The line is not on the statement or not understood; the reason is kept per field |
 | Twelve months, growth, margins | Recalculated from those figures by the loader | One quarter is missing |
-| Quarters calculated from rounded totals | Emptied by the rounding list (`scripts/filed-precision-report.js`) | 676 figures in 130 listings |
+| Quarters calculated from rounded totals | Emptied by the rounding list (`scripts/filed-precision-report.js`) | 676 figures in 130 listings; the list names one listing of a firm, and since 28.12.2026 it is applied to every listing of that firm (`roundingByFirm`) |
 | Market value | Share count of the filing times own class prices (`lib/official-size.js`) | Only a lower bound is proven; that stands in `marketCapLowerBound`, never here |
 | Sector, industry | Industry code; the board of the annual report where that decided the admission | No board admitted |
 | Exchange rate | ECB (`lib/official-fx.js`); two admitted firms report in Canadian dollars | Rate older than 10 days |

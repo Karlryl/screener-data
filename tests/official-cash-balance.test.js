@@ -321,6 +321,14 @@ test('the rounding list empties free cash flow, and one of another run stops', (
   assert.throws(() => build(i), /does not fit/);
   assert.throws(() => readRounding(head + 'AAA,capex'), /cannot be read/);
 });
+test('the rounding list names one listing of a firm and holds for all of them', () => {
+  const head = 'ticker,line,kind,end,change,amount,why,uncertaintyOld,uncertaintyNew\n', i = input();
+  i.view.rows.push({ ...parts().view, ticker: 'AAA-B' }); i.shares.push({ ...parts().listing, ticker: 'AAA-B' }); i.size.push({ ...i.size[0], ticker: 'AAA-B' });
+  for (const named of ['AAA', 'AAA-B']) {
+    i.rounding = readRounding(head + `${named},capex,twelve-months,${END},emptied,40,too-rough,,`);
+    for (const row of build(i).file.rows) assert.match(row.cash.freeCashFlowTtm.reason, /^rounding:/, `${row.ticker}, the list names ${named}`);
+  }
+});
 test('a list of another day, schema or without twelve months stops', () => {
   const bad = (change) => { const i = input(); change(i); return () => build(i); };
   assert.throws(bad((i) => { i.view.asOf = '2026-12-18'; }), /not of/);

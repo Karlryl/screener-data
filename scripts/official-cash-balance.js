@@ -16,7 +16,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const zlib = require('node:zlib');
 const { writeFileAtomic } = require('../lib/atomic-write.js');
-const { applyRounding } = require('../lib/official-parts.js');
+const { applyRounding, roundingByFirm } = require('../lib/official-parts.js');
 const { statementPages, readPage } = require('../lib/sec-statement-page.js');
 const { fromPage } = require('../lib/sec-printed-lines.js');
 const { BALANCE, cashBalanceRow } = require('../lib/official-cash-balance.js');
@@ -34,7 +34,7 @@ function byTicker(rows, name) {
   return map;
 }
 
-/** Rows of changes.csv by listing; a row that cannot be read is an error, never skipped. */
+/** Rows of changes.csv by the listing they stand under, one per firm; a row that cannot be read is an error, never skipped. */
 function readRounding(text) {
   const [head, ...lines] = text.trim().split(/\r?\n/), columns = head.split(','), out = new Map();
   for (const need of ['ticker', 'line', 'kind', 'end', 'change', 'amount', 'why']) if (!columns.includes(need)) throw new Error('rounding list: no column ' + need);
@@ -78,9 +78,10 @@ function build({ view, records, rounding, shares, size, marks = {}, factsOf, pri
   if (view.asOf !== asOf) throw new Error(`official list is of ${view.asOf}, not of ${asOf}`);
   const listed = byTicker(view.rows, 'official list'), listings = byTicker(shares, 'share report'), sizes = byTicker(size, 'size report');
   if (![...listed.values()].some((r) => r.twelveMonths)) throw new Error('official list: no row has the block twelveMonths');
+  const corrections = roundingByFirm(rounding, (t) => (listings.get(t) || listed.get(t))?.cik);
   const rows = [], without = [], filled = {}, reasons = {};
   for (const [ticker, row] of [...listed].sort(([a], [b]) => (a < b ? -1 : 1))) {
-    const record = records.get(row.cik), statements = record && applyRounding(record, rounding.get(ticker)).statements;
+    const record = records.get(row.cik), statements = record && applyRounding(record, corrections.get(row.cik)).statements;
     const facts = record ? factsOf(row.cik) : null, sheet = record?.balance?.find((b) => b.end === row.end)?.assets;
     const printed = sheet?.accn ? printedOf(row.cik, sheet.accn, sheet.filed) : null;
     const made = cashBalanceRow({ view: row, record: statements, listing: listings.get(ticker), size: sizes.get(ticker)?.evidence?.marketCap, printed, printedIn: printedInFacts(facts), asOf, facts, marks: marks[row.cik] });

@@ -21,7 +21,7 @@ const { officialSnapshot } = require('../lib/official-snapshot.js');
 const { fieldClassOf } = require('../lib/snapshot-field-classes.js');
 const { usdPerUnit } = require('../lib/official-fx.js');
 const { indexSicMap } = require('../lib/sic-sector.js');
-const { boardSector, applyRounding, newestEmpty, trackBasis } = require('../lib/official-parts.js');
+const { boardSector, applyRounding, roundingByFirm, newestEmpty, trackBasis } = require('../lib/official-parts.js');
 
 const OPTIONS = { '--snapshots': 'snapshots', '--statements': 'statements', '--dates': 'dates', '--size': 'size', '--admission': 'admission', '--ciks': 'ciks', '--as-of': 'asOf',
   '--out': 'out', '--rounding': 'rounding', '--frozen': 'frozen', '--fx': 'fx' };
@@ -44,7 +44,7 @@ function byTicker(rows, name) {
   return map;
 }
 
-/** Rows of changes.csv by listing. The reasons hold no comma and no quote; a file with one is refused. */
+/** Rows of changes.csv by the listing they stand under, one per firm. The reasons hold no comma and no quote; a file with one is refused. */
 function readRounding(dir) {
   const out = new Map();
   if (!dir) return out;
@@ -71,6 +71,7 @@ async function assemble(opt) {
   const admissionReport = readJson(path.join(opt.admission, 'report.json')), ciks = readJson(opt.ciks), rounding = readRounding(opt.rounding);
   if (admissionReport.asOf !== opt.asOf) throw new Error(`the admission was decided for ${admissionReport.asOf}, not for ${opt.asOf}`);
   const directory = { source: 'SEC company_tickers.json', asOf: String(ciks.fetchedAt).slice(0, 10) }, cikOf = new Map(Object.entries(ciks.ciks).flatMap(([cik, ts]) => ts.map((t) => [t, cik])));
+  const corrections = roundingByFirm(rounding, (t) => cikOf.get(t));
   const table = readJson(opt.fx || path.join(ROOT, 'external-data', 'official-fx.json')), index = indexSicMap(readJson(path.join(ROOT, 'configs', 'sic-board-map.json')));
   for (const t of admission.keys()) if (!size.has(t)) throw new Error('admission: ' + t + ' is not in the list of listings');
 
@@ -84,7 +85,7 @@ async function assemble(opt) {
     const a = admission.get(ticker), cik = cikOf.get(ticker) || null, raw = rawOf(ticker);
     if (!raw) input.withoutSnapshot.push(ticker);
     let rounded = { statements, emptied: 0, notAdded: 0 };
-    if (statements) rounded = applyRounding(statements, rounding.get(ticker));
+    if (statements) rounded = applyRounding(statements, corrections.get(statements.cik));
     if (rounded.emptied) input.rounding.listings++;
     input.rounding.emptied += rounded.emptied; input.rounding.notAdded += rounded.notAdded;
     const currency = statements?.currency, official = {
