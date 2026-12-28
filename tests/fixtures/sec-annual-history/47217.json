@@ -6,6 +6,7 @@
   "AllocatedShareBasedCompensationExpense": {"USD":[["2012-11-01","2013-10-31",500000000],["2013-11-01","2014-10-31",560000000],["2014-11-01","2015-10-31",709000000]]},
   "AmortizationOfIntangibleAssets": {"USD":[["2012-11-01","2013-10-31",1373000000],["2013-11-01","2014-10-31",1000000000],["2014-11-01","2015-10-31",931000000]]},
   "Assets": {"USD":[[null,"2014-10-31",103206000000],[null,"2015-10-31",106882000000]]},
+  "CapitalLeasesIncomeStatementLeaseRevenue": {"USD":[["2012-11-01","2013-10-31",447000000],["2013-11-01","2014-10-31",401000000],["2014-11-01","2015-10-31",361000000]]},
   "CapitalLeasesLessorBalanceSheetNetInvestmentInDirectFinancingAndSalesTypeLeasesCurrent": {"USD":[[null,"2014-10-31",2946000000],[null,"2015-10-31",2918000000]]},
   "CapitalLeasesLessorBalanceSheetNetInvestmentInDirectFinancingAndSalesTypeLeasesNoncurrent": {"USD":[[null,"2014-10-31",3613000000],[null,"2015-10-31",3676000000]]},
   "CapitalLeasesNetInvestmentInDirectFinancingAndSalesTypeLeases": {"USD":[[null,"2014-10-31",6559000000],[null,"2015-10-31",6594000000]]},
@@ -47,6 +48,7 @@
  "rows": [
   ["IS",2002,0,"SalesRevenueGoodsNet","Products"],
   ["IS",2003,0,"SalesRevenueServicesNet","Services"],
+  ["IS",2004,0,"CapitalLeasesIncomeStatementLeaseRevenue","Financing income"],
   ["IS",2005,0,"Revenues","Total net revenue"],
   ["IS",2007,0,"CostOfGoodsSold","Cost of products"],
   ["IS",2012,0,"AmortizationOfIntangibleAssets","Amortization of intangible assets"],

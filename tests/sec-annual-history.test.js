@@ -155,6 +155,31 @@ test('a changed registrant keeps its history, marked with the older number (Exxo
   printed(row, '2025-12-31', M, { revenue: 332238, netIncome: 28844, assets: 448980 });
 });
 
+test('net income without the share of outside owners, also where no tag marks their row (Freeport-McMoRan 10-K 0000831259-23-000013, -15-000016; REX American 0000930413-26-000937)', () => {
+  const row = historyOf(831259);
+  printed(row, '2022-12-31', M, { netIncome: 3468 });
+  printed(row, '2020-12-31', M, { netIncome: 599 });
+  // -745 less 523 for outside owners; the 40 of preferred dividends below them stand in the -1,308 for the common shares.
+  printed(row, '2014-12-31', M, { netIncome: -1268 });
+  printed(historyOf(744187), '2026-01-31', 1e3, { netIncome: 82951 });
+  printed(historyOf(744187), '2025-01-31', 1e3, { netIncome: 58167 });
+});
+
+test('construction expenditures, not the row for bought plants (American Electric Power 10-K 0000004904-21-000010)', () => {
+  printed(historyOf(4904), '2020-12-31', 1e5, { capex: 62463 });
+  printed(historyOf(4904), '2018-12-31', 1e5, { capex: 63109 });
+});
+
+test('fees beside rents and sales to related parties are not the revenue (Camden 10-K 0000906345-22-000009: property revenues 1,143,585; Marathon Petroleum 0001193125-13-084698)', () => {
+  assert.equal(why(historyOf(906345), '2021-12-31', 'revenue'), 'may-be-one-part-of-the-revenue');
+  assert.notEqual(year(historyOf(1510295), '2011-12-31').f.revenue.v, 55 * M);
+});
+
+test('a later nought does not wipe out an amount (Kite Realty 10-K 0001286043-17-000025: 174,564; 0 in the facts of 0001286043-19-000021)', () => {
+  const c = year(historyOf(1286043), '2016-12-31').f.depreciation;
+  assert.deepEqual([c.v, c.filed], [174564000, '2017-02-27']);
+});
+
 // Part 2: rules on made-up filings
 
 const Y = (y) => [y + '-01-01', y + '-12-31'];
@@ -208,6 +233,21 @@ test('one row of revenue is not the revenue', () => {
   assert.equal(only({ Revenues: 95 }, {}, [IS('IncomeTaxExpenseBenefit')], 'revenue'), 'only-in-notes');
 });
 
+test('a total smaller than another row of revenue is none, and rents are revenue', () => {
+  const contract = 'RevenueFromContractWithCustomerExcludingAssessedTax', rents = 'OperatingLeaseLeaseIncome';
+  assert.equal(only({ Revenues: 20, [rents]: 80 }, {}, [IS(rents, 'Rents'), IS('Revenues', 'Fees', 2)], 'revenue'), 'may-be-one-part-of-the-revenue');
+  assert.equal(only({ [contract]: 20, [rents]: 80 }, {}, [IS(contract, 'Fees'), IS(rents, 'Rents', 2)], 'revenue'), 'may-be-one-part-of-the-revenue');
+  assert.equal(only({ RevenueFromRelatedParties: 20 }, {}, [IS('RevenueFromRelatedParties', 'Sales to related parties')], 'revenue'), 'no-total-of-the-revenue-on-the-statement');
+});
+
+test('a nought beside a figure for the same year is no figure, in either order', () => {
+  const later = (v) => ({ more: [['Goodwill', null, '2019-12-31', v]] });
+  assert.equal(year(run([report(2019, {}, { Goodwill: 9 }), report(2020, {}, {}, [], later(0))]), '2019-12-31').f.goodwill.v, 9);
+  const c = year(run([report(2019, {}, { Goodwill: 0 }), report(2020, {}, {}, [], later(9))]), '2019-12-31').f.goodwill;
+  assert.deepEqual([c.v1, c.filed1], [9, '2021-02-15']);
+  assert.equal(year(run([report(2019, {}, { Goodwill: 0 })]), '2019-12-31').f.goodwill.v, 0);
+});
+
 test('the fees of a bank are not its revenue, whatever the order of the rows', () => {
   const fees = 'RevenueFromContractWithCustomerExcludingAssessedTax', net = 'InterestIncomeExpenseNet', flows = { [fees]: 80, [net]: 40 };
   assert.equal(only(flows, {}, [IS(net, 'Net interest income', 1), IS(fees, 'Fees', 2)], 'revenue'), 'no-total-of-the-revenue-on-the-statement');
@@ -228,6 +268,22 @@ test('net income with the share of minorities or after preferred dividends is no
   assert.equal(only({ NetIncomeLossAvailableToCommonStockholdersBasic: 90, PreferredStockDividendsIncomeStatementImpact: 10 }, {}, [], 'netIncome'), 'only-after-preferred-dividends');
 });
 
+test('net income with outside owners: the row for the common shares, a derived figure, or what the earnings per share confirm', () => {
+  const part = 'NetIncomeLossAttributableToNoncontrollingInterest', common = 'NetIncomeLossAvailableToCommonStockholdersBasic', preferred = 'PreferredStockDividendsIncomeStatementImpact', own = { StockholdersEquity: 500 }, others = { ...own, MinorityInterest: 50 };
+  assert.equal(only({ ProfitLoss: 100, [part]: 20, [common]: 80, [preferred]: 1 }, others, [], 'netIncome'), 80);
+  assert.equal(only({ ProfitLoss: 100, [part]: 20, [common]: 75, [preferred]: 5 }, others, [], 'netIncome'), 80);
+  assert.equal(only({ ProfitLoss: 100, [part]: 20, [common]: 70, [preferred]: 5 }, others, [], 'netIncome'), 'only-with-the-share-of-minorities');
+  assert.equal(only({ ProfitLoss: 100 }, own, [], 'netIncome'), 100);
+  assert.equal(only({ ProfitLoss: 100 }, others, [], 'netIncome'), 'only-with-the-share-of-minorities');
+  assert.equal(only({ ProfitLoss: 100 }, { ...own, MinorityInterest: 4 }, [], 'netIncome'), 100);
+  assert.equal(only({ ProfitLoss: 100, [common]: 99.5, [preferred]: 0.5 }, others, [], 'netIncome'), 100);
+  assert.equal(only({ ProfitLoss: 0, [common]: 80 }, own, [], 'netIncome'), 80);
+  assert.equal(only({ ProfitLoss: 100 }, own, [IS('ProfitLoss'), IS(part, 'Less: share of others', 2)], 'netIncome'), 'only-with-the-share-of-minorities');
+  const s = (eps) => ({ shares: { WeightedAverageNumberOfDilutedSharesOutstanding: 50, EarningsPerShareDiluted: eps } });
+  assert.equal(only({ ProfitLoss: 100 }, others, [], 'netIncome', s(2)), 100);
+  assert.equal(only({ ProfitLoss: 100 }, others, [], 'netIncome', s(1.6)), 'only-with-the-share-of-minorities');
+});
+
 test('discontinued operations belong to the operating cash flow', () => {
   const going = 'NetCashProvidedByUsedInOperatingActivitiesContinuingOperations', ended = 'CashProvidedByUsedInOperatingActivitiesDiscontinuedOperations';
   assert.equal(only({ [going]: 40, [ended]: 5 }, {}, [CF(going), CF(ended)], 'operatingCashFlow'), 45);
@@ -243,6 +299,21 @@ test('capex: no part, no net figure, no payment with a minus', () => {
   assert.equal(only({ [land]: 3 }, {}, [CF(land), CF('Additions', 'Additions to property and equipment', 2, 1)], 'capex'), 'own-tag-of-the-filer');
   assert.equal(only({ [land]: 3 }, {}, [CF(land, 'Utility construction expenditures'), CF('OtherConstruction', 'Other construction expenditures', 2, 1)], 'capex'), 'own-tag-of-the-filer');
   assert.equal(only({ [main]: -3 }, {}, [CF(main)], 'capex'), 'payment-with-a-minus');
+});
+
+test('capex: the row called capital expenditures goes before a purchase of a business or a plant, whatever the tags', () => {
+  const main = 'PaymentsToAcquirePropertyPlantAndEquipment', wide = 'PaymentsToAcquireProductiveAssets', row = 'PaymentsForConstructionInProcess';
+  assert.equal(only({ [main]: 1, [row]: 9 }, {}, [CF(main, 'Acquisitions of Assets', 2), CF(row, 'Construction expenditures')], 'capex'), 9);
+  assert.equal(only({ [main]: 1, [wide]: 9 }, {}, [CF(main, 'Acquisition of generation assets'), CF(wide, 'Utility capital/construction expenditures', 2)], 'capex'), 9);
+  assert.equal(only({ [main]: 1, [wide]: 9 }, {}, [CF(main, 'Purchase of land and buildings'), CF(wide, 'Capital expenditures', 2)], 'capex'), 9);
+  assert.equal(only({ [main]: 1 }, {}, [CF(main, 'Capital expenditures for acquisitions')], 'capex'), 'only-purchases-of-businesses-or-plants');
+  assert.equal(only({ PaymentsToAcquireOilAndGasProperty: 1 }, {}, [CF('PaymentsToAcquireOilAndGasProperty', 'Acquisition of offshore interests')], 'capex'), 'not-reported');
+  assert.equal(only({ [main]: 5 }, {}, [CF(main, 'Acquisition of property and equipment')], 'capex'), 5);
+  assert.equal(only({ PaymentsToAcquireLand: 3 }, {}, [CF('PaymentsToAcquireLand'), CF('PaymentsToAcquireRealEstate', 'Additions to properties', 2)], 'capex'), 'row-outside-the-known-tags');
+});
+
+test('a depreciation with a minus is none', () => {
+  assert.equal(only({ DepreciationDepletionAndAmortization: -3 }, {}, [CF('DepreciationDepletionAndAmortization')], 'depreciation'), 'amount-with-a-minus');
 });
 
 test('total debt: every printed debt row is counted or the total stays empty', () => {
@@ -290,6 +361,22 @@ test('a share count in thousands is refused against earnings per share', () => {
   const s = { WeightedAverageNumberOfDilutedSharesOutstanding: 500, EarningsPerShareDiluted: 2 };
   assert.equal(only({ NetIncomeLoss: 1000000 }, {}, [], 'dilutedShares', { shares: s }), 'count-in-another-unit');
   assert.equal(only({ NetIncomeLoss: 1000 }, {}, [], 'dilutedShares', { shares: s }), 500);
+});
+
+test('basic and diluted counts that cannot both be right stand only where the earnings per share confirm them', () => {
+  const s = { WeightedAverageNumberOfDilutedSharesOutstanding: 500, WeightedAverageNumberOfSharesOutstandingBasic: 50 };
+  const both = (shares, field) => only({ NetIncomeLoss: 1000 }, {}, [], field, { shares });
+  assert.equal(both(s, 'dilutedShares'), 'basic-and-diluted-counts-disagree');
+  assert.equal(both({ ...s, EarningsPerShareDiluted: 2, EarningsPerShareBasic: 2 }, 'dilutedShares'), 500);
+  assert.equal(both({ ...s, EarningsPerShareDiluted: 2, EarningsPerShareBasic: 2 }, 'basicShares'), 'basic-and-diluted-counts-disagree');
+  assert.equal(both({ WeightedAverageNumberOfDilutedSharesOutstanding: 25000, WeightedAverageNumberOfSharesOutstandingBasic: 50, EarningsPerShareDiluted: 0.04 }, 'dilutedShares'), 'basic-and-diluted-counts-disagree');
+  assert.equal(both({ ...s, WeightedAverageNumberOfSharesOutstandingBasic: 480 }, 'basicShares'), 480);
+});
+
+test('a count a thousand times off the years beside it is refused', () => {
+  const row = run([[2018, 500e3], [2019, 510], [2020, 520e3], [2021, 530e3]].map(([y, n]) => report(y, {}, {}, [], { shares: { WeightedAverageNumberOfDilutedSharesOutstanding: n } })));
+  assert.equal(why(row, '2019-12-31', 'dilutedShares'), 'count-in-another-unit');
+  assert.equal(year(row, '2020-12-31').f.dilutedShares.v, 520e3);
 });
 
 test('versions in another unit are left out, or the cell stays empty', () => {

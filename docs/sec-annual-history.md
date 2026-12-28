@@ -30,20 +30,21 @@
 * `adj` (share counts only) is `v` on the basis of the newest report. A split after the newest report cannot be seen.
 * `cik` on a year names the older registrant that filed it.
 * `shortPeriods` are periods of transition reports. They are no years.
-* A missing value is `null` with an entry in `gaps`, never zero. Field `*` marks a missing year after `end`. A zero is a zero the filer reported.
+* A missing value is `null` with an entry in `gaps`, never zero. Field `*` marks a missing year after `end`. A zero is a zero the filer reported and no other report of the filer contradicts.
 * `shareFrozenYears` is the longest run of years with the same diluted count to the last share. It is a flag, not a verdict.
 
 ## Rules
 
 * A field is read inside one report first, then across reports. Values count from the report of the year itself and the later ones that print the year: two for flows, one for balances. The opening cash of a cash flow statement two years later is no balance of that day.
-* Revenue is the total row of the statement. One row among several, or the fees of a bank, is not taken.
+* A nought beside an amount for the same year in another report is left out: it is an empty cell or a business restated away.
+* Revenue is the total row of the statement. One row among several, a "total" smaller than another row, sales to related parties or the fees of a bank are not taken.
 * `operatingIncome` is only the printed line. Many filers print none (IBM, Johnson & Johnson, Nike). `pretaxIncome` and `interestExpense` are there to derive a figure of one's own.
-* `netIncome` is the part of the parent. `ProfitLoss` stands in when no share of minorities is printed, the figure for common shareholders when there are no preferred dividends.
-* `capex` is gross. Net figures, own tags and several rows stay empty.
+* `netIncome` is the part of the parent. Without `NetIncomeLoss` it is the figure for common shareholders when it equals the whole less the part of the outside owners, or when there are no preferred dividends; else the whole less that part when preferred dividends explain the rest; else `ProfitLoss`, when outside owners hold at most 1 % of the income or the equity or the earnings per share confirm it.
+* `capex` is gross. A row called capital or construction expenditures goes before others, whatever its tag; a row for bought businesses or plants is not capex. Net figures, own tags and several rows stay empty.
 * `totalDebt` counts every printed borrowing row; one uncounted row empties it. `DebtCurrent` contains commercial paper and current maturities, so rows above it are its parts. Only long-term debt on the sheet is a total only with the current portion or the total of a note. "No debt on the statement" stays empty. Some tags include finance leases (`...AndCapitalLeaseObligations`); `financeLeases` itself is never added.
 * `interestExpense` is gross. Net figures stay empty.
 * `cash` is without securities and, unless a filer prints it no other way, without restricted cash.
-* Splits come from the filer's own restatements: the same period with another count in a later report, confirmed by earnings per share or a second period.
+* Splits come from the filer's own restatements: the same period with another count in a later report, confirmed by earnings per share or a second period. Counts in another unit, and basic and diluted counts that cannot both be right, stay empty unless the earnings per share confirm them.
 * A changed registrant is joined when the newer one's reports repeat the older one's total assets and at least two full-year figures to the dollar, or when its report was filed under the older one's accession prefix. More than one candidate: not joined.
 
 ## Limits
