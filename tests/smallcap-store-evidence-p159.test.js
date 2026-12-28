@@ -31,7 +31,7 @@ function mapperModule(source, samples) {
   });
   const context = {
     require: require('node:module').createRequire(live),
-    marketCapGuard: require('../lib/market-cap-guard.js'),
+    marketCapGuard: require('../lib/market-cap-guard.js'), ...require('../lib/official-only.js'), // W17 switch: the real module, off here
     path, SNAP_DIR: 'main', SMALLCAP_SNAP_DIR: 'smallcap', _snapCache: new Map(),
     fs: { readFileSync(file) {
       const key = file.split(path.sep).join('/');

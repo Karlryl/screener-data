@@ -8,6 +8,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const assert = require('node:assert/strict');
 const { writeJsonAtomic } = require('../lib/atomic-write.js');
+const { fileMark } = require('../lib/official-only.js');
 const { isMetadataSnapshot } = require('../lib/snapshot-fs.js');
 const { prepareSnapshot } = require('../lib/yahoo-q4-known-cases.js');
 const { reviewHold } = require('../lib/financial-known-cases.js');
@@ -143,7 +144,7 @@ function rowFor(snapshot) {
 function buildFeed({ snapshots, generatedAt }) {
   if (!text(generatedAt) || !finite(Date.parse(generatedAt))) throw new Error('Invalid generation');
   const rows = snapshots.map(rowFor).filter(Boolean).sort((a, b) => a.t.localeCompare(b.t, 'en'));
-  return { schema: SCHEMA, generated_at: generatedAt, snapshotCount: snapshots.length, rows };
+  return { schema: SCHEMA, ...fileMark(), generated_at: generatedAt, snapshotCount: snapshots.length, rows };
 }
 
 /**

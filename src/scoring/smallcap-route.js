@@ -21,6 +21,7 @@
  * route -> formulaId 'smallcap-<sector>'. Survival/exclude von route() -> exclude.
  */
 const { route, isUS } = require('./router.js');
+const { boundProof } = require('../../lib/official-record.js');
 const { MIN_MCAP, MAX_MCAP } = require('../../scripts/probe-smallcap-coverage.js');
 
 function smallcapRoute(s) {
@@ -29,6 +30,10 @@ function smallcapRoute(s) {
   if (!isUS(s)) return { action: 'exclude', reason: 'smallcap-non-us' };
   const mcRaw = s && s.marketCap;
   const mc = (mcRaw && Number.isFinite(mcRaw.value)) ? mcRaw.value : null;
+  // W17: a lower bound can prove that a firm is above the band, never that it is inside it.
+  if (!Number.isFinite(mc) && boundProof(s, MIN_MCAP) !== 'none') {
+    return { action: 'exclude', reason: s.marketCapLowerBound.value > MAX_MCAP ? 'smallcap-mcap-out-of-band' : 'smallcap-upper-limit-not-proven' };
+  }
   if (!Number.isFinite(mc)) return { action: 'exclude', reason: 'smallcap-mcap-missing' };
   if (mc < MIN_MCAP || mc > MAX_MCAP) return { action: 'exclude', reason: 'smallcap-mcap-out-of-band' };
   return { action: 'route', formulaId: 'smallcap-' + r.formulaId };

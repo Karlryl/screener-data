@@ -18,9 +18,6 @@ const check = (name, fn) => {
 };
 const C = '(metrics|timeseries|annual)';
 const ASSIGN = '\\s*(?:\\?\\?|\\|\\||&&)?=(?!=)'; // =, ??=, ||=, &&= but not ==
-// setPeriods (pull-yahoo.js) writes block[field + 'Ends'] for every field except netIncomeQ (positional with revenueQEnds).
-const SETPERIODS_NO_ENDS = new Set(['netIncomeQ']);
-
 /**
  * Container keys pull-yahoo.js writes outside the mapper, from its source text. Commented-out lines are ignored.
  * Sees: direct and bracket-literal assignments (also ??=), an alias of a container (const a = canonical.annual),
@@ -38,7 +35,7 @@ function writerKeys(src) {
     for (const m of code.matchAll(new RegExp('(?<![\\w$.])' + id + '\\.([A-Za-z0-9_]+)' + ASSIGN, 'g'))) add(a[2], m[1]);
   }
   for (const m of code.matchAll(new RegExp('setPeriods\\(\\s*[\'"]([A-Za-z0-9_]+)[\'"]\\s*,\\s*canonical\\.' + C + '\\b', 'g'))) {
-    add(m[2], m[1], !SETPERIODS_NO_ENDS.has(m[1]));
+    add(m[2], m[1], true); // setPeriods (pull-yahoo.js) writes block[field + 'Ends'] for every field
   }
   for (const loop of code.matchAll(/for\s*\(\s*(?:const|let)\s+([A-Za-z_$][\w$]*)\s+of\s+\[([^\]]*)\]\s*\)\s*/g)) {
     const lits = [...loop[2].matchAll(/['"]([A-Za-z0-9_]+)['"]/g)].map(x => x[1]);
@@ -56,7 +53,7 @@ function writerKeys(src) {
       for (const k of lits) add(m[1], k + 'Ends');
     }
     for (const m of body.matchAll(new RegExp('setPeriods\\(\\s*' + id + '\\s*,\\s*canonical\\.' + C + '\\b', 'g'))) {
-      for (const k of lits) add(m[1], k, !SETPERIODS_NO_ENDS.has(k));
+      for (const k of lits) add(m[1], k, true);
     }
   }
   return out;
@@ -105,7 +102,7 @@ check('every key of the fixture snapshots has an entry', () => assert.deepEqual(
 const { snap: synth, reason } = syntheticSnapshot();
 check('synthetic SEC layer takes the migration path that adds annualOpIncYahoo', () => assert.equal(reason, 'sec-preferred'));
 check('synthetic writer snapshot carries the post-mapper fields', () => {
-  for (const k of ['annual.annualOpIncYahoo', 'annual.annualSBC', 'annual.annualCapex', 'timeseries.revenueQ', 'metrics.fcfMarginTTM']) {
+  for (const k of ['timeseries.netIncomeQEnds', 'annual.annualOpIncYahoo', 'annual.annualSBC', 'annual.annualCapex', 'timeseries.revenueQ', 'metrics.fcfMarginTTM']) {
     assert.ok(fieldsOf(synth).includes(k), k);
   }
 });
@@ -130,7 +127,7 @@ check('break once: the writer scan sees alias, ??=, list-loop and setPeriods wri
   ].join('\n');
   assert.deepEqual([...writerKeys(src)].sort(), ['annual.annualAlias', 'annual.annualLit', 'annual.annualLitEnds',
     'annual.annualLoopA', 'annual.annualLoopAEnds', 'annual.annualLoopB', 'annual.annualLoopBEnds', 'annual.bracketField',
-    'metrics.nullishField', 'timeseries.netIncomeQ', 'timeseries.seriesQ', 'timeseries.seriesQEnds']);
+    'metrics.nullishField', 'timeseries.netIncomeQ', 'timeseries.netIncomeQEnds', 'timeseries.seriesQ', 'timeseries.seriesQEnds']);
 });
 
 check('fieldsOf ignores absent and non-object containers', () => {
@@ -141,7 +138,6 @@ check('fieldsOf ignores absent and non-object containers', () => {
 // Period-end siblings: a series under annual/timeseries has its <key>Ends registered (and the reverse), so a new
 // base key forces its sibling. Series without an Ends sibling are named here with the reason.
 const NO_ENDS = {
-  'timeseries.netIncomeQ': 'positional with revenueQEnds (pull-yahoo.js setPeriods)',
   'annual.annualCostOfRevenue': 'operand of the GP derivation, positional with annualRevEnds',
   'annual.annualOpIncYahoo': 'reference copy of the replaced vendor series, positional with annualOpIncEnds',
 };

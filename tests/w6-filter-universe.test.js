@@ -634,6 +634,13 @@ test('EV/S of two currencies inside 1/e..e is shown and marked only where market
     assert.deepEqual(validateUniverse(feedOf(open), 1000), []);
     assert.ok(validateUniverse(feedOf({ ...open, evs: 4.6 }), 1000).length, 'the validator refuses a value beside its reason');
   }
+  // W17 switch: the official ratio carries no vendor enterprise value, so the vendor check must neither empty it nor withhold its mark.
+  const official = { ...bti, evs: 5.04, ev: null };
+  assert.equal(line(official).evs, undefined, 'the same row without the switch stays empty');
+  process.env.W17_OFFICIAL_ONLY = '1'; process.env.W17_OFFICIAL_AS_OF = '2026-12-19'; t.after(() => { delete process.env.W17_OFFICIAL_ONLY; delete process.env.W17_OFFICIAL_AS_OF; });
+  assert.deepEqual([line(official).evs, line(official).evsSt, reasons(line(official))], [5.04, 'geprueft', []]);
+  assert.equal(line({ ...official, reporting: 'USD', factor: 1 }).evsSt, undefined, 'no mark on one currency');
+  delete process.env.W17_OFFICIAL_ONLY; delete process.env.W17_OFFICIAL_AS_OF;
   for (const bad of [{ ...right, evsSt: 'offen' }, { ...wrong, evsSt: 'geprueft' }, { ...one, evsSt: 'geprueft' }]) assert.ok(validateUniverse(feedOf(bad), 1000).length, 'the validator refuses a mark without its proof');
 });
 

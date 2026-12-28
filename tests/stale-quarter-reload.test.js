@@ -54,7 +54,8 @@ function fixture({ snapshots = [snapshot('OLD')], ranks = {}, cap = DEFAULT.maxP
         ftsBalance: s.annual.annualBalance, ftsAnnualSGA: s.annual.annualSGA || [1], ftsAnnualDepreciation: s.annual.annualDepreciation || [1],
         ftsPeriods: { income: s.meta.statementPeriods?.annualRev, cash: s.meta.statementPeriods?.annualFCF,
           quarter: s.meta.statementPeriods?.revenueQ, balance: s.meta.statementPeriods?.annualBalance },
-        ftsQuarterlyNI: (s.timeseries.netIncomeQ || []).map(v => v?.value ?? v) } });
+        ftsQuarterlyNI: (s.timeseries.netIncomeQ || []).map(v => v?.value ?? v),
+        ...(s.timeseries.netIncomeQEnds ? { ftsQuarterlyNIEnds: s.timeseries.netIncomeQEnds } : {}) } });
   }
   const io = new Proxy(fs, { get(target, prop) {
     if (prop === 'existsSync') return p => files.has(key(p));
@@ -234,6 +235,15 @@ if (require.main === module) (async () => {
     assert.throws(() => R.validateConfig({ ...DEFAULT, maxPerRun: 0 }), /maxPerRun/);
     assert.throws(() => R.shardBudget(3000, { index: 17, count: 17 }), /shard/);
     assert.equal(R.latestReportedQuarter({ timeseries: { revenueQ: [null], revenueQEnds: ['2026-06-30'] } }, NOW), null);
+  });
+  // W17 (22.12.2026): net income counts on its own quarters, not on the position beside the revenue ends.
+  await check('newest quarter: own net income ends win, an unproven old series names no quarter', () => {
+    const ts = (ni, extra) => ({ timeseries: { revenueQ: [null, { value: 8 }], revenueQEnds: ['2026-06-30', '2026-03-31'], netIncomeQ: ni, ...extra } });
+    assert.equal(R.latestReportedQuarter(ts([{ value: 2 }, { value: 1 }]), NOW), '2026-06-30', 'old snapshot, proven');
+    assert.equal(R.latestReportedQuarter(ts([{ value: 2 }, { value: 1 }], { netIncomeQEnds: ['2026-03-31', '2025-12-31'] }), NOW), '2026-03-31',
+      'net income of older quarters than revenue does not date the empty June revenue row');
+    assert.equal(R.latestReportedQuarter(ts([{ value: 3 }, { value: 2 }, { value: 1 }]), NOW), '2026-03-31', 'old snapshot, unproven');
+    assert.equal(R.latestReportedQuarter(null, NOW), null, 'a missing snapshot stays "no quarter"');
   });
   await check('current board prep keeps best rank, includes survival, warns on mixed dates', async () => {
     const get = async file => {

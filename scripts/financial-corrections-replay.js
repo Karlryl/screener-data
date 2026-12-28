@@ -55,6 +55,13 @@ function diffCells(before, after, events, annotations = null) {
       cut(block, f); cut(restore.meta?.statementPeriods, f);
       inserted[e.container + '/' + f] = (inserted[e.container + '/' + f] || 0) + 1;
     }
+    // W17: with own ends the empty net income cell sits where its own dates put the quarter (or nowhere, if it had that quarter).
+    const own = e.field === 'revenueQ' && Array.isArray(block.netIncomeQEnds) ? block.netIncomeQEnds.indexOf(e.period) : -1;
+    if (own >= 0 && block.netIncomeQ[own] === null && !(before.timeseries.netIncomeQEnds || []).includes(e.period)) {
+      for (const [obj, key] of [[block, 'netIncomeQ'], [block, 'netIncomeQEnds'], [restore.meta?.statementPeriods, 'netIncomeQ']]) {
+        if (Array.isArray(obj?.[key])) obj[key] = obj[key].filter((_, j) => j !== own);
+      }
+    }
   }
   // Stale cells are withheld as missing, so they are cell changes too and must be listed.
   for (const e of events.filter(e => ['corrected', 'missing', 'stale'].includes(e.status) && !gapCodes.includes(e.reasonCode) &&

@@ -26,15 +26,18 @@ const REL_FILE = path.join('vergleich', 'umsatzwachstum.json');
 const SCHEMA = 'findash-export/v1';
 const KIND = 'vergleich-umsatzwachstum';
 const LIST_SIZE = 20, MIN_POOL = 40, MAX_AGE_DAYS = 183, YEAR_DAYS = 365, PAIR_TOL_DAYS = 15;
+const { officialOnly, fileMark } = require('../lib/official-only.js');
 const FLOOR_USD = require('../configs/market-cap-floors.json').mainUsd;
 const MAX_BYTES = 1_000_000;
 const DAY_MS = 864e5;
 const TITEL = 'Top 20 je Branche nach Umsatzwachstum des jüngsten Quartals';
 const BESCHREIBUNG = 'Diese Vergleichsliste sortiert je Branche alle bewerteten Firmen ab 800 Mio. USD Börsenwert nur nach dem Umsatzwachstum ihres jüngsten gemeldeten Quartals gegenüber dem gleichen Quartal des Vorjahres; sie ist kein Score und ändert nichts an HyperGrowth.';
 const HINWEISE = [
-  'Die rückwärts geprüfte Fassung umfasste nur Firmen mit US-Meldeformularen 10-K/10-Q; diese Liste verwendet den heutigen weltweiten Bestand.',
+  officialOnly() ? 'Wie die rückwärts geprüfte Fassung umfasst diese Liste nur Firmen mit US-Meldeformularen 10-K/10-Q; verwendet wird der heutige Bestand.'
+    : 'Die rückwärts geprüfte Fassung umfasste nur Firmen mit US-Meldeformularen 10-K/10-Q; diese Liste verwendet den heutigen weltweiten Bestand.',
   'Branchen und Zulassung stammen aus den heutigen Boards und ihren heutigen Formeln, nicht aus den historisch rekonstruierten SEC-Beständen und deren SIC-Branchen.',
-  'Die Umsätze stammen aus den heutigen aufbereiteten Anbieter- und Börsendaten, nicht aus der historischen SEC-Datenquelle. Verwendet werden die bereits in USD umgerechneten Werte.',
+  officialOnly() ? 'Die Umsätze stammen aus den heute vorliegenden Quartals- und Jahresberichten der Firmen bei der US-Börsenaufsicht SEC, umgerechnet in USD.'
+    : 'Die Umsätze stammen aus den heutigen aufbereiteten Anbieter- und Börsendaten, nicht aus der historischen SEC-Datenquelle. Verwendet werden die bereits in USD umgerechneten Werte.',
   'Der damalige Informationsstand wird hier nicht rekonstruiert. Dass eine Meldung erst am Tag nach ihrer Einreichung verwendet wird (T+1), ist hier nicht zugesichert.',
   'Die Liste wird am jeweiligen Datentag erstellt, nicht nur zu den historischen Quartalsenden. Der heutige Börsenwert ersetzt die historischen Preis- und Bestandsdaten.',
   'Bei gleichem Wachstum entscheidet das Kürzel, in der geprüften Fassung die SEC-Nummer (CIK). Weitere Börsennotierungen derselben Firma zählen nicht mehrfach; die Erkennung folgt dem heutigen Board und ist keine unabhängige weltweite Firmenprüfung.',
@@ -56,6 +59,9 @@ const SPLIT_FIELDS = ['smallcapSplit', 'profitableSmallcap', 'unprofitableSmallc
 const RANG_GRUENDE = ['nicht-ausgeliefert', 'ohne-rang'];
 const SPLIT_HINWEIS = 'Der HyperGrowth-Rang gilt für die daneben genannte Liste (Hauptliste oder Small Caps unter 2 Mrd. US-Dollar Börsenwert); Firmen mit und ohne Gewinn werden dort getrennt gereiht. Er bleibt leer, wenn die Firma auf dieser Liste nicht gezeigt wird oder keinen Rang bekommen hat.';
 const EXCLUSION_KEYS = ['zweitnotierung', 'keinQuartal', 'quartalZuAlt', 'vorjahrAbstand', 'umsatzNichtPositiv', 'unterBoersenwertGrenze'];
+// Named only where it occurs, so a day without such a row keeps its bytes. Rows with only a lower bound of the size (W17) come here:
+// their market value is not known, which is not the same as below the floor.
+const OHNE_BOERSENWERT = 'ohneBoersenwert';
 
 const isDay = v => typeof v === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(v)
   && Number.isFinite(Date.parse(v + 'T00:00:00Z')) && new Date(Date.parse(v + 'T00:00:00Z')).toISOString().slice(0, 10) === v;
@@ -102,7 +108,8 @@ function exclusionOf(row, day, source) {
   if (!isDay(q.sourceEnd) || !isDay(q.end) || [q.sourceEnd, q.end].some(e => days(day, e) > MAX_AGE_DAYS || days(day, e) < 0)) return 'quartalZuAlt';
   if (!pairOk(q.end, q.priorEnd) || !pairOk(q.sourceEnd, q.sourcePriorEnd)) return 'vorjahrAbstand';
   if (!(q.current > 0 && Number.isFinite(q.prior) && q.prior > 0)) return 'umsatzNichtPositiv';
-  if (!(Number.isFinite(row.marketCap) && row.marketCap >= FLOOR_USD)) return 'unterBoersenwertGrenze';
+  if (!Number.isFinite(row.marketCap)) return OHNE_BOERSENWERT;
+  if (!(row.marketCap >= FLOOR_USD)) return 'unterBoersenwertGrenze';
   return null;
 }
 
@@ -213,6 +220,7 @@ function assertInputs(index, fullBoards, watcher, day) {
     || q.snapshotsGelesen !== total || q.snapshotsFehlend !== 0) throw new Error('[umsatz-vergleich] plausibility watcher coverage incomplete');
   for (const code of WATCHER_CODES) {
     const count = watcher.zusammenfassung?.[code];
+    if (code === 'boersenwert-sprung' && count === null && watcher.quellenwechsel === true) continue; // W17: the day after a change of the source has no day before
     const listed = watcher.faelle.filter(c => c.code === code);
     if (!Number.isInteger(count) || count < 0 || count !== listed.length || watcher.gekuerzt?.[code]
       || listed.some(c => !c.board || !c.ticker || typeof c.grund !== 'string' || !c.grund)) {
@@ -300,7 +308,7 @@ function buildFeed({ index, fullBoards, quarterBoards, watcher, splitBoards = nu
       const source = quarterBoards?.[branch]?.[row.ticker];
       if (!source) throw new Error(`[umsatz-vergleich] missing quarterly source: ${branch}/${row.ticker}`);
       const why = exclusionOf(row, day, source);
-      if (why) ausgeschlossen[why]++;
+      if (why) ausgeschlossen[why] = (ausgeschlossen[why] ?? 0) + 1;
       else {
         const q = newestQuarter(source);
         const growth = (q.current / q.prior - 1) * 100;
@@ -347,6 +355,7 @@ function buildFeed({ index, fullBoards, quarterBoards, watcher, splitBoards = nu
   return {
     schema: SCHEMA,
     kind: KIND,
+    ...fileMark(),
     generated_at: generatedAt,
     exportGeneratedAt: index.generated_at ?? null,
     datenstand: day,
@@ -382,7 +391,8 @@ function validate(feed, bytes) {
     const at = 'board ' + b.branch;
     if (!Array.isArray(b.rows)) { err(at + ': rows missing'); continue; }
     if (!Number.isInteger(b.poolZeilen) || !Number.isInteger(b.kohorteZeilen) || b.poolZeilen > b.kohorteZeilen) err(at + ': pool counts wrong');
-    const excl = EXCLUSION_KEYS.reduce((s, k) => s + (Number.isInteger(b.ausgeschlossen?.[k]) ? b.ausgeschlossen[k] : NaN), 0);
+    const exclKeys = b.ausgeschlossen && OHNE_BOERSENWERT in b.ausgeschlossen ? [...EXCLUSION_KEYS, OHNE_BOERSENWERT] : EXCLUSION_KEYS;
+    const excl = exclKeys.reduce((s, k) => s + (Number.isInteger(b.ausgeschlossen?.[k]) ? b.ausgeschlossen[k] : NaN), 0);
     if (excl + b.poolZeilen !== b.kohorteZeilen) err(at + ': cohort = pool + exclusions does not hold');
     if (b.poolZeilen < MIN_POOL) {
       if (b.rows.length || typeof b.hinweis !== 'string' || !b.hinweis) err(at + ': pool below minimum needs an empty list with a note');

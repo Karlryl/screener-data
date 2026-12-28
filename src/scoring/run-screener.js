@@ -36,6 +36,7 @@ const { writeJsonAtomic } = require('../../lib/atomic-write.js');
 // BH-116: Scoring-Korpus auf die autorisierte Watchlist-Menge schneiden (shape-toleranter Loader,
 // bereits von prune-watchlist/check-pull-stats genutzt -> ein Parser fuer alle drei watchlist.json-Formen).
 const { loadWatchlist } = require('../../lib/watchlist-fs.js');
+const { officialOnly } = require('../../lib/official-only.js');
 
 const ROOT = path.join(__dirname, '..', '..');
 const SNAP_DIR = path.join(ROOT, 'snapshots');
@@ -479,6 +480,7 @@ function hasFiniteSeries(arr) {
 // tests/scoring/tag561-sec-merge-log.test.js fuehrt beide Zweige AUS, statt den Quelltext
 // nach Schreibmustern abzusuchen. Produktive Aufrufe bleiben einstellig.
 function mergeSecIntoUniverse(u, files = SECANNUAL_FILES) {
+  if (officialOnly()) { console.log('[run-screener] mergeSecIntoUniverse: skipped, official company figures only (these series were accepted against the vendor)'); return u; }
   const data = {};
   for (const p of files) {
     try {
@@ -786,13 +788,16 @@ function loadSmallcapReference(file = SMALLCAP_REFERENCE_PATH) {
 }
 
 /**
- * Score a small-cap universe against the fixed calibration; the one option set of the pass and its readers.
+ * Score a small-cap universe against the fixed calibration; the one option set of the pass and its readers. The rule for missing free cash
+ * flow margins (margin-gap.js) needs the reference of its day, so these boards take it with the first calibration frozen with it, not by
+ * the switch: a reference without it would stop the pass and the boards would be gone.
  * @param {object[]} universe Small-cap snapshots.
  * @param {object} reference Result of loadSmallcapReference.
  * @returns {object[]} scoreUniverse rows.
  */
 function scoreSmallcapUniverse(universe, reference) {
-  return scoreUniverse(universe, smallcapFormulas, { classify: smallcapRoute, growthBoost: false, refCalibration: reference.calibration });
+  return scoreUniverse(universe, smallcapFormulas, { classify: smallcapRoute, growthBoost: false, refCalibration: reference.calibration,
+    marginGap: Object.values(reference.calibration.cohortBases || {}).some((c) => Array.isArray(c.settledGrowth)) });
 }
 
 // The one axis the score splits by profit sign, and only for a subCohortByProfit formula: score.js PASS 2 reads it against

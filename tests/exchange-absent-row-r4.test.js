@@ -181,6 +181,23 @@ test('short and empty sibling arrays preserve every original value and restore e
   assert.deepEqual(a.snapshot.timeseries.grossProfitQ, s.timeseries.grossProfitQ);
   assert.equal(serial(X.stripOwn(a.snapshot)), old);
 });
+test('W17: own net income ends move with their values, and other quarters than revenue do not block the fill', () => {
+  const own = s => { s.timeseries.netIncomeQEnds = s.timeseries.revenueQEnds.slice(); return s; };
+  const older = own(aligned()); // one net-income-only quarter older than the revenue window, as new pulls store it
+  older.timeseries.netIncomeQ.push({ value: 7 }); older.timeseries.netIncomeQEnds.push('2024-09-30');
+  older.meta.statementPeriods.netIncomeQ.push({ ...older.meta.statementPeriods.netIncomeQ[0], end: '2024-09-30' });
+  const later = own(aligned()); later.timeseries.netIncomeQ.shift(); later.timeseries.netIncomeQEnds.shift(); later.meta.statementPeriods.netIncomeQ.shift();
+  for (const [name, s] of [['same', own(aligned())], ['older quarter', older], ['newest missing', later]]) {
+    const a = run(s), ts0 = s.timeseries, ts = a.snapshot.timeseries;
+    assert.equal(a.result.category, 'would-fill', name);
+    const at = ts.netIncomeQEnds.indexOf(P);
+    assert.equal(ts.netIncomeQ.length, ts0.netIncomeQ.length + 1, name); assert.equal(ts.netIncomeQEnds.length, ts.netIncomeQ.length, name);
+    assert.equal(ts.netIncomeQ[at], null, name);
+    ts0.netIncomeQ.forEach((row, i) => assert.deepEqual(ts.netIncomeQ[ts.netIncomeQEnds.indexOf(ts0.netIncomeQEnds[i])], row, name));
+    a.snapshot.meta.statementPeriods.netIncomeQ.forEach((p, i) => { if (p) assert.equal(p.end, ts.netIncomeQEnds[i], name); });
+    assert.equal(serial(X.stripOwn(a.snapshot)), serial(s), name + ': rollback');
+  }
+});
 test('tail insertion and unrelated metadata survive a precise rollback', () => {
   const s = aligned();
   for (const field of ['revenueQ', 'opIncQ', 'grossProfitQ', 'netIncomeQ']) {

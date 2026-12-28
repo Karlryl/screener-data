@@ -61,6 +61,7 @@ const priceStore = require('../lib/price-history-store.js');   // LT1: Quelle de
 const { istStrukturell } = require('../lib/board-history-flag.js');   // Tag 1396: one rule, one place
 const { readValueFlags } = require('../lib/value-open-items.js');   // Tag 1401: valueFlags on stored rows
 const { table: financialCases } = require('../lib/financial-known-cases.js');
+const { fileMark, officialOnly } = require('../lib/official-only.js');
 const { evProof, evUntested, evImpossible } = require('../lib/ev-proof.js');
 const { SMALL_KLASSEN, smallcapSplitOn, splitKopf } = require('../lib/smallcap-split.js');
 
@@ -530,7 +531,8 @@ function buildPit(snap, pitGaps, ticker) {
   // 25.12.2026: two close currencies, the vendor's enterprise value does not fit the firm's own figures or cannot be checked (BTI 19.95 for 5);
   // any firm: it is far above market cap plus the whole balance sum (ARGX 262.86 for 11).
   // From this day on; stored vintages stay as written.
-  const evUngeprueft = val(m.enterpriseToRevenue) !== null && (evImpossible(snap) || (evUntested(snap) && evProof(snap) !== 'fits'));
+  // With W17_OFFICIAL_ONLY=1 the ratio comes from the company's own reports, there is no vendor enterprise value to test.
+  const evUngeprueft = !officialOnly() && val(m.enterpriseToRevenue) !== null && (evImpossible(snap) || (evUntested(snap) && evProof(snap) !== 'fits'));
   if (evUngeprueft) pitGaps.add('evsales-unternehmenswert-ungeprueft');
   const revEnds = validEnds(ts.revenueQEnds);
   const gpEnds = validEnds(ts.grossProfitQEnds);
@@ -901,6 +903,7 @@ function buildBoardVintage(board, boardData, date, calibMeta, universeHash = nul
     date,
     board,
     boardStatus: boardStatus(board),           // core|diagnostic (src/scoring/board-status.js)
+    ...fileMark(),                             // W17: whose figures these are; no key while the switch is off
     formulaVersion: calibMeta.formulaVersion,  // Proxy: calibration.schema (siehe Kopf-Doku)
     // BH-105: formulaVersion haengt an calibration.schema und blieb ueber mehrfache
     // Scoring-Aenderungen (Tags 323, 334-340) konstant "calibration/v4" — kein
