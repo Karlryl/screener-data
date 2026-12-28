@@ -46,9 +46,29 @@ test('the missing report fills its quarter, every figure that rests on it says s
   assert.equal(cf.facts['us-gaap'].Revenues.units.USD.length, 1, 'the input is not changed');
   assert.equal(withInstances(all, [read]).facts['us-gaap'].Revenues.units.USD.length, 2);
 });
+const half = (accn, end, filed, form = '10-Q') => ({ Assets: { units: { USD: [{ end, val: 5, accn, filed, form }] } }, NetIncomeLoss: { units: { USD: [{ start: end.slice(0, 5) + '01-01', end, val: 1, accn, filed, form }] } } });
 test('only 10-Q and 10-K filings companyfacts lacks are fetched', () => {
   const recent = { form: ['10-Q', '8-K', '10-Q', '10-K', '10-Q'], reportDate: ['2026-09-30', '2026-09-30', '2026-06-30', '2021-12-31', '2026-10-31'], filingDate: ['2026-11-03', '2026-11-03', '2026-08-04', '2022-02-01', '2026-12-20'],
     accessionNumber: ['a', 'b', 'c', 'd', 'e'], primaryDocument: ['a.htm', 'b.htm', 'c.htm', 'd.htm', 'e.htm'], isInlineXBRL: [1, 1, 1, 1, 1] };
-  const facts = { facts: { 'us-gaap': { Assets: { units: { USD: [{ accn: 'c' }] } } } } };
+  const facts = { facts: { 'us-gaap': half('c', '2026-06-30', '2026-08-04') } };
   assert.deepEqual(missingFilings(facts, { filings: { recent } }, '2022-06-01', '2026-12-17').map((f) => f.accn), ['a']);
+});
+test('a filing counts as read when its own sheet and its own period are there, not when its number is (Tanger, Uniti)', () => {
+  const recent = { form: ['10-Q', '10-K/A', '10-Q', '10-K'], reportDate: ['2026-09-30', '2025-12-31', '2026-06-30', '2025-12-31'], filingDate: ['2026-11-03', '2026-04-30', '2026-08-04', '2026-02-20'], accessionNumber: ['whole', 'amended', 'number', 'comparison'], primaryDocument: ['a.htm', 'b.htm', 'c.htm', 'd.htm'], isInlineXBRL: [1, 1, 1, 1] };
+  const gaap = half('whole', '2026-09-30', '2026-11-03'), add = (c, f) => gaap[c].units.USD.push(f);
+  gaap.Goodwill = { units: { USD: [{ end: '2026-06-30', val: 3, accn: 'number', filed: '2026-08-04', form: '10-Q' }] } };
+  add('NetIncomeLoss', { start: '2025-01-01', end: '2025-12-31', val: 1, accn: 'amended', filed: '2026-04-30', form: '10-K/A' });   // the pay table of an amendment
+  add('Assets', { end: '2024-12-31', val: 1, accn: 'comparison', filed: '2026-02-20', form: '10-K' }); add('NetIncomeLoss', { start: '2024-01-01', end: '2024-12-31', val: 1, accn: 'comparison', filed: '2026-02-20', form: '10-K' });
+  assert.deepEqual(missingFilings({ facts: { 'us-gaap': gaap } }, { filings: { recent } }, '2022-06-01', '2026-12-17').map((f) => f.accn), ['amended', 'number', 'comparison']);
+  recent.reportDate[0] = '2026-11-03';   // SEC's list gives the filing day for the report day (Sonic Automotive)
+  assert.ok(!missingFilings({ facts: { 'us-gaap': gaap } }, { filings: { recent } }, '2022-06-01', '2026-12-17').some((f) => f.accn === 'whole'));
+});
+test('the own file fills in what companyfacts holds of a filing in part, once; a filing it holds whole stays as it is', () => {
+  const row = { start: '2026-07-01', end: '2026-09-30', val: 500e6, accn: 'q3', filed: '2026-11-03', form: '10-Q' }, read = { ...FILING, reportDate: '2026-09-30', ...readInstance(doc(fact('Revenues', 'q', 'usd', '500000000') + fact('Assets', 'i', 'usd', '9000000000')), FILING) };
+  const all = withInstances({ facts: { 'us-gaap': { Revenues: { units: { USD: [row] } } } } }, [read]).facts['us-gaap'];
+  assert.deepEqual([all.Revenues.units.USD.length, all.Assets?.units.USD.map((f) => f.val)], [1, [9e9]]);
+  assert.equal(withInstances({ facts: { 'us-gaap': half('q3', '2026-09-30', '2026-11-03') } }, [read]).facts['us-gaap'].Revenues, undefined);
+});
+test('an amendment whose file has no figure of the filer itself is read, and empty', () => {
+  assert.equal(readInstance(doc(fact('Revenues', 'other', 'usd', '1')), { ...FILING, form: '10-K/A' }).facts, 0);
 });

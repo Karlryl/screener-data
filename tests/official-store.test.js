@@ -52,12 +52,13 @@ function zip(files) {
  * SEC as it stands on `day` (the archives hold everything filed before it, the addresses of the firms everything filed up to it).
  * built: day of an archive that is older than `day`, { facts, subs }.
  * stub: days whose index has its head and no row.
+ * partly: accession numbers of which the facts hold a single note only.
  * lacks: accession numbers missing in the facts; unlisted: missing in the filing list; budget: requests until the run has to stop.
  */
-function sec({ day, lacks = [], unlisted = [], budget = Infinity, noIndex = [], refuse = null, built = {}, stub = [] }) {
+function sec({ day, partly = [], lacks = [], unlisted = [], budget = Infinity, noIndex = [], refuse = null, built = {}, stub = [] }) {
   const shown = (cik, to) => FIRMS[cik].filings.map(([form, filed, period], i) => ({ form, filed, period, accn: accn(cik, i + 1) })).filter((f) => f.filed <= to);
   const subs = (cik, to) => { const f = shown(cik, to).filter((x) => !unlisted.includes(x.accn)).reverse(); return JSON.stringify({ cik: pad(cik), name: FIRMS[cik].t, filings: { files: [], recent: { form: f.map((x) => x.form), filingDate: f.map((x) => x.filed), reportDate: f.map((x) => x.period), accessionNumber: f.map((x) => x.accn), isXBRL: f.map((x) => (/^10-/.test(x.form) ? 1 : 0)), isInlineXBRL: f.map((x) => (/^10-/.test(x.form) ? 1 : 0)), primaryDocument: f.map(() => 'd.htm'), items: f.map(() => '') } } }); };
-  const facts = (cik, to) => { const f = shown(cik, to).filter((x) => /^10-/.test(x.form) && !lacks.includes(x.accn)); return f.length ? JSON.stringify({ cik, facts: { 'us-gaap': { Revenues: { units: { USD: f.map((x) => ({ end: x.period, val: 1000 + cik, accn: x.accn, form: x.form, filed: x.filed })) } } } } }) : null; };
+  const facts = (cik, to) => { const f = shown(cik, to).filter((x) => /^10-/.test(x.form) && !lacks.includes(x.accn)); const row = (x) => ({ end: x.period, val: 1000 + cik, accn: x.accn, form: x.form, filed: x.filed }), whole = f.filter((x) => !partly.includes(x.accn)); return f.length ? JSON.stringify({ cik, facts: { 'us-gaap': { Revenues: { units: { USD: f.map(row) } }, Assets: { units: { USD: whole.map(row) } }, NetIncomeLoss: { units: { USD: whole.map((x) => ({ start: x.period.slice(0, 5) + '01-01', ...row(x) })) } } } } }) : null; };
   const before = (d) => new Date(Date.parse(d) - 86400000).toISOString().slice(0, 10), calls = [];
   const archive = (text, d) => zip(Object.keys(FIRMS).map((c) => ['CIK' + pad(c) + '.json', text(Number(c), before(d))]).filter(([, x]) => x));
   const index = (d) => 'Company Name'.padEnd(20) + 'Form Type   CIK         Date Filed  File Name\n' + '-'.repeat(60) + '\n' + (stub.includes(d) ? '' : 'OTHER'.padEnd(20) + '8-K'.padEnd(12) + '999'.padEnd(12) + d.replace(/-/g, '') + '    edgar/data/999/0000000999-26-000001.txt\n') + Object.keys(stub.includes(d) ? {} : FIRMS).flatMap((c) => shown(Number(c), d).filter((f) => f.filed === d).map((f) => FIRMS[c].t.padEnd(20) + f.form.padEnd(12) + c.padEnd(12) + d.replace(/-/g, '') + '    edgar/data/' + c + '/' + f.accn + '.txt\n')).join('');
@@ -233,6 +234,20 @@ const unpack = (dir, pointer) => { const to = fresh('store'); const r = spawnSyn
   await check('a report that never reaches the facts is read from its own XBRL file after three days', async () => {
     const dir = fresh('never'), r = await input(dir, '2026-12-22', { source: sec({ day: '2026-12-23', lacks: [accn(4, 2)] }) });
     assert.ok(fs.existsSync(path.join(dir, 'instances/0000000004', accn(4, 2) + '.xml.gz'))); assert.match(r.open['0000000004'].reasons.statements, /lacks figures/, 'the stand-in reader takes no XBRL file, so it says so');
+  });
+  await check('an older report that the facts lack or hold in part is read although the newest one is there, and its file stays', async () => {
+    for (const fault of [{ lacks: [accn(4, 1)] }, { partly: [accn(4, 1)] }]) {
+      const dir = fresh('older'), file = path.join(dir, 'instances', pad(4), accn(4, 1) + '.xml.gz'); await input(dir, '2026-12-22', { source: sec({ day: '2026-12-23', ...fault }) });
+      assert.deepEqual([fs.existsSync(file), list(path.join(dir, 'instances'))], [true, [pad(4)]], JSON.stringify(fault));
+      const before = sha(fs.readFileSync(file)); FIRMS[4].filings.push(['8-K', '2026-12-23', '2026-12-23']);
+      try { await input(dir, '2026-12-23', { source: sec({ day: '2026-12-24' }) }); } finally { FIRMS[4].filings.pop(); }
+      assert.equal(sha(fs.readFileSync(file)), before, 'an original that was read is not deleted when the facts bring the report later');
+    }
+  });
+  await check('a report or correction whose own file does not come holds the firm however long it waits', async () => {
+    const normal = scripts(), run = async (n, a) => { if (n !== 'sec-instance-fetch.js') return normal(n, a); const failed = JSON.parse(fs.readFileSync(arg(a, '--filings'))).map((f) => 'CIK ' + Number(f.cik) + ' ' + f.accn + ' 503'); return { code: failed.length ? 1 : 0, out: JSON.stringify({ failed }) + '\n', err: '' }; };
+    const dir = fresh('waits'), go = (asOf) => input(dir, asOf, { source: sec({ day: after(asOf), partly: [accn(4, 1)] }), run });
+    for (const asOf of ['2026-12-19', '2026-12-22', '2026-12-29']) { const r = await go(asOf); assert.deepEqual([asOf, r.open[pad(4)]?.reasons.instances], [asOf, 'own XBRL file not read: CIK 4 ' + accn(4, 1) + ' 503']); }
   });
   await check('a failure that no firm can be found for, or that a script does not name, stops the run', async () => {
     const normal = scripts(), as = (script, answer) => input(fresh('mute'), D1, { run: async (n, a) => { const r = await normal(n, a); return n === script ? { code: 1, out: '', err: '', ...answer } : r; } }), out = (o) => JSON.stringify(o) + '\n';
