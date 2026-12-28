@@ -1270,6 +1270,7 @@ function mapBoardRow(r, i, snapshotStore, marketCapFloor) {
   for (const k of ROW_FIELDS) out[k] = k === 'name' ? normalizeName(r[k]) : (r[k] === undefined ? null : r[k]);
   out.ath = athFor(r.ticker); // 2.2: ATH-Anzeige (null wenn nicht geseedet/Split-Wächter)
   if (typeof kartenFelder === 'function') Object.assign(out, kartenFelder(r.ticker, snapshotStore)); // card contract 23.11.
+  for (const k of ['cycleYears', 'cycleOpen']) if (r[k] !== undefined) out[k] = r[k]; // W17: only in a run on official figures
   ergaenzeBelegpunkte(out, snapshotStore); // 29.08.: Belegpunkte neben der Coverage-Behauptung
   // W8: ffoReason/revGrowthReason right after the growth fields, before the P88 and G31 shadow keys (both stay last);
   // inert (identity) in isolated legacy mappers that lack the helper, like g31Last below.
@@ -1300,6 +1301,7 @@ function mapOverviewRow(r, i, snapshotStore, marketCapFloor) {
   for (const k of ROW_FIELDS) out[k] = k === 'name' ? normalizeName(r[k]) : (r[k] === undefined ? null : r[k]);
   out.ath = athFor(r.ticker); // 2.2
   if (typeof kartenFelder === 'function') Object.assign(out, kartenFelder(r.ticker, snapshotStore)); // card contract 23.11.
+  for (const k of ['cycleYears', 'cycleOpen']) if (r[k] !== undefined) out[k] = r[k]; // W17: only in a run on official figures
   ergaenzeBelegpunkte(out, snapshotStore); // 29.08.: s. mapBoardRow
   const mapped = applyOverviewHold(ergaenzeMarketCapClassesShadow((typeof ergaenzeTextGruende === 'function' ? ergaenzeTextGruende : (row) => row)(ergaenzeWachstumsBasis(ergaenzeWaehrungsbeleg(out, snapshotStore), snapshotStore === 'smallcap' ? 'smallcap' : 'main'), snapshotStore), snapshotStore === 'smallcap' ? 'smallcap' : 'main'), snapshotStore);
   const last = typeof g31Last === 'function' ? g31Last(mapped) : mapped; // Optional shadows stay inert in isolated legacy mappers.
