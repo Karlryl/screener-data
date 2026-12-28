@@ -1696,6 +1696,12 @@ yield 0%. Missing or invalid price/high leaves `d52` absent without this reason.
 The validator retains the [-100, 0] range check and rejects a present `d52`
 together with `d52-implausible`.
 
+**Disproved 52-week high (interim, 28.12.2026, `lib/high52-check.js`):** the high dates from the last full pull. `d52` is withheld with a German
+sentence in `aus` ("Abstand zum 52-Wochen-Hoch wird nicht gezeigt, weil das gespeicherte Hoch am ...") when the stored daily closes prove
+the distance wrong: a higher close since the pull (gap of at least 3 points), a changed share count that explains the gap (split), or a
+high reached only by closes older than 52 weeks (gap of at least 8 points). The value returns with the next full pull. The validator
+rejects a present `d52` beside this sentence. Smaller or unproven gaps stay shown.
+
 **Stale-price hold (PR #79, 04.11.2026):** while the market cap is withheld because Yahoo's quote message is older than 7 weekdays
 (`lib/market-cap-guard.js`), `pe`, `fpe`, `dy` and `d52` are absent: they are Yahoo values on the same quote message. Each
 value that would have been shown adds its own German sentence to `aus`, naming the field and the quote day; `peSt` then reads
