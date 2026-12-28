@@ -590,22 +590,23 @@ test('F1: a table or a row printed before the stored day replaces nothing; a new
     await run({ outDir: dir, today: '2026-12-24', load: printed('1151223', { '營業收入-當月營收': '600000000' }) });
     assert.deepStrictEqual([revenue().v.revenue, revenue().revisions.length], [600000000, 1], 'corrected on the same day');
     const before = snapshot(dir);
-    await assert.rejects(run({ outDir: dir, today: '2026-12-24', load: answers() }), /nothing written[\s\S]*twse:monthly: 1000 rows rejected, e\.g\. 1000: printed 2026-12-17, before the stored day 2026-12-23/);
+    await assert.rejects(run({ outDir: dir, today: '2026-12-24', load: answers() }), /nothing written[\s\S]*twse:monthly: table of 2026-12-17 is older than the stored one of 2026-12-23/);
     assert.strictEqual(snapshot(dir), before);
     const some = await run({ outDir: dir, today: '2026-12-25', load: over((ds, r, i) => ({ 出表日期: i < 5 ? '1151222' : '1151224', ...(ds.id === 'twse:monthly' && i < 6 ? { '營業收入-當月營收': '5' } : {}) })) });
     assert.deepStrictEqual([some['monthly twse'].revised, some['monthly twse'].rejected.length, revenue().v.revenue, held(dir, 'monthly').companies['1005.TW']['2026-11'].v.revenue], [1, 5, 600000000, 5], 'five old rows among new ones');
+    assert.match(some['monthly twse'].rejected[0], /^twse:monthly 1000\.TW 2026-11: another state printed before the stored day, not taken/); assert.ok(!/"before"/.test(snapshot(dir)));
     const kept = snapshot(dir);
     await assert.rejects(run({ outDir: dir, today: '2026-12-26', load: async (ds) => (await answers()(ds)).map(({ 出表日期, ...r }) => r) }), /nothing written[\s\S]*bad source date/, 'no print day at all');
     assert.strictEqual(snapshot(dir), kept);
   } finally { fs.rmSync(dir, { recursive: true, force: true }); }
 });
 
-test('F1: one old row of a small form is named and replaces nothing', async () => {
+test('F1: an old table of a small form is named and replaces nothing', async () => {
   const dir = tmp(), bank = (day, x) => async () => [{ ...clone(FX['twse:income:basi'][0]), 出表日期: day, ...x }];
   try {
     await run({ outDir: dir, today: TODAY, load: answers({ override: { 'twse:income:basi': bank('1151222') } }) });
     const before = snapshot(dir);
-    await assert.rejects(run({ outDir: dir, today: TODAY, load: answers({ override: { 'twse:income:basi': bank('1151220', { 利息淨收益: '1.00' }) } }) }), /not written: income;[\s\S]*twse:income:basi: empty, held rows before; 2801: printed 2026-12-20, before the stored day 2026-12-22/);
+    await assert.rejects(run({ outDir: dir, today: TODAY, load: answers({ override: { 'twse:income:basi': bank('1151220', { 利息淨收益: '1.00' }) } }) }), /not written: income;[\s\S]*twse:income:basi: table of 2026-12-20 is older than the stored one of 2026-12-22/);
     assert.strictEqual(snapshot(dir), before);
   } finally { fs.rmSync(dir, { recursive: true, force: true }); }
 });
@@ -651,8 +652,8 @@ test('F4: firms that already file the new quarter are no shrinkage of the old on
   const base = tmp(), Q4 = { 出表日期: '1160401', 年度: '115', 季別: '4' }, Q1 = { 出表日期: '1160510', 年度: '116', 季別: '1' }, stated = (ds) => ds.group === 'income' || ds.group === 'balance';
   const year = (ds) => (stated(ds) ? { ...Q4, ...(ds.group === 'income' ? { 營業收入: '5198302632.00', 營業成本: '0.00', '營業毛利（毛損）': '5198302632.00' } : {}) } : {});
   const spring = (ds) => ({ ...Q1, ...(ds.group === 'income' ? { 營業收入: '1299575658.00', 營業成本: '0.00', '營業毛利（毛損）': '1299575658.00' } : {}) });
-  // moved: the first firms, already in the new quarter; change: what else happens to the table
-  const mixed = (moved, change = (rows) => rows) => async (ds) => { const rows = await over(year)(ds); return stated(ds) && rows.length ? change(rows.map((r, i) => (i < moved ? { ...r, ...spring(ds) } : { ...r, 出表日期: Q1.出表日期 })), ds) : rows; };
+  // moved: the first firms, already in the new quarter, printed on a newer day than the others; change: what else happens to the table
+  const mixed = (moved, change = (rows) => rows) => async (ds) => { const rows = await over(year)(ds); return stated(ds) && rows.length ? change(rows.map((r, i) => (i < moved ? { ...r, ...spring(ds) } : r)), ds) : rows; };
   const attempt = async (loads, says) => {
     const dir = tmp();
     try {
@@ -664,7 +665,7 @@ test('F4: firms that already file the new quarter are no shrinkage of the old on
   };
   try {
     await run({ outDir: base, today: '2027-04-01', load: over(year) });
-    assert.deepStrictEqual(await attempt([mixed(200), mixed(700), mixed(1000)]), [400, 400, 1000, 1000, 600, 600], 'both exchanges, day after day');
+    assert.deepStrictEqual(await attempt([mixed(200), mixed(200), mixed(700), mixed(1000)]), [400, 400, 0, 0, 1000, 1000, 600, 600], 'both exchanges, day after day');
     assert.ok(await attempt([mixed(200, (rows) => rows.slice(0, 600))], /not written: income, balance;[\s\S]*twse:income:ci: 2026Q4 shrank from 1000 to 400, 200 more moved on/), 'half the rest is gone');
     assert.ok(await attempt([mixed(0, (rows, ds) => [...rows.slice(0, 500), ...rows.slice(0, 500).map((r) => ({ ...r, ...spring(ds) }))])], /2026Q4 shrank from 1000 to 500, 0 more/), 'one firm with both quarters counts once');
     assert.ok(await attempt([mixed(0, (rows, ds) => [...rows.slice(0, 800), ...rows.slice(800).map((r) => ({ ...r, ...spring(ds), 公司代號: '9' + r.公司代號 }))])], /2026Q4 shrank from 1000 to 800, 0 more/), 'firms never held in the old quarter prove nothing');

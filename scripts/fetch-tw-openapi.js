@@ -106,17 +106,19 @@ async function run({ outDir, today, load, limitMs = LIMIT_MS }) {
   /** Every table of a part against what is stored of itself. */
   function checkTables(part) {
     const problems = refused[part.name], store = stores[part.group];
-    for (const { ds, records, rejected, noRemarks } of parsed.filter((p) => part.sets.includes(p.ds))) {
+    for (const { ds, records, rejected, noRemarks, sourceDate } of parsed.filter((p) => part.sets.includes(p.ds))) {
       if (noRemarks) console.log('::warning::[tw-openapi] ' + ds.id + ' has no column of remarks any more');
       if (rejected.length > Math.max(2, records.length * 0.01)) problems.push(ds.id + ': ' + rejected.length + ' rows rejected, e.g. ' + rejected[0]);
       const known = store.datasets[ds.id], moved = T.movedOn(store, ds, records);
+      // Yesterday's answer must not replace today's. The same day is let in: a correction may come on it.
+      if (sourceDate && known?.sourceDate && sourceDate < known.sourceDate) problems.push(ds.id + ': table of ' + sourceDate + ' is older than the stored one of ' + known.sourceDate);
       const counts = {};
       for (const r of records) counts[r.period] = (counts[r.period] || 0) + 1;
       const big = ds.form === 'ci' || ds.form === null;
       if (!known) {
         if (big && records.length < FIRST_MIN[ds.exchange]) problems.push(ds.id + ': only ' + records.length + ' firms');
       } else if (!records.length && Object.keys(known.periods).length && !rolledOver(ds, known)) {
-        problems.push(ds.id + ': empty, held rows before' + (rejected.length ? '; ' + rejected[0] : ''));
+        problems.push(ds.id + ': empty, held rows before');
       } else {
         // A new period starts with the early filers only, so compare like with like.
         for (const [period, n] of Object.entries(counts)) {
@@ -158,7 +160,7 @@ async function run({ outDir, today, load, limitMs = LIMIT_MS }) {
     for (const { ds, records, rejected, sourceDate } of parsed.filter((p) => sets.includes(p.ds))) {
       const c = T.mergeRecords(store, records, today);
       total.added += c.added; total.revised += c.revised; total.unchanged += c.unchanged;
-      total.rejected.push(...rejected.map((r) => ds.id + ' ' + r));
+      total.rejected.push(...[...rejected, ...c.kept].map((r) => ds.id + ' ' + r));
       const known = store.datasets[ds.id] || { periods: {} };
       const periods = { ...known.periods };
       for (const r of records) periods[r.period] = Math.max(periods[r.period] || 0, records.filter((x) => x.period === r.period).length);
