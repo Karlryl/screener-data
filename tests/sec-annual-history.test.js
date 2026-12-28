@@ -95,7 +95,7 @@ test('no operating income line: empty, with pretax income, interest and debt to 
     // Nike 10-K 0000320187-26-000088; it prints interest net of income only
     [320187, '2026-05-31', M, { operatingIncome: null, pretaxIncome: 3900, interestExpense: null, equity: 14865, totalDebt: 2000 + 5942, cash: 7563 }],
     // Automatic Data Processing 10-K 0000008670-26-000030
-    [8670, '2026-06-30', 1e5, { operatingIncome: null, pretaxIncome: 57303, interestExpense: 4593, equity: 60312, totalDebt: 49641, cash: 42301 }],
+    [8670, '2026-06-30', 1e5, { capex: 1966, operatingIncome: null, pretaxIncome: 57303, interestExpense: 4593, equity: 60312, totalDebt: 49641, cash: 42301 }],
     // TJX 10-K 0000109198-26-000008
     [109198, '2026-01-31', M, { operatingIncome: null, pretaxIncome: 7299, interestExpense: 79, equity: 10190, totalDebt: 999 + 1870, cash: 6230 }],
     // Sherwin-Williams 10-K 0000089800-26-000008
@@ -170,6 +170,11 @@ test('construction expenditures, not the row for bought plants (American Electri
   printed(historyOf(4904), '2018-12-31', 1e5, { capex: 63109 });
 });
 
+test('capex called payments for acquisition of property, plant and equipment (Apple 10-K 0000320193-20-000096)', () => {
+  printed(historyOf(320193), '2020-09-26', M, { capex: 7309 });
+  printed(historyOf(320193), '2019-09-28', M, { capex: 10495 });
+});
+
 test('fees beside rents and sales to related parties are not the revenue (Camden 10-K 0000906345-22-000009: property revenues 1,143,585; Marathon Petroleum 0001193125-13-084698)', () => {
   assert.equal(why(historyOf(906345), '2021-12-31', 'revenue'), 'may-be-one-part-of-the-revenue');
   assert.notEqual(year(historyOf(1510295), '2011-12-31').f.revenue.v, 55 * M);
@@ -238,6 +243,16 @@ test('a total smaller than another row of revenue is none, and rents are revenue
   assert.equal(only({ Revenues: 20, [rents]: 80 }, {}, [IS(rents, 'Rents'), IS('Revenues', 'Fees', 2)], 'revenue'), 'may-be-one-part-of-the-revenue');
   assert.equal(only({ [contract]: 20, [rents]: 80 }, {}, [IS(contract, 'Fees'), IS(rents, 'Rents', 2)], 'revenue'), 'may-be-one-part-of-the-revenue');
   assert.equal(only({ RevenueFromRelatedParties: 20 }, {}, [IS('RevenueFromRelatedParties', 'Sales to related parties')], 'revenue'), 'no-total-of-the-revenue-on-the-statement');
+});
+
+test('the row printed as total revenue goes before the tag, rents never count as contracts', () => {
+  const contract = 'RevenueFromContractWithCustomerExcludingAssessedTax', rents = 'OperatingLeaseLeaseIncome';
+  assert.equal(only({ Revenues: 60, [contract]: 100 }, {}, [IS(contract, 'Sales of gas'), IS('Revenues', 'Total operating revenues', 2)], 'revenue'), 60);
+  assert.equal(only({ Revenues: 20, SalesRevenueNet: 100 }, {}, [IS('Revenues', 'Rental revenue'), IS('SalesRevenueNet', 'Total revenue', 2)], 'revenue'), 100);
+  assert.equal(only({ Revenues: 20, SalesRevenueNet: 100 }, {}, [IS('Revenues', 'Total product revenue'), IS('SalesRevenueNet', 'Sales', 2)], 'revenue'), 'may-be-one-part-of-the-revenue');
+  assert.equal(only({ [contract]: 80, [rents]: 20 }, {}, [IS(rents, 'Rents'), IS(contract, 'Fees', 2)], 'revenue'), 'may-be-one-part-of-the-revenue');
+  assert.equal(only({ [contract]: 20, SalesRevenueGoodsNet: 80 }, {}, [IS('SalesRevenueGoodsNet', 'Goods'), IS(contract, 'Fees', 2)], 'revenue'), 'may-be-one-part-of-the-revenue');
+  assert.equal(only({ Revenues: 0, [rents]: 80 }, {}, [IS(rents, 'Rents'), IS('Revenues', 'Trading', 2)], 'revenue'), 'may-be-one-part-of-the-revenue');
 });
 
 test('a nought beside a figure for the same year is no figure, in either order', () => {
@@ -310,6 +325,20 @@ test('capex: the row called capital expenditures goes before a purchase of a bus
   assert.equal(only({ PaymentsToAcquireOilAndGasProperty: 1 }, {}, [CF('PaymentsToAcquireOilAndGasProperty', 'Acquisition of offshore interests')], 'capex'), 'not-reported');
   assert.equal(only({ [main]: 5 }, {}, [CF(main, 'Acquisition of property and equipment')], 'capex'), 5);
   assert.equal(only({ PaymentsToAcquireLand: 3 }, {}, [CF('PaymentsToAcquireLand'), CF('PaymentsToAcquireRealEstate', 'Additions to properties', 2)], 'capex'), 'row-outside-the-known-tags');
+});
+
+test('capex: a lone row for other things or a printed nought beside a payment is a part', () => {
+  const rest = 'PaymentsToAcquireOtherProductiveAssets', kind = 'PaymentsToAcquireOtherPropertyPlantAndEquipment', main = 'PaymentsToAcquireProductiveAssets', part = 'may-be-one-part-of-the-capital-expenditures';
+  assert.equal(only({ [kind]: 5 }, {}, [CF(kind, 'Other property and equipment')], 'capex'), part);
+  assert.equal(only({ [rest]: 5 }, {}, [CF(rest, 'Purchase of assembled workforce')], 'capex'), part);
+  assert.equal(only({ [rest]: 5 }, {}, [CF(rest, 'Capital expenditures')], 'capex'), 5);
+  assert.equal(only({ [rest]: 5 }, {}, [CF(rest, 'Capital spending')], 'capex'), 5);
+  assert.equal(only({ [kind]: 5 }, {}, [CF(kind, 'Utility construction and acquisition expenditures')], 'capex'), 5);
+  assert.equal(only({ [main]: 0, PaymentsForCapitalImprovements: 5 }, {}, [CF(main, 'Purchase of property'), CF('PaymentsForCapitalImprovements', 'Improvements', 2)], 'capex'), part);
+  assert.equal(only({ [main]: 0 }, {}, [CF(main, 'Purchase of property')], 'capex'), 0);
+  // The row called capital expenditures stands beside additions to loans, intangible assets or taxes on property.
+  assert.equal(only({ [kind]: 5 }, {}, [CF(kind, 'Capital expenditures'), CF('PaymentsToAcquireIntangibleAssets', 'Additions to intangibles', 2), CF('PropertyTaxes', 'Property Taxes', 3, 1)], 'capex'), 5);
+  assert.equal(only({ PaymentsToAcquireLand: 5 }, {}, [CF('PaymentsToAcquireLand'), CF('PaymentsToAcquireLoansReceivable', 'Additions to loan receivables', 2)], 'capex'), 5);
 });
 
 test('a depreciation with a minus is none', () => {
