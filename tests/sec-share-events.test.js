@@ -46,7 +46,7 @@ test('a split announced before the count and dated after it counts, one that onl
   assert.deepEqual(kinds(doc('2026-10-20', 'On October 20, 2026, the Company announced a two-for-one stock split effective November 10, 2026.')), ['split-in-8-K'], 'a later day counts even beside a count that has doubled before');
   assert.deepEqual(kinds(doc('2026-10-20', 'On October 1, 2026, the Company effected a two-for-one stock split.')), [], 'the count contains it');
   assert.deepEqual(kinds(doc('2026-10-20', 'The Board approved a two-for-one stock split.')), [], 'without a day the count of ten days later is taken to contain it');
-  assert.deepEqual(kinds(doc('2026-11-20', 'The Board approved a two-for-one stock split.')), ['split-in-8-K']);
+  assert.deepEqual(kinds(doc('2026-11-20', 'The Board approved a two-for-one stock split.')), ['split-in-8-K', 'split-ratio-not-in-count'], 'the count that doubled is older than the announcement');
   const paid = 'Each share was converted into the right to receive 0.98 validly issued shares of common stock of the buyer.';
   assert.deepEqual([actionsAfter(input({ documents: doc('2026-10-20', paid).map((d) => ({ ...d, items: '2.01' })) })), actionsAfter(input({ documents: doc('2026-11-20', paid).map((d) => ({ ...d, items: '2.01' })) })).length], [[], 1], 'a merger closed before the count is in it');
 });
@@ -59,12 +59,12 @@ test('a named ratio that the count has not made keeps the value empty, however i
     assert.ok(kinds(text, []).includes('split-ratio-not-in-count'), 'one report shows no change');
   }
   const past = 'On October 1, 2026, the Company effected a two-for-one stock split.';
-  assert.deepEqual([kinds(past, made), kinds(past, flat), kinds(past, made.slice(1))], [[], ['split-ratio-not-in-count'], ['split-ratio-not-in-count']]);
+  assert.deepEqual([kinds(past, made), kinds(past, flat), kinds(past, made.slice(1))], [[], ['split-ratio-not-in-count'], []], 'carried out before the count: only a count that did not move across it contradicts');
   assert.deepEqual(kinds(past, [], '2026-12-20'), [], 'filed after the data day');
   // The covers of the reports count as well, with every class on them.
   const cover = (filed, asOf, a, b) => ({ filed, accn: filed, splits: [], counts: [{ class: 'A', value: a, asOf }, { class: 'B', value: b, asOf }] }), covers = (b) => actionsAfter(input({ covers: [cover('2026-08-05', '2026-07-30', 5e7, 1e7), cover('2026-11-05', '2026-10-29', 1e8, b)], documents: [{ filed: '2026-10-20', form: '8-K', accn: 'x', sentences: [past] }] })).length;
   assert.deepEqual([covers(2e7), covers(1e7)], [0, 1], 'one class alone is no split');
-  assert.equal(actionsAfter(input({ asOf: '2026-11-01', covers: [cover('2026-08-05', '2026-07-30', 5e7, 1e7), cover('2026-11-05', '2026-10-29', 1e8, 2e7)], documents: [{ filed: '2026-10-20', form: '8-K', accn: 'x', sentences: [past] }] })).length, 1, 'a report after the data day is not known');
+  assert.equal(actionsAfter(input({ asOf: '2026-11-01', covers: [cover('2026-08-05', '2026-07-30', 5e7, 1e7), cover('2026-11-05', '2026-10-29', 1e8, 2e7)], documents: [{ filed: '2026-10-20', form: '8-K', accn: 'x', sentences: ['The Board approved a two-for-one stock split.'] }] })).length, 2, 'a report after the data day is not known');
 });
 test('ratios beside the split words, and what a count proves', () => {
   for (const [text, ratios] of [['a two-for-one stock split', [2]], ['a 1-for-15 reverse stock split', [1 / 15]], ['a three (3) for one (1) forward stock split', [3]], ['a 1:7 reverse split', [1 / 7]], ['a twenty-five-for-one stock split', [25]], ['a 100% stock dividend', [2]], ['a stock dividend of 5 percent', [1.05]], ['a 3-for-2 split of its common stock', [1.5]],

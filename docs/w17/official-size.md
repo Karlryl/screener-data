@@ -20,11 +20,15 @@ Every other empty-value reason also empties the bound. A later split, share-paid
 
 `proveClasses` in `lib/sec-cover-own-shares.js` writes the proof beside every listed class; without one the bound is empty (`class-assignment-not-proven`). Neither the size of a number nor another source nor the title of the listing alone proves anything. Four proofs, all from the filing of the count:
 
-- `class-tagged-with-the-count`: the count is tagged with the class that the title of the listing names, or count and title stand under the same member, or the common stock carries a tag of its own beside lettered classes with theirs (Akero). The printed cover must not name another class beside the number.
+- `class-tagged-with-the-count`: the count is tagged with the class that the title of the listing names, or count and title stand under the same member, or the common stock carries a tag of its own beside lettered classes with theirs (Aktis Oncology). The printed cover must not name another class beside the number.
 - `class-printed-beside-the-count`: the cover prints the class of the title at the number ("252,403,844 shares of Class A common stock", Mobileye). This is the only proof for an untagged count beside a title with a class, and for a count with a second axis.
 - `one-title-and-no-class-printed`: the cover lists one common title, which names no class, prints none beside the number, and the balance sheet counts no lettered class (Arrow Electronics, BlackBerry).
 
 `classBeside` reads only what ties one class to one number. It leaves open: several classes, numbers told apart by "respectively", a class that belongs to the next row or to the number before, and every clause with included, excluded, treasury, exchangeable or convertible shares or receipts. So one count of all classes beside a title of class A stays empty (DLocal, Compass, Nuvation, Brookfield Business), and so does Inter & Co, which tags only its class B under a neutral name. One symbol at two counted classes gives no bound (`one-listing-for-two-classes`). Checked against 2,099 printed counts on file: of 583 counts with a tagged letter 414 read the same letter, 15 read none, 154 stay open, 0 read another.
+
+## A split into more shares after the count
+
+`oldCountIsLow` on a record says that nothing but a split into more shares is open after the count (`docs/w17/s5b-aktien.md`). The market value stays empty; the old count may carry the lower bound under the same class proof, with a price from after the day of the count (`price-basis-open` otherwise) and without an offer of the firm for its own shares (`count-can-have-fallen`).
 
 ## Frozen input check, 2026-12-19
 

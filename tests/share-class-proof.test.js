@@ -77,7 +77,7 @@ test('a tag of the class proves it, unless the cover prints another class beside
   assert.equal(bound(rec, { [row.class]: printed(345678901, 'shares of Class B common stock') }).lowerBoundReason, 'class-assignment-not-proven');
   assert.equal(bound(record([{ ...row, class: 'ClassOfStock=CommonClassB;' }])).lowerBoundReason, 'class-assignment-not-proven', 'title A, tag B');
 });
-test('the common stock tagged beside a tagged class B is the listed one; a total of the classes is not (Expedia, Akero, Kiniksa)', () => {
+test('the common stock tagged beside a tagged class B is the listed one; a total of the classes is not (Expedia, Aktis Oncology, Kiniksa)', () => {
   const N = 'ClassOfStock=CommonStock;', row = (value) => listed({ class: N, value, title: 'Common stock, $0.0001 par value', listingProof: 'only-class-without-letter' }), other = (letter, value) => ({ class: 'ClassOfStock=CommonClass' + letter + ';', value, symbols: [], asOf: '2026-10-21' });
   const run = (rows, passage) => { const r = bound(record(rows, { reason: 'class-not-listed' }), { [N]: passage }); return r.marketCapLowerBound?.classes[0].classProof ?? r.lowerBoundReason; };
   assert.equal(run([row(113050852), other('B', 5523452)], PASSAGES.EXPE[0]), 'one-title-and-no-class-printed');

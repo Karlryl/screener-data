@@ -122,9 +122,9 @@ test('the report takes a lower bound only where the cover of the same filing tie
     const shares = path.join(dir, 'shares'), fsn = path.join(dir, 'fsn'), passage = 'As of October 21, 2026, there were 50,000,000 shares of Class A common stock outstanding.';
     fs.mkdirSync(shares); fs.mkdirSync(fsn);
     const row = (ticker, cik, more) => ({ ticker, name: ticker, board: 'b', cik, accn: 'a-' + cik, asOf: '2026-10-21', value: null, reason: 'other-classes-not-excluded', classes: [{ class: '', value: 50000000, asOf: '2026-10-21', decimals: 0, title: 'Class A common stock', price: 20, currency: 'USD', priceDay: '2026-12-18', symbols: [ticker] }], ...more });
-    const rows = [row('PROVEN', '1'), row('OLDER', '2'), row('SPLIT', '3', { against: 'corporate-action-after-count:split-in-8-K' })];
+    const rows = [row('PROVEN', '1'), row('OLDER', '2'), row('SPLIT', '3', { against: 'corporate-action-after-count:split-in-8-K' }), row('MORE', '4', { reason: 'corporate-action-after-count:split-in-8-K', oldCountIsLow: true }), row('HELD', '5', { reason: 'corporate-action-after-count:split-in-8-K' })];
     fs.writeFileSync(path.join(shares, 'listings.json'), JSON.stringify(rows));
-    fs.writeFileSync(path.join(shares, 'report.json'), JSON.stringify({ asOf: '2026-12-19', board: { listings: 3 } }));
+    fs.writeFileSync(path.join(shares, 'report.json'), JSON.stringify({ asOf: '2026-12-19', board: { listings: 5 } }));
     fs.writeFileSync(path.join(shares, 'shares.ndjson.gz'), zlib.gzipSync(rows.map((r) => JSON.stringify(r)).join('\n')));
     fs.writeFileSync(path.join(fsn, '2026-11.json.gz'), zlib.gzipSync(JSON.stringify({ sub: [], num: [], txt: [], dim: [] })));
     fs.writeFileSync(path.join(dir, 'cover.ndjson'), rows.map((r) => JSON.stringify({ cik: r.cik, accn: r.cik === '2' ? 'a-older' : r.accn, url: 'u', classes: [{ class: '', value: 50000000, passage }] })).join('\n') + '\n');
@@ -132,7 +132,7 @@ test('the report takes a lower bound only where the cover of the same filing tie
     const run = spawnSync(process.execPath, [path.join(__dirname, '../scripts/official-size-report.js'), '--shares', shares, '--fsn', fsn, '--as-of', '2026-12-19', '--floor', '800000000', '--out', out, '--cover', path.join(dir, 'cover.ndjson')], { encoding: 'utf8' });
     assert.equal(run.status, 0, run.stderr);
     const by = Object.fromEntries(JSON.parse(fs.readFileSync(path.join(out, 'listings.json'), 'utf8')).map((r) => [r.ticker, [r.evidence.marketCap.value, r.evidence.marketCapLowerBound && Math.round(r.evidence.marketCapLowerBound.value), r.evidence.lowerBoundReason ?? null]]));
-    assert.deepEqual(by, { PROVEN: [null, 999999990, null], OLDER: [null, null, 'cover-passage-not-found'], SPLIT: [null, null, 'corporate-action-after-count:split-in-8-K'] });
+    assert.deepEqual(by, { PROVEN: [null, 999999990, null], OLDER: [null, null, 'cover-passage-not-found'], SPLIT: [null, null, 'corporate-action-after-count:split-in-8-K'], MORE: [null, 999999990, null], HELD: [null, null, 'corporate-action-after-count:split-in-8-K'] });
   } finally { fs.rmSync(dir, { recursive: true, force: true }); }
 });
 

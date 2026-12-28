@@ -4,7 +4,7 @@ const assert = require('node:assert/strict'), fs = require('node:fs'), os = requ
 const { spawnSync } = require('node:child_process');
 const { tsvReader } = require('../scripts/sec-cover-fetch.js');
 const { months, receiptsOf, getter, late, search, events } = require('../scripts/sec-share-events-fetch.js');
-const { main, unreadFilings, balanceSheets, skippedInLog, causeOf, issueSigns, drawSample, takeSnapshotPrice } = require('../scripts/sec-official-shares-report.js');
+const { main, unreadFilings, balanceSheets, skippedInLog, causeOf, issueSigns, drawSample, takeSnapshotPrice, firmValue } = require('../scripts/sec-official-shares-report.js');
 let passed = 0, failed = 0;
 const test = (name, fn) => { try { fn(); passed++; } catch (e) { failed++; console.error('FAIL ' + name + '\n  ' + e.message.split('\n').slice(0, 12).join('\n  ')); } };
 
@@ -74,9 +74,9 @@ test('a whole run: unread texts empty the value, an old event store stops it, a 
     assert.deepEqual([go({ ...store, missing }, 'b'), row('b').value, row('b').reason], [0, null, 'later-filing-not-read']);
     assert.throws(() => go({ ...store, asOf: '2026-11-10' }, 'c'), /end on 2026-11-10/);
     // A named ratio needs the older counts of --facts: the first run has none, the second sees the count double.
-    const split = { ...store, documents: [{ cik, accn: 's', form: '8-K', filed: '2026-10-20', sentences: ['On October 1, 2026 the Company effected a two-for-one stock split.'] }] }, fact = (end, val, filed) => ({ end, val, filed });
+    const split = { ...store, documents: [{ cik, accn: 's', form: '8-K', filed: '2026-10-20', sentences: ['The Board of Directors approved a two-for-one stock split of the common stock.'] }] }, fact = (end, val, filed) => ({ end, val, filed });
     put('facts/' + cik + '.json.gz', { facts: { dei: { EntityCommonStockSharesOutstanding: { units: { shares: [fact('2026-07-30', 25e6, '2026-08-05'), fact('2026-10-30', 5e7, '2026-11-05')] } } } } });
-    assert.deepEqual([go(split, 'e'), row('e').value, row('e').reason], [0, null, 'corporate-action-after-count:split-ratio-not-in-count']);
+    assert.deepEqual([go(split, 'e'), row('e').value, row('e').reason], [0, null, 'corporate-action-after-count:split-in-8-K']);
     assert.deepEqual([go(split, 'f', ['--facts', at('facts')]), row('f').value], [0, 5e8]);
     put('facts/' + cik + '.json.gz', { facts: { dei: { EntityCommonStockSharesOutstanding: { units: { shares: [fact('2026-07-30', 25e6, '2027-01-05')] } } } } });
     assert.deepEqual([go(split, 'g', ['--facts', at('facts')]), row('g').value], [0, null], 'filed after the data day');
@@ -87,6 +87,12 @@ test('a whole run: unread texts empty the value, an old event store stops it, a 
     assert.throws(() => go(store, 'd'), /disk full/);
     assert.deepEqual([fs.existsSync(at('d', 'listings.json')), fs.existsSync(at('d', 'report.json'))], [true, false], 'an unfinished run says so');
   } finally { fs.renameSync = real; console.log = log; console.error = error; fs.rmSync(dir, { recursive: true, force: true }); }
+});
+test('a declared dividend that a later filing holds back is read from the hand table, for its own firm only', () => {
+  const ask = (cik) => { const cover = { cik, accn: 'a', filed: '2026-10-22', form: '10-Q', coRegistrants: [], legalEntityCounts: 0, balance: [], splits: [], securities: [{ class: '', symbols: ['ABC'], title: 'Common Stock', exchanges: ['NASDAQ'] }], counts: [{ class: '', value: 5e7, asOf: '2026-10-16', decimals: 0 }] };
+    return firmValue(cik, { covers: new Map([[cik, [cover]]]), tickers: { [cik]: ['ABC'] }, lists: new Map(), older: {}, documents: new Map(), checked: { [cik]: '2026-10-16' }, missing: [], prices: new Map([['ABC', { price: 10, currency: 'USD', day: '2026-12-18' }]]), stores: {} }, '2026-12-19'); };
+  assert.equal(ask('0001326801').oldCountIsLow, true);
+  assert.equal(ask('0000000001').oldCountIsLow, undefined);
 });
 test('causes of a difference', () => {
   assert.equal(causeOf(row({ classes: [{ value: 2e7, symbols: ['ABC'] }] })), 'whole-number-factor:5');
