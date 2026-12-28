@@ -1568,3 +1568,22 @@ Grenze: Ein neuer Anbieterjahrgang hält die gesamte korrigierte Jahresreihe lee
 Die FCF-Marge von 002939.SZ (7,4 Prozent, zwölf Monate bis 30.09.2026) und der Begleitwert Rule of X (74,6) bleiben leer. Yahoo teilt durch einen Umsatz von 4.137,3 Mio. CNY. Aus den Berichten der Firma ergeben sich 5.078,0 Mio. CNY: Geschäftsjahr 2025 mit 5.195.751.651,24 CNY (Geschäftsbericht 2025, PDF-Seite 113), abzüglich der ersten neun Monate 2025 mit 4.120.987.989,34 CNY, zuzüglich der ersten neun Monate 2026 mit 4.003.229.334,27 CNY (beide im Quartalsbericht zum 30.09.2026, PDF-Seite 8). Beide Seiten wurden gerendert gelesen, die des Quartalsberichts am 28.12.2026. Denselben Umsatz von 5.078 Mio. CNY nennt Yahoo selbst in seinen Kursdaten; die Zwölfmonatszeile lässt die Ergebnisse aus assoziierten Unternehmen und Gemeinschaftsunternehmen weg (940,7 Mio. CNY im selben Zeitraum). Sie ist also anders abgegrenzt und kein falscher Betrag. Leer bleibt die Marge, weil der gezeigte Jahresumsatz dieser Firma seit dem 27.12.2026 aus dem Geschäftsbericht stammt und sonst zwei Abgrenzungen in einer Zeile stünden. Fünf weitere chinesische Werte mit derselben Abgrenzung bei Yahoo (000712.SZ, 000750.SZ, 000166.SZ, 600909.SS, 601878.SS) behalten ihre Marge, denn dort ist kein Umsatz ersetzt.
 
 Die Zeile steht unter `reviewHolds` mit dem Feld `fcfMarginTTM`. Kein neuer Anbieterwert hebt sie auf, das Prüfdatum ist der 30.04.2027. Eine selbst gerechnete Marge ist nicht eingetragen. Anders als die übrigen Felder dieser Liste liest der Score die Marge: Die Achse Rule of X der Firma zählt danach nur das Wachstum, wie bei jeder Firma ohne Marge.
+
+## 28.12.2026: Umsätze, die zwei Abgrenzungen mischen
+
+Der Zwölfmonatsumsatz ist das letzte Geschäftsjahr plus die Monate dieses Jahres minus dieselben Monate des Vorjahres. Verkauft eine Firma ein Geschäft nach dem Jahresbericht, steht es im Geschäftsjahr noch ganz, in den neu gedruckten Vorjahresmonaten aber nicht mehr. Die Summe passt dann zu keiner Firma. Betroffene Werte stehen einzeln geprüft in `configs/refuted-figures.json` und werden leer, mit einem Satz als Grund. Beträge in Mio. USD.
+
+| Firma | gerechnet mit | richtig, mit dem Geschäft bis zum Verkauf | leer |
+|---|---|---|---|
+| Aptiv | 20.590,0 | 16.712,0 | FCF-Marge, P/S, EV/Sales |
+| Resideo | 7.581,0 | 6.911,0 | FCF-Marge, P/S, EV/Sales |
+| Vistance Networks | 1.971,8 | 1.803,1, mit dem Kabelgeschäft rund 2.934 | FCF-Marge, P/S, EV/Sales |
+| NeuroPace | 106,7 | 94,6 | FCF-Marge, P/S, EV/Sales |
+| Arcosa | 2.918,7 | 2.836,5 | FCF-Marge, P/S, EV/Sales |
+| Certara | 425,8 | 406,2 | FCF-Marge, P/S, EV/Sales |
+| Ziff Davis | 1.420,8 | 1.360,8 | FCF-Marge, P/S, EV/Sales |
+| Middleby | 3.350,6 | 3.234,5, mit Küchengeräten 3.487,8 | P/S, EV/Sales |
+| Myers Industries | 857,5 | 838,4 | P/S, EV/Sales |
+| BILL Holdings | 1.692,5 | 1.344,9 (Prämien in allen vier Quartalen abgezogen) | FCF-Marge, P/S, EV/Sales, Bruttomarge, EBITDA-Marge |
+
+Die FCF-Marge von Middleby (11,1 gegen 11,3) und Myers (9,5 gegen 9,7) bleibt stehen, weil sie höchstens 2 % neben der richtigen liegt. Etsy bleibt ganz stehen (3.010,1 gegen 3.012,3). Eine Zeile gilt nur für ihren Zeitraum und ihren Betrag und endet mit dem nächsten Bericht von selbst, bei BILL erst mit dem Jahresbericht vom August 2027. Regeln und die Tage zum Nachsehen (zuerst Montag, 01.02.2027) stehen in `docs/refuted-figures.md`.

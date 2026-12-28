@@ -1,0 +1,170 @@
+'use strict';
+// 28.12.2026: trailing revenues the filings refute stand in one checked table (configs/refuted-figures.json). A row acts on its listings, its period and
+// its amount only. The automatic rule that came before was refused in review; each case of that review is a test here: an amended annual report, equal
+// margins on both bases, a missing balance-sheet tag, a second small sale, an amount of another period, a repaired BILL, a foreign listing alone.
+
+const assert = require('node:assert/strict');
+const { test } = require('node:test');
+const fs = require('node:fs');
+const os = require('node:os');
+const path = require('node:path');
+const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'refuted-'));
+process.env.FCF_TTM_SEC_STORE = path.join(tmp, 'sec.json');
+process.env.FCF_TTM_VENDOR_STORE = path.join(tmp, 'vendor.json');
+process.env.RUN_DATE_UTC = '2026-12-30';
+process.on('exit', () => fs.rmSync(tmp, { recursive: true, force: true }));
+
+const R = require('../lib/refuted-figures.js');
+const D = require('../lib/scope-detect.js');
+const T = require('../lib/fcf-ttm.js');
+const O = require('../scripts/fcf-ttm-overlay.js');
+const F = require('../scripts/write-filter-universe.js');
+const { report } = require('../scripts/refuted-figures-report.js');
+const { prepareSnapshot } = require('../lib/yahoo-q4-known-cases.js');
+const bill = require('./fixtures/hand-table-bill-20261228.json');
+
+const M = 1e6, RATIOS = ['priceSales', 'enterpriseToRevenue'], ALL = ['fcfMarginTTM', ...RATIOS];
+const row = (t) => R.rowsFor(t)[0];
+const DAY = '2026-12-30';
+const entry = (revenue, end, o = {}) => { const ocf = o.ocf ?? revenue * 0.12, capex = o.capex ?? revenue * 0.02; return { ok: true, end, ocf, capex, revenue, fcf: ocf - capex, margin: (ocf - capex) / revenue * 100, ...o }; };
+const packet = (ticker, revenue, end, o = {}) => ({ meta: { ticker, name: o.name || ticker, fetchedAt: '2026-12-26T00:00:00Z' }, timeseries: { revenueQEnds: end ? [end] : [] },
+  metrics: { revenueTTM: { value: revenue }, priceSales: { value: 1.6, asOf: '2026-12-26' }, enterpriseToRevenue: { value: 2.1 }, grossMargin: { value: 60 }, ebitdaMargins: { value: 20 } } });
+/** One run of the overlay on packets, stores by CIK and by ticker. */
+function run(snaps, sec = {}, vendor = {}, day = DAY) {
+  const dir = path.join(tmp, 'snaps'); fs.rmSync(dir, { recursive: true, force: true }); fs.mkdirSync(dir);
+  fs.writeFileSync(process.env.FCF_TTM_SEC_STORE, JSON.stringify({ byCik: sec })); fs.writeFileSync(process.env.FCF_TTM_VENDOR_STORE, JSON.stringify({ byTicker: vendor }));
+  for (const s of snaps) fs.writeFileSync(path.join(dir, s.meta.ticker + '.json'), JSON.stringify(s));
+  const counts = O.apply([dir], null, day);
+  return { counts, out: Object.fromEntries(snaps.map((s) => [s.meta.ticker, JSON.parse(fs.readFileSync(path.join(dir, s.meta.ticker + '.json'), 'utf8'))])) };
+}
+const shown = (s, fields = ALL) => fields.map((f) => (s.metrics[f] && typeof s.metrics[f].value === 'number' ? Math.round(s.metrics[f].value * 100) / 100 : null));
+const reasons = (s) => [...new Set(Object.values(s.metrics).map((m) => m && m.financialMissing && m.financialMissing.reason).filter(Boolean))];
+const altered = (t, change) => { const c = structuredClone(R.TABLE), r = c.rows.find((x) => x.listings.includes(t)); change(r, c); return c; };
+
+test('the table proves itself: filed amounts give the refuted sum, every right revenue is more than 2 % away', () => {
+  assert.doesNotThrow(() => R.validate(R.TABLE));
+  for (const r of R.TABLE.rows) {
+    const p = r.parts; assert.equal(p.year - p.prior + p.months, r.revenue, r.firm);
+    if (p.soldMonths !== undefined) assert.equal(r.right[0].revenue, p.year + (p.leftOutBefore || 0) - p.priorFirstPrint + p.months + p.soldMonths, r.firm + ': with the sold business until it left');
+    for (const n of [p.year, p.prior, p.months, p.priorFirstPrint].filter((x) => x && r.sources[0].page.startsWith('us-gaap:'))) assert.ok(r.sources[0].quote.includes(': ' + n + ' ('), r.firm + ': the amount stands in its quote ' + n);
+  }
+  for (const [t, change, why] of [['MYE', (r) => { r.right[0].revenue = r.revenue * 0.985; }, /within 2 %/], ['CERT', (r) => { r.parts.months += 1000; }, /not the refuted revenue/],
+    ['CERT', (r) => { r.sources = r.sources.slice(0, 1); }, /sources/], ['MIDD', (r) => { r.fields.push('fcfMarginTTM'); }, /fits/], ['BILL', (r) => { r.yearLeg.revenue += 1; }, /yearLeg/],
+    ['ZD', (r) => { r.why += ' –'; }, /dash/], ['ZD', (r) => { r.listings.push('ZD'); }, /twice/]]) assert.throws(() => R.validate(altered(t, change)), why);
+});
+
+test('every row empties exactly its fields of its listings, with one German sentence', () => {
+  for (const r of R.TABLE.rows) {
+    const fields = r.fields, e = entry(r.revenue, r.end);
+    const { out, counts } = run(r.listings.map((t) => packet(t, r.revenue, r.end)), { [r.cik]: { tickers: [r.listings[0]], ...e } }, Object.fromEntries(r.listings.map((t) => [t, e])));
+    assert.equal(counts.refuted.length, r.listings.length, r.firm);
+    for (const t of r.listings) {
+      for (const f of [...ALL, 'grossMargin', 'ebitdaMargins']) assert.equal(typeof (out[t].metrics[f] || {}).value === 'number', !fields.includes(f), `${t} ${f}`);
+      const why = reasons(out[t]); assert.equal(why.length, 1, t); assert.match(why[0], / (wird|werden) nicht gezeigt, weil /); assert.doesNotMatch(why[0], /[–—]|undefined/);
+      for (const f of Object.keys(R.NAMES)) assert.equal(why[0].split(' nicht gezeigt')[0].includes(R.NAMES[f]), fields.includes(f), `${t} names ${f}`);
+    }
+  }
+});
+
+test('another firm with the same revenue keeps every figure (Marriott and Resideo 7,581.0, Vistra 20,588 and Aptiv 20,590)', () => {
+  const snaps = [['MAR', 7581000192], ['MAQ.DE', 7581000192], ['MAR.VI', 7581000192], ['VST', 20588e6], ['0V6.DE', 20588e6], ['1VST.MI', 20588e6]].map(([t, v]) => packet(t, v, '2026-09-30'));
+  const { out, counts } = run(snaps, {}, Object.fromEntries(snaps.map((s) => [s.meta.ticker, entry(s.metrics.revenueTTM.value, '2026-09-30')])));
+  for (const s of snaps) assert.deepEqual(shown(out[s.meta.ticker]), [10, 1.6, 2.1], s.meta.ticker);
+  assert.deepEqual(counts.refuted, []);
+});
+
+test('a foreign listing is judged without the packet of the US listing', () => {
+  const r = row('MBY.DE'), { out } = run([packet('MBY.DE', r.revenue, '2026-09-30')], {}, { 'MBY.DE': entry(r.revenue, '2026-09-30') });
+  assert.deepEqual(shown(out['MBY.DE']), [10, null, null], 'margin stays, both ratios are empty');
+});
+
+test('the amount alone proves nothing: another period or another amount is another figure', () => {
+  // ZD, later: the packet already has March 2027 with 1,400 m, near the refuted 1,420.8 m of September 2026.
+  assert.deepEqual(shown(run([packet('ZD', 1400 * M, '2027-03-31')], { '0001084048': entry(1300 * M, '2026-12-31', { tickers: ['ZD'] }) }, {}, '2027-05-10').out.ZD), [10, 1.6, 2.1]);
+  assert.deepEqual(shown(run([packet('ZD', 1420822000, '2027-03-31')], {}, { ZD: entry(1420822000, '2027-03-31') }, '2027-05-10').out.ZD), [10, 1.6, 2.1], 'the very same amount of another period');
+  assert.deepEqual(shown(run([packet('ZD', 1360849000, '2026-09-30')], {}, { ZD: entry(1360849000, '2026-09-30') }).out.ZD), [10, 1.6, 2.1], 'the right revenue');
+  assert.deepEqual(shown(run([packet('MYE', 838396000, '2026-09-30')]).out.MYE), [null, 1.6, 2.1], 'nearest right revenue of the table, 2.3 % away');
+  const noDay = run([packet('ZD', 1420822000, null)]).out.ZD; assert.deepEqual(shown(noDay, RATIOS), [1.6, 2.1], 'no period, no verdict');
+});
+
+test('an amended annual report that moves the year by 1,000 USD does not bring the refuted margin back (Certara)', () => {
+  const r = row('CERT'), rev = r.revenue + 1000, { out } = run([packet('CERT', r.revenue, r.end)], { [r.cik]: entry(rev, r.end, { tickers: ['CERT'], ocf: 81229000, capex: 29748000 }) }, { CERT: entry(r.revenue, r.end) });
+  assert.deepEqual(shown(out.CERT), [null, null, null]);
+});
+
+test('a vendor that repairs the revenue alone still divides the cash flow of the whole firm by it; the revenue that fits passes; an older period fills no gap', () => {
+  const r = row('REZI'), sec = { [r.cik]: entry(r.revenue, r.end, { tickers: ['REZI'], ocf: 303 * M, capex: 135 * M }) }, at = (rev, end) => run([packet('REZI', rev, end)], sec, { REZI: entry(rev, end, { ocf: 303 * M, capex: 135 * M }) }).out.REZI;
+  const alone = run([packet('REZI', 2900 * M, '2026-09-30')], {}, { REZI: entry(2900 * M, '2026-09-30') }).out.REZI;
+  assert.deepEqual(shown(alone), [null, 1.6, 2.1]); assert.match(reasons(alone)[0], /^FCF-Marge wird nicht gezeigt, weil Umsatz und Geldfluss der zwölf Monate bis 03\.10\.2026 nicht auf derselben Grundlage berichtet sind\.$/);
+  assert.deepEqual(shown(at(6911 * M, '2026-09-30')), [2.43, 1.6, 2.1]);
+  assert.equal(shown(at(7472 * M, '2026-06-30'))[0], null);
+});
+
+const doc = (lines) => ({ facts: { 'us-gaap': Object.fromEntries(Object.entries(lines).map(([k, a]) => [k, { units: { USD: a.map(([start, end, val, filed, form]) => ({ ...(start ? { start } : {}), end, val: val * M, filed, form })) } }])) } });
+const REV = 'RevenueFromContractWithCustomerExcludingAssessedTax', OCF = 'NetCashProvidedByUsedInOperatingActivities', CAPEX = 'PaymentsToAcquirePropertyPlantAndEquipment', HELD = 'AssetsOfDisposalGroupIncludingDiscontinuedOperation';
+const line = ([old, now, year, cur]) => [['2025-01-01', '2025-09-30', old, '2025-11-01', '10-Q'], ['2025-01-01', '2025-09-30', now, '2026-11-01', '10-Q'], ['2025-01-01', '2025-12-31', year, '2026-02-20', '10-K'], ['2026-01-01', '2026-09-30', cur, '2026-11-01', '10-Q']];
+const read = (d) => { const e = T.secTtmFromFacts(d); return { tickers: ['EXAMPLE'], ...e, scope: D.scopeOf(d, e) }; };
+
+test('the detection reports and never empties: equal margins on both bases, a missing tag, a second small sale, an amended year', () => {
+  const lines = { [REV]: line([750, 600, 1000, 600]), [OCF]: line([75, 60, 100, 60]), [CAPEX]: line([15, 12, 20, 12]) };
+  const cases = { equal: { ...lines, [HELD]: [[null, '2025-12-31', 200, '2026-11-01', '10-Q'], [null, '2026-09-30', 0, '2026-11-01', '10-Q']] }, untagged: lines,
+    second: { ...lines, [HELD]: [[null, '2025-12-31', 200, '2026-02-20', '10-K'], [null, '2025-12-31', 210, '2026-11-01', '10-Q'], [null, '2026-09-30', 0, '2026-11-01', '10-Q']] },
+    amended: { ...lines, [REV]: [...lines[REV], ['2025-01-01', '2025-12-31', 1000.001, '2026-12-29', '10-K/A']] } };
+  for (const [name, l] of Object.entries(cases)) {
+    const e = read(doc(l)), { out, counts } = run([packet('AAPL', e.revenue, e.end)], { '0000320193': { ...e, tickers: ['AAPL'] } }, {});
+    assert.equal(e.scope.gap, 150 * M, name); assert.deepEqual(shown(out.AAPL), [8, 1.6, 2.1], name); assert.deepEqual(counts.scopeCandidates, ['AAPL'], name);
+  }
+  assert.deepEqual([read(doc(cases.untagged)).scope.heldNow, read(doc(cases.equal)).scope.heldNow], [null, 0], 'not tagged is not zero');
+  assert.equal(read(doc({ ...lines, [REV]: line([605, 600, 1000, 600]) })).scope, null, 'less than 1 % is rounding');
+});
+
+test('BILL: mixed today, and the fiscal year of August 2026 keeps the next three sums refuted', () => {
+  const r = row('BILL'), CIK = r.cik, today = bill.sec, names = ['BILL', '0M5.DE', '1BILL.MI'], held = [...ALL, 'grossMargin', 'ebitdaMargins'];
+  const now = run(names.map((t) => structuredClone(bill.snapshots[t])), { [CIK]: today }, Object.fromEntries(names.map((t) => [t, entry(today.revenue, '2026-09-30', { ocf: today.ocf, capex: today.capex })]))).out;
+  for (const t of names) {
+    const f = F.buildUniverse({ snapshots: [prepareSnapshot(now[t])], excluded: new Map([[t, ['test']]]), athEntries: {}, generatedAt: '2026-12-30T12:00:00Z' }).rows[0];
+    assert.deepEqual([f.fcf, f.fp, f.r40, f.ps, f.evs, f.gm], Array(6).fill(undefined), t); assert.equal(prepareSnapshot(now[t]).metrics.ebitdaMargins.value, null);
+    assert.deepEqual([f.g, f.g3], [12.51, 16.02]); assert.equal(f.aus.filter((x) => /Prämien für Kartenkunden/.test(x)).length, 1);
+  }
+  // Repaired for the same twelve months: 1,344.9 and 26.42 % come through.
+  const good = (rev, end) => entry(rev, end, { ocf: 415786000, capex: 60479000 }), fixed = run(names.map((t) => packet(t, 1344880000, '2026-09-30')), { [CIK]: today }, Object.fromEntries(names.map((t) => [t, good(1344880000, '2026-09-30')]))).out;
+  for (const t of names) assert.deepEqual(shown(fixed[t], held), [26.42, 1.6, 2.1, 60, 20], t);
+  // February and May 2027 (amounts of the months invented): the sum still starts from 1,653.2.
+  for (const [end, day, mixed] of [['2026-12-31', '2027-02-10', 1720 * M], ['2027-03-31', '2027-05-12', 1750 * M]]) {
+    const year = { end: '2026-06-30', revenue: 1653160000 }, sec = { [CIK]: good(mixed, end) }, at = (rev, s = { ...sec[CIK], year }) => run(names.map((t) => packet(t, rev, end)), s ? { [CIK]: s } : {}, Object.fromEntries(names.map((t) => [t, good(rev, end)])), day).out;
+    for (const [what, rev, s] of [['mixed', mixed], ['four quarters, two on the old rule', mixed - 169 * M], ['entry without its year', mixed, sec[CIK]], ['year without an amount', mixed, { ...sec[CIK], year: { end: '2026-06-30' } }], ['new filing not read yet', mixed - 347604000, today], ['no entry', mixed - 347604000, null]]) {
+      const out = at(rev, s); for (const t of names) assert.deepEqual(shown(out[t], held), Array(5).fill(null), `${end} ${what} ${t}`);
+      assert.match(reasons(out.BILL)[0], new RegExp(`bis ${end.split('-').reverse().join('\\.')} nicht auf einheitlicher Grundlage belegt ist\\.`));
+    }
+    const repaired = at(mixed - 347604000); for (const t of names) assert.deepEqual(shown(repaired[t], RATIOS), [1.6, 2.1], `${end} repaired ${t}`); assert.ok(shown(repaired.BILL)[0] > 20);
+    const recast = at(mixed - 347604000, { ...good(mixed - 347604000, end), year: { end: '2026-06-30', revenue: 1305556000 } }); assert.deepEqual(shown(recast.BILL, held).slice(1), [1.6, 2.1, 60, 20], 'the year itself printed anew');
+  }
+  const full = run(names.map((t) => packet(t, 1480 * M, '2027-06-30')), { [CIK]: good(1480 * M, '2027-06-30') }, Object.fromEntries(names.map((t) => [t, good(1480 * M, '2027-06-30')])), '2027-08-25').out;
+  for (const t of names) assert.equal(shown(full[t], held).filter((x) => x === null).length, 0, 'August 2027: the new year is on one rule ' + t);
+});
+
+test('applying twice equals applying once, and a repaired packet gets its own values back', () => {
+  const r = row('APTV'), sec = { [r.cik]: entry(r.revenue, r.end, { tickers: ['APTV'] }) }, first = run([packet('APTV', r.revenue, r.end)], sec).out.APTV, again = run([first], sec);
+  assert.deepEqual(again.out.APTV, first); assert.equal(again.counts.changed, 0);
+  const lifted = structuredClone(first); lifted.metrics.revenueTTM.value = 9505 * M; assert.deepEqual(shown(run([lifted], sec).out.APTV), [null, 1.6, 2.1]);
+});
+
+test('the SEC entry says which fiscal year its sum starts from; a full year has none', () => {
+  const lines = { [REV]: line([750, 600, 1000, 620]), [OCF]: line([75, 60, 100, 60]), [CAPEX]: line([15, 12, 20, 12]) }, e = T.secTtmFromFacts(doc(lines));
+  assert.deepEqual(e.year, { end: '2025-12-31', revenue: 1000 * M}); assert.equal(e.revenue, 1020 * M);
+  const y = T.secTtmFromFacts(doc(Object.fromEntries(Object.entries(lines).map(([k, a]) => [k, [a[2]]])))); assert.ok(y.ok && !('year' in y));
+});
+
+test('the report: unchecked firms, rows that end, old sums that remain; a judged firm comes back with its next period', () => {
+  const zd = row('ZD'), scope = { yearEnd: '2025-12-31', year: 1, yearRest: 1, gap: 5 * M, share: 0.1, heldAtYearEnd: null, heldNow: null }, at = (sec, day, vendor = {}, snaps = new Map()) => report({ sec, vendor, snaps, day });
+  const state = (o) => o.rows.find((r) => r.firm === 'Ziff Davis').state, etsy = R.TABLE.looked.find((l) => l.ticker === 'ETSY');
+  const cur = { [zd.cik]: { ...entry(zd.revenue, zd.end), scope }, [etsy.cik]: { ...entry(3010 * M, etsy.end), tickers: ['ETSY'], scope }, '0000000001': { ...entry(10 * M, '2026-09-30'), tickers: ['NEW'], scope } };
+  assert.deepEqual(at(cur, '2026-10-20').candidates.map((c) => c.ticker), ['NEW']); assert.equal(state(at(cur, '2026-10-20')), 'active');
+  assert.equal(state(at(cur, '2026-12-30')), 'ends with the next report'); assert.equal(state(at(cur, '2027-03-01')), 'no newer report, look why');
+  const next = { ...cur, [zd.cik]: { ...entry(1300 * M, '2026-12-31'), scope: null }, [etsy.cik]: { ...cur[etsy.cik], end: '2026-12-31' } };
+  assert.equal(state(at(next, '2027-03-01')), 'ended'); assert.match(state(at(next, '2027-03-01', { ZD: entry(zd.revenue, '2026-09-30') })), /old sum still in ZD \(Yahoo row\)/);
+  assert.ok(at(next, '2027-03-01').candidates.some((c) => c.ticker === 'ETSY'));
+  const b = (end) => report({ sec: { [row('BILL').cik]: { ...entry(1, end), scope: null } }, vendor: {}, snaps: new Map(), day: '2027-02-15' }).rows.find((r) => r.firm === 'BILL Holdings').state;
+  assert.deepEqual([b('2026-12-31'), b('2027-06-30')], ['active', 'ended'], 'BILL waits for its next annual report');
+  assert.match(report({ sec: {}, vendor: {}, snaps: new Map([['ZD', packet('ZD', 1, null)]]), day: DAY }).rows.find((r) => r.firm === 'Ziff Davis').notes.join(), /not judged/);
+});

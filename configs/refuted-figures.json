@@ -1,0 +1,589 @@
+{
+ "note": "Trailing revenues that the filings refute, one row per firm and period (28.12.2026, read by lib/refuted-figures.js). A row empties `fields` of its `listings` only while the period end agrees within 20 days and the revenue within 0.5 %; a new report or a repaired sum ends it by itself. `parts` are the filed amounts the refuted sum comes from (year - prior + months), `right` the revenues on one basis, each more than 2 % away. `fits` is the revenue range that belongs to the reported cash flow: for the same period a margin on another revenue stays empty too. `yearLeg` (BILL) names the fiscal year the next sums still start from, until its next annual report. `looked` are firms a person has judged for one period without a row; the report names them again with their next one. How to add or read a row: docs/refuted-figures.md.",
+ "rows": [
+  {
+   "caseId": "aptv-umsatz-20261228",
+   "firm": "Aptiv",
+   "cik": "0001521332",
+   "listings": [
+    "APTV"
+   ],
+   "end": "2026-09-30",
+   "yearEnd": "2025-12-31",
+   "revenue": 20590000000,
+   "fields": [
+    "fcfMarginTTM",
+    "priceSales",
+    "enterpriseToRevenue"
+   ],
+   "parts": {
+    "year": 20398000000,
+    "prior": 9313000000,
+    "months": 9505000000,
+    "priorFirstPrint": 15245000000,
+    "soldMonths": 2054000000
+   },
+   "right": [
+    {
+     "basis": "whole company, the sold business counted until it left",
+     "revenue": 16712000000
+    }
+   ],
+   "fits": [
+    16712000000,
+    16712000000
+   ],
+   "why": "Das Geschäftsjahr bis 31.12.2025 enthält das 2026 abgegebene Geschäft mit Bordnetzen noch ganz, die Monate danach nicht oder nur zum Teil.",
+   "sources": [
+    {
+     "report": "Aptiv, tagged facts of the reports filed with the SEC",
+     "page": "us-gaap:RevenueFromContractWithCustomerExcludingAssessedTax",
+     "url": "https://data.sec.gov/api/xbrl/companyconcept/CIK0001521332/us-gaap/RevenueFromContractWithCustomerExcludingAssessedTax.json",
+     "quote": "2025-01-01 to 2025-12-31: 20398000000 (10-K, 0001521332-26-000009, filed 2026-02-06); 2025-01-01 to 2025-09-30: 15245000000 (10-Q, 0001521332-25-000051, filed 2025-10-30); 2025-01-01 to 2025-09-30: 9313000000 (10-Q, 0001521332-26-000075, filed 2026-11-03); 2026-01-01 to 2026-09-30: 9505000000 (10-Q, 0001521332-26-000075, filed 2026-11-03)"
+    },
+    {
+     "report": "Aptiv, 10-Q to 2026-09-30",
+     "page": "R97, Electrical Distribution Systems Business",
+     "url": "https://www.sec.gov/Archives/edgar/data/1521332/000152133226000075/R97.htm",
+     "quote": "Net sales … $ 2,054 $ 5,932"
+    }
+   ],
+   "checkedOn": "2026-12-28"
+  },
+  {
+   "caseId": "rezi-umsatz-20261228",
+   "firm": "Resideo Technologies",
+   "cik": "0001740332",
+   "listings": [
+    "REZI"
+   ],
+   "end": "2026-10-03",
+   "yearEnd": "2025-12-31",
+   "revenue": 7581000000,
+   "fields": [
+    "fcfMarginTTM",
+    "priceSales",
+    "enterpriseToRevenue"
+   ],
+   "parts": {
+    "year": 7472000000,
+    "prior": 2108000000,
+    "months": 2217000000,
+    "priorFirstPrint": 5577000000,
+    "soldMonths": 2799000000
+   },
+   "right": [
+    {
+     "basis": "whole company, the sold business counted until it left",
+     "revenue": 6911000000
+    }
+   ],
+   "fits": [
+    6911000000,
+    6911000000
+   ],
+   "why": "Das Geschäftsjahr bis 31.12.2025 enthält die am 03.08.2026 abgespaltene Sparte ADI noch ganz, die Monate danach nicht oder nur zum Teil.",
+   "sources": [
+    {
+     "report": "Resideo Technologies, tagged facts of the reports filed with the SEC",
+     "page": "us-gaap:RevenueFromContractWithCustomerExcludingAssessedTax",
+     "url": "https://data.sec.gov/api/xbrl/companyconcept/CIK0001740332/us-gaap/RevenueFromContractWithCustomerExcludingAssessedTax.json",
+     "quote": "2025-01-01 to 2025-12-31: 7472000000 (10-K, 0001740332-26-000005, filed 2026-02-24); 2025-01-01 to 2025-09-27: 5577000000 (10-Q, 0001740332-25-000034, filed 2025-11-05); 2025-01-01 to 2025-09-27: 2108000000 (10-Q, 0001740332-26-000031, filed 2026-11-10); 2026-01-01 to 2026-10-03: 2217000000 (10-Q, 0001740332-26-000031, filed 2026-11-10)"
+    },
+    {
+     "report": "Resideo, 10-Q to 2026-10-03",
+     "page": "note 3, Discontinued Operations",
+     "url": "https://www.sec.gov/Archives/edgar/data/1740332/000174033226000031/rezi-20261003.htm",
+     "quote": "On August 3, 2026, we completed the ADI Spin-Off. … $2,799 $3,469"
+    }
+   ],
+   "checkedOn": "2026-12-28"
+  },
+  {
+   "caseId": "visn-umsatz-20261228",
+   "firm": "Vistance Networks",
+   "cik": "0001517228",
+   "listings": [
+    "VISN"
+   ],
+   "end": "2026-09-30",
+   "yearEnd": "2025-12-31",
+   "revenue": 1971800000,
+   "fields": [
+    "fcfMarginTTM",
+    "priceSales",
+    "enterpriseToRevenue"
+   ],
+   "parts": {
+    "year": 1931600000,
+    "prior": 897500000,
+    "months": 937700000,
+    "priorFirstPrint": 4130000000,
+    "soldMonths": 438400000,
+    "leftOutBefore": 3871500000
+   },
+   "right": [
+    {
+     "basis": "whole company with the cable business (its fiscal year 3,871.5 may hold 115.0 of businesses sold in January 2025)",
+     "revenue": 3049200000
+    },
+    {
+     "basis": "company of the annual report (without the cable business), Ruckus until its sale",
+     "revenue": 1803100000
+    }
+   ],
+   "fits": [
+    2934200000,
+    3049200000
+   ],
+   "why": "Das Geschäftsjahr bis 31.12.2025 enthält das 2026 verkaufte Netzwerkgeschäft Ruckus noch ganz, die Monate danach nicht oder nur zum Teil.",
+   "sources": [
+    {
+     "report": "Vistance Networks, tagged facts of the reports filed with the SEC",
+     "page": "us-gaap:RevenueFromContractWithCustomerExcludingAssessedTax",
+     "url": "https://data.sec.gov/api/xbrl/companyconcept/CIK0001517228/us-gaap/RevenueFromContractWithCustomerExcludingAssessedTax.json",
+     "quote": "2025-01-01 to 2025-12-31: 1931600000 (10-K, 0001193125-26-072523, filed 2026-02-26); 2025-01-01 to 2025-09-30: 4130000000 (10-Q, 0001193125-25-256715, filed 2025-10-30); 2025-01-01 to 2025-09-30: 897500000 (10-Q, 0001193125-26-448579, filed 2026-11-05); 2026-01-01 to 2026-09-30: 937700000 (10-Q, 0001193125-26-448579, filed 2026-11-05)"
+    },
+    {
+     "report": "Vistance Networks, 10-Q to 2026-09-30",
+     "page": "R32, discontinued operations by business",
+     "url": "https://www.sec.gov/Archives/edgar/data/1517228/000119312526448579/R32.htm",
+     "quote": "Ruckus … 351.0 519.7; CCS … 87.4 2,712.9"
+    }
+   ],
+   "checkedOn": "2026-12-28"
+  },
+  {
+   "caseId": "npce-umsatz-20261228",
+   "firm": "NeuroPace",
+   "cik": "0001528287",
+   "listings": [
+    "NPCE"
+   ],
+   "end": "2026-09-30",
+   "yearEnd": "2025-12-31",
+   "revenue": 106746000,
+   "fields": [
+    "fcfMarginTTM",
+    "priceSales",
+    "enterpriseToRevenue"
+   ],
+   "parts": {
+    "year": 99986000,
+    "prior": 61173000,
+    "months": 67933000,
+    "priorFirstPrint": 73398000,
+    "soldMonths": 65000
+   },
+   "right": [
+    {
+     "basis": "whole company, the sold business counted until it left",
+     "revenue": 94586000
+    }
+   ],
+   "fits": [
+    94586000,
+    94586000
+   ],
+   "why": "Das Geschäftsjahr bis 31.12.2025 enthält den beendeten Vertrieb der Produkte von DIXI Medical noch ganz, die Monate danach nicht oder nur zum Teil.",
+   "sources": [
+    {
+     "report": "NeuroPace, tagged facts of the reports filed with the SEC",
+     "page": "us-gaap:RevenueFromContractWithCustomerExcludingAssessedTax",
+     "url": "https://data.sec.gov/api/xbrl/companyconcept/CIK0001528287/us-gaap/RevenueFromContractWithCustomerExcludingAssessedTax.json",
+     "quote": "2025-01-01 to 2025-12-31: 99986000 (10-K, 0001528287-26-000011, filed 2026-03-03); 2025-01-01 to 2025-09-30: 73398000 (10-Q, 0001528287-25-000032, filed 2025-11-04); 2025-01-01 to 2025-09-30: 61173000 (10-Q, 0001528287-26-000039, filed 2026-11-12); 2026-01-01 to 2026-09-30: 67933000 (10-Q, 0001528287-26-000039, filed 2026-11-12)"
+    },
+    {
+     "report": "NeuroPace, 10-Q to 2026-09-30",
+     "page": "note 11, Discontinued Operations",
+     "url": "https://www.sec.gov/Archives/edgar/data/1528287/000152828726000039/npce-20260930.htm",
+     "quote": "The Distribution Agreement with DIXI Medical expired on September 30, 2025 … $65 $12,225"
+    }
+   ],
+   "checkedOn": "2026-12-28"
+  },
+  {
+   "caseId": "aca-umsatz-20261228",
+   "firm": "Arcosa",
+   "cik": "0001739445",
+   "listings": [
+    "ACA"
+   ],
+   "end": "2026-06-30",
+   "yearEnd": "2025-12-31",
+   "revenue": 2918700000,
+   "fields": [
+    "fcfMarginTTM",
+    "priceSales",
+    "enterpriseToRevenue"
+   ],
+   "parts": {
+    "year": 2883400000,
+    "prior": 1195100000,
+    "months": 1230400000,
+    "priorFirstPrint": 1368900000,
+    "soldMonths": 91600000
+   },
+   "right": [
+    {
+     "basis": "whole company, the sold business counted until it left",
+     "revenue": 2836500000
+    }
+   ],
+   "fits": [
+    2836500000,
+    2836500000
+   ],
+   "why": "Das Geschäftsjahr bis 31.12.2025 enthält das im April 2026 verkaufte Geschäft mit Binnenschiffen noch ganz, die Monate danach nicht oder nur zum Teil.",
+   "sources": [
+    {
+     "report": "Arcosa, tagged facts of the reports filed with the SEC",
+     "page": "us-gaap:Revenues",
+     "url": "https://data.sec.gov/api/xbrl/companyconcept/CIK0001739445/us-gaap/Revenues.json",
+     "quote": "2025-01-01 to 2025-12-31: 2883400000 (10-K, 0001739445-26-000029, filed 2026-02-27); 2025-01-01 to 2025-06-30: 1368900000 (10-Q, 0001739445-25-000115, filed 2025-08-08); 2025-01-01 to 2025-06-30: 1195100000 (10-Q, 0001739445-26-000126, filed 2026-08-05); 2026-01-01 to 2026-06-30: 1230400000 (10-Q, 0001739445-26-000126, filed 2026-08-05)"
+    },
+    {
+     "report": "Arcosa, 10-Q to 2026-06-30",
+     "page": "R39, Inland barges",
+     "url": "https://www.sec.gov/Archives/edgar/data/1739445/000173944526000126/R39.htm",
+     "quote": "Revenues 0.0 89.4 91.6 173.8"
+    }
+   ],
+   "checkedOn": "2026-12-28"
+  },
+  {
+   "caseId": "cert-umsatz-20261228",
+   "firm": "Certara",
+   "cik": "0001827090",
+   "listings": [
+    "CERT"
+   ],
+   "end": "2026-09-30",
+   "yearEnd": "2025-12-31",
+   "revenue": 425760000,
+   "fields": [
+    "fcfMarginTTM",
+    "priceSales",
+    "enterpriseToRevenue"
+   ],
+   "parts": {
+    "year": 418838000,
+    "prior": 275342000,
+    "months": 282264000,
+    "priorFirstPrint": 315190000,
+    "soldMonths": 20332000
+   },
+   "right": [
+    {
+     "basis": "whole company, the sold business counted until it left",
+     "revenue": 406244000
+    }
+   ],
+   "fits": [
+    406244000,
+    406244000
+   ],
+   "why": "Das Geschäftsjahr bis 31.12.2025 enthält das 2026 verkaufte Geschäft Regulatory and Medical Writing noch ganz, die Monate danach nicht oder nur zum Teil.",
+   "sources": [
+    {
+     "report": "Certara, tagged facts of the reports filed with the SEC",
+     "page": "us-gaap:RevenueFromContractWithCustomerExcludingAssessedTax",
+     "url": "https://data.sec.gov/api/xbrl/companyconcept/CIK0001827090/us-gaap/RevenueFromContractWithCustomerExcludingAssessedTax.json",
+     "quote": "2025-01-01 to 2025-12-31: 418838000 (10-K, 0001827090-26-000011, filed 2026-02-26); 2025-01-01 to 2025-09-30: 315190000 (10-Q, 0001827090-25-000048, filed 2025-11-06); 2025-01-01 to 2025-09-30: 275342000 (10-Q, 0001827090-26-000035, filed 2026-11-05); 2026-01-01 to 2026-09-30: 282264000 (10-Q, 0001827090-26-000035, filed 2026-11-05)"
+    },
+    {
+     "report": "Certara, 10-Q to 2026-09-30",
+     "page": "R46, discontinued operations",
+     "url": "https://www.sec.gov/Archives/edgar/data/1827090/000182709026000035/R46.htm",
+     "quote": "Total revenues 1,120 13,729 20,332 39,848"
+    }
+   ],
+   "checkedOn": "2026-12-28"
+  },
+  {
+   "caseId": "zd-umsatz-20261228",
+   "firm": "Ziff Davis",
+   "cik": "0001084048",
+   "listings": [
+    "ZD"
+   ],
+   "end": "2026-09-30",
+   "yearEnd": "2025-12-31",
+   "revenue": 1420822000,
+   "fields": [
+    "fcfMarginTTM",
+    "priceSales",
+    "enterpriseToRevenue"
+   ],
+   "parts": {
+    "year": 1451268000,
+    "prior": 874151000,
+    "months": 843705000,
+    "priorFirstPrint": 1044556000,
+    "soldMonths": 110432000
+   },
+   "right": [
+    {
+     "basis": "whole company, the sold business counted until it left",
+     "revenue": 1360849000
+    }
+   ],
+   "fits": [
+    1360849000,
+    1360849000
+   ],
+   "why": "Das Geschäftsjahr bis 31.12.2025 enthält die 2026 verkaufte Sparte Connectivity noch ganz, die Monate danach nicht oder nur zum Teil.",
+   "sources": [
+    {
+     "report": "Ziff Davis, tagged facts of the reports filed with the SEC",
+     "page": "us-gaap:RevenueFromContractWithCustomerExcludingAssessedTax",
+     "url": "https://data.sec.gov/api/xbrl/companyconcept/CIK0001084048/us-gaap/RevenueFromContractWithCustomerExcludingAssessedTax.json",
+     "quote": "2025-01-01 to 2025-12-31: 1451268000 (10-K, 0001084048-26-000005, filed 2026-02-24); 2025-01-01 to 2025-09-30: 1044556000 (10-Q, 0001084048-25-000066, filed 2025-11-07); 2025-01-01 to 2025-09-30: 874151000 (10-Q, 0001084048-26-000052, filed 2026-11-06); 2026-01-01 to 2026-09-30: 843705000 (10-Q, 0001084048-26-000052, filed 2026-11-06)"
+    },
+    {
+     "report": "Ziff Davis, 10-Q to 2026-09-30",
+     "page": "R50, Connectivity Business",
+     "url": "https://www.sec.gov/Archives/edgar/data/1084048/000108404826000052/R50.htm",
+     "quote": "Total revenues 0 57,179 110,432 170,405"
+    }
+   ],
+   "checkedOn": "2026-12-28"
+  },
+  {
+   "caseId": "midd-umsatz-20261228",
+   "firm": "Middleby",
+   "cik": "0000769520",
+   "listings": [
+    "MIDD",
+    "MBY.DE"
+   ],
+   "end": "2026-10-03",
+   "yearEnd": "2026-01-03",
+   "revenue": 3350603000,
+   "fields": [
+    "priceSales",
+    "enterpriseToRevenue"
+   ],
+   "parts": {
+    "year": 3201202000,
+    "prior": 1749323000,
+    "months": 1898724000,
+    "priorFirstPrint": 2866617000,
+    "soldMonths": 521142000,
+    "leftOutBefore": 733305000
+   },
+   "right": [
+    {
+     "basis": "whole company, Residential Kitchen and Food Processing counted until they left",
+     "revenue": 3487756000
+    },
+    {
+     "basis": "company of the annual report (without Residential Kitchen), Food Processing until its spin-off",
+     "revenue": 3234457000
+    }
+   ],
+   "why": "Das Geschäftsjahr bis 03.01.2026 enthält die am 06.07.2026 abgespaltene Sparte Food Processing noch ganz, die Monate danach nicht oder nur zum Teil.",
+   "sources": [
+    {
+     "report": "Middleby, tagged facts of the reports filed with the SEC",
+     "page": "us-gaap:RevenueFromContractWithCustomerExcludingAssessedTax",
+     "url": "https://data.sec.gov/api/xbrl/companyconcept/CIK0000769520/us-gaap/RevenueFromContractWithCustomerExcludingAssessedTax.json",
+     "quote": "2024-12-29 to 2026-01-03: 3201202000 (10-K, 0000769520-26-000011, filed 2026-03-04); 2024-12-29 to 2025-09-27: 2866617000 (10-Q, 0000769520-25-000031, filed 2025-11-06); 2024-12-29 to 2025-09-27: 1749323000 (10-Q, 0000769520-26-000059, filed 2026-11-12); 2026-01-04 to 2026-10-03: 1898724000 (10-Q, 0000769520-26-000059, filed 2026-11-12)"
+    },
+    {
+     "report": "Middleby, 10-Q to 2026-10-03",
+     "page": "R52, discontinued operations by business",
+     "url": "https://www.sec.gov/Archives/edgar/data/769520/000076952026000059/R52.htm",
+     "quote": "Food Processing Group … 469,308 585,454; Residential Kitchen … 51,834 531,840"
+    },
+    {
+     "report": "Middleby, 10-K to 2026-01-03",
+     "page": "R89, Residential Kitchen",
+     "url": "https://www.sec.gov/Archives/edgar/data/769520/000076952026000011/R89.htm",
+     "quote": "733,305"
+    }
+   ],
+   "checkedOn": "2026-12-28"
+  },
+  {
+   "caseId": "mye-umsatz-20261228",
+   "firm": "Myers Industries",
+   "cik": "0000069488",
+   "listings": [
+    "MYE"
+   ],
+   "end": "2026-09-30",
+   "yearEnd": "2025-12-31",
+   "revenue": 857491000,
+   "fields": [
+    "priceSales",
+    "enterpriseToRevenue"
+   ],
+   "parts": {
+    "year": 825742000,
+    "prior": 483373000,
+    "months": 515122000,
+    "priorFirstPrint": 621768000,
+    "soldMonths": 119300000
+   },
+   "right": [
+    {
+     "basis": "whole company, the sold business counted until it left",
+     "revenue": 838396000
+    }
+   ],
+   "why": "Das Geschäftsjahr bis 31.12.2025 enthält das am 31.08.2026 verkaufte Geschäft Myers Tire Supply noch ganz, die Monate danach nicht oder nur zum Teil.",
+   "sources": [
+    {
+     "report": "Myers Industries, tagged facts of the reports filed with the SEC",
+     "page": "us-gaap:RevenueFromContractWithCustomerExcludingAssessedTax",
+     "url": "https://data.sec.gov/api/xbrl/companyconcept/CIK0000069488/us-gaap/RevenueFromContractWithCustomerExcludingAssessedTax.json",
+     "quote": "2025-01-01 to 2025-12-31: 825742000 (10-K, 0001193125-26-092521, filed 2026-03-05); 2025-01-01 to 2025-09-30: 621768000 (10-Q, 0001193125-25-258507, filed 2025-10-30); 2025-01-01 to 2025-09-30: 483373000 (10-Q, 0001193125-26-436966, filed 2026-10-29); 2026-01-01 to 2026-09-30: 515122000 (10-Q, 0001193125-26-436966, filed 2026-10-29)"
+    },
+    {
+     "report": "Myers Industries, 10-Q to 2026-09-30",
+     "page": "R44, Myers Tire Supply Business",
+     "url": "https://www.sec.gov/Archives/edgar/data/69488/000119312526436966/R44.htm",
+     "quote": "Net sales 31,623 46,961 119,300 138,395"
+    }
+   ],
+   "checkedOn": "2026-12-28"
+  },
+  {
+   "caseId": "bill-umsatz-20261228",
+   "firm": "BILL Holdings",
+   "cik": "0001786352",
+   "listings": [
+    "BILL",
+    "0M5.DE",
+    "1BILL.MI"
+   ],
+   "end": "2026-09-30",
+   "yearEnd": "2026-06-30",
+   "revenue": 1692484000,
+   "fields": [
+    "fcfMarginTTM",
+    "priceSales",
+    "enterpriseToRevenue",
+    "grossMargin",
+    "ebitdaMargins"
+   ],
+   "parts": {
+    "year": 1653160000,
+    "prior": 314450000,
+    "months": 353774000,
+    "priorFirstPrint": 395741000
+   },
+   "right": [
+    {
+     "basis": "card rewards deducted in all four quarters: 327,640 + 321,284 + 342,182 + 353,774",
+     "revenue": 1344880000
+    }
+   ],
+   "fits": [
+    1344880000,
+    1344880000
+   ],
+   "why": "BILL zieht seit dem 01.07.2026 die Prämien für Kartenkunden direkt vom Umsatz ab. Das Geschäftsjahr bis 30.06.2026 ist noch ohne diesen Abzug gerechnet, die Monate danach mit ihm.",
+   "sources": [
+    {
+     "report": "BILL Holdings, tagged facts of the reports filed with the SEC",
+     "page": "us-gaap:RevenueFromContractWithCustomerExcludingAssessedTax",
+     "url": "https://data.sec.gov/api/xbrl/companyconcept/CIK0001786352/us-gaap/RevenueFromContractWithCustomerExcludingAssessedTax.json",
+     "quote": "2025-07-01 to 2026-06-30: 1653160000 (10-K, 0001628280-26-058238, filed 2026-08-20); 2025-07-01 to 2025-09-30: 395741000 (10-Q, 0001628280-25-050328, filed 2025-11-07); 2025-07-01 to 2025-09-30: 314450000 (10-Q, 0001628280-26-071196, filed 2026-11-06); 2026-07-01 to 2026-09-30: 353774000 (10-Q, 0001628280-26-071196, filed 2026-11-06)"
+    },
+    {
+     "report": "BILL, 8-K of 2026-10-15",
+     "page": "exhibit 99.1, Total revenue, as adjusted",
+     "url": "https://www.sec.gov/Archives/edgar/data/1786352/000162828026066002/bill-20261015xexx991.htm",
+     "quote": "395,741 (81,291) 314,450 … (87,031) 327,640 … (85,279) 321,284 … (94,004) 342,182"
+    },
+    {
+     "report": "BILL, 10-Q to 2026-09-30",
+     "page": "note 1",
+     "url": "https://www.sec.gov/Archives/edgar/data/1786352/000162828026071196/bill-20260930.htm",
+     "quote": "these rewards are classified as a reduction of interchange revenue"
+    }
+   ],
+   "checkedOn": "2026-12-28",
+   "yearLeg": {
+    "end": "2026-06-30",
+    "revenue": 1653160000,
+    "until": "2027-06-30",
+    "offset": 347604000
+   }
+  }
+ ],
+ "looked": [
+  {
+   "ticker": "ETSY",
+   "cik": "0001370637",
+   "end": "2026-09-30",
+   "result": "mixed 3,010.1 against 3,012.3 m USD with Depop until its sale on 30.07.2026: 0.07 % apart, nothing refuted",
+   "checkedOn": "2026-12-28"
+  },
+  {
+   "ticker": "ASPI",
+   "cik": "0001921865",
+   "end": "2026-09-30",
+   "result": "not refuted by proof: the reports do not name the revenue of the sold part for all twelve months",
+   "checkedOn": "2026-12-28"
+  },
+  {
+   "ticker": "IFF",
+   "cik": "0000051253",
+   "end": "2026-09-30",
+   "result": "the business was announced or put up for sale, but still belonged to the firm at the period end; the sum counts it on both sides",
+   "checkedOn": "2026-12-28"
+  },
+  {
+   "ticker": "AHCO",
+   "cik": "0001725255",
+   "end": "2026-09-30",
+   "result": "the business was announced or put up for sale, but still belonged to the firm at the period end; the sum counts it on both sides",
+   "checkedOn": "2026-12-28"
+  },
+  {
+   "ticker": "KTB",
+   "cik": "0001760965",
+   "end": "2026-10-03",
+   "result": "the business was announced or put up for sale, but still belonged to the firm at the period end; the sum counts it on both sides",
+   "checkedOn": "2026-12-28"
+  },
+  {
+   "ticker": "CLVT",
+   "cik": "0001764046",
+   "end": "2026-09-30",
+   "result": "the business was announced or put up for sale, but still belonged to the firm at the period end; the sum counts it on both sides",
+   "checkedOn": "2026-12-28"
+  },
+  {
+   "ticker": "OPK",
+   "cik": "0000944809",
+   "end": "2026-09-30",
+   "result": "the business was announced or put up for sale, but still belonged to the firm at the period end; the sum counts it on both sides",
+   "checkedOn": "2026-12-28"
+  },
+  {
+   "ticker": "SLVM",
+   "cik": "0001856485",
+   "end": "2026-09-30",
+   "result": "the business was announced or put up for sale, but still belonged to the firm at the period end; the sum counts it on both sides",
+   "checkedOn": "2026-12-28"
+  },
+  {
+   "ticker": "TRIP",
+   "cik": "0001526520",
+   "end": "2026-09-30",
+   "result": "the business was announced or put up for sale, but still belonged to the firm at the period end; the sum counts it on both sides",
+   "checkedOn": "2026-12-28"
+  },
+  {
+   "ticker": "TWI",
+   "cik": "0000899751",
+   "end": "2026-09-30",
+   "result": "the business was announced or put up for sale, but still belonged to the firm at the period end; the sum counts it on both sides",
+   "checkedOn": "2026-12-28"
+  }
+ ]
+}
