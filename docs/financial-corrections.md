@@ -1445,14 +1445,15 @@ Wirkung am Datentag 26.12.2026 (nachgerechnet, vor der Veröffentlichung): Hanmi
 | 2023 | 29.023,5 | 26.822,4 | 29.023,5 |
 | 2022 | 30.079,5 | nicht ausgewiesen | 30.079,5 |
 
-Eine Zeile leert deshalb das Jahr 2023, das ältere Jahr 2022 fällt nach der Regel für Jahresreihen mit weg. Folgen für beide Notierungen:
+Zwei Zeilen leeren deshalb die Jahre 2023 und 2022. Bis zum 28.12.2026 gab es nur die Zeile für 2023, und 2022 fiel nach der Regel für Jahresreihen mit weg. Diese Regel greift aber nur, solange der Anbieter für 2023 einen Wert schickt. Im nachgestellten Abruf mit leerem Jahr 2023 kam 2022 zurück, und das Wachstum von minus 3,13 Prozent stand wieder ohne Begründung da. Folgen für beide Notierungen:
 
 - Das Umsatzwachstum über drei Jahre (bisher minus 3,13 Prozent im Jahr) ist leer, und der Filter nennt den Grund. Mit 2023 ohne Futtermittel wäre das Wachstum 2024 gegen 2023 plus 1,6 statt minus 6,1 Prozent.
 - Die Achse Beschleunigung ist leer. Sie verglich das Wachstum 2025 gegen 2024 mit dem Wachstum 2024 gegen 2023.
 - Die Achse Bruttogewinnwachstum vergleicht die Marge 2025 jetzt mit 2024 statt mit 2022, von Hand gerechnet minus 5,0 statt minus 4,2 Prozent.
 - Das Umsatzwachstum von 7,01 Prozent (drittes Quartal 2026 gegen drittes Quartal 2025), die Jahre 2025 und 2024 und das P/S bleiben. Score und Rang bewegen sich über die beiden Achsen, die Messung steht am 26.12.2026 noch aus.
 - Bruttogewinn und Betriebsergebnis für 2023 und 2022 enthalten das Futtermittelgeschäft ebenfalls (2023: 6.052,6 statt 5.896,5 und 1.291,6 statt 1.369,9). Der Bruttogewinn dieser Jahre wird nur im Verhältnis zum Umsatz gelesen und fällt damit von selbst weg. Das Betriebsergebnis bleibt stehen: Die Achse Kapitalrendite teilt es durch das Kapital desselben Jahres, das 2023 und 2022 auch noch mit Futtermittel gerechnet ist.
-- Ändert der Anbieter den Wert für 2023, wird die ganze Jahresreihe zurückgehalten, bis die Zeile geprüft ist.
+- Ändert der Anbieter den Wert für 2023 oder für 2022, wird die ganze Jahresreihe zurückgehalten, bis die Zeile geprüft ist.
+- Nachgestellt ist auch: 2022 leer, 2023 gar nicht aufgeführt, nur 2022 vorhanden, ein neues Jahr 2026 mit und ohne 2023, eine Reihe ohne Jahresangaben. In keinem Fall erscheint das falsche Wachstum. Die Zeilen erkennen ein Jahr am genauen Enddatum 31.12.; ein anderes Enddatum des Anbieters für beide Jahre würden sie wie alle Jahreszeilen dieser Tabelle nicht erkennen.
 
 Der Filter nennt den Grund einer leeren Jahreszelle nur, wenn er vom Wachstum über drei Jahre spricht. Das betrifft außer CJ auch Covivio (COV.PA, COVI.VI), Compass (CPG.L, CMPGF, XGR2.DE), Denglin (9917.HK) und Xinde (7672.HK). Die Gründe der übrigen gesperrten Jahre handeln vom Wachstum über ein Jahr oder von einem fehlenden Umsatz und würden dort in die Irre führen.
 
