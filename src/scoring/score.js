@@ -32,7 +32,7 @@ const { cycleYears, CYCLE_YEARS } = require('../../lib/cycle-window.js');
 const { newestWithoutGrowth } = require('../../lib/stale-period.js');
 const { revGrowthLeg } = require('../../lib/rev-growth-basis.js');
 const { compareShownClass, isTrackingShare } = require('../../lib/share-class-shown.js');
-const { isOfficialRecord, boundProof, provenCashSide } = require('../../lib/official-record.js'); // W17: rules that act on official records only
+const { isOfficialRecord, boundProof, provenCashSide, provenNewestQuarter } = require('../../lib/official-record.js'); // W17: rules that act on official records only
 
 const tickerOf = (s) => (s && s.meta && s.meta.ticker) || (s && s.identifier && s.identifier.value) || '?';
 
@@ -427,7 +427,8 @@ function issuerDedupComparator(a, b) {
 // exakt die vom Gericht verbotene Board-Ausweidung. Ein zurueckgerechnetes Betriebsergebnis ist
 // eine BENANNTE Naeherung, kein fabriziertes Quartal wie newestQtrSuspect.
 // Waechter: tests/scoring/opinc-gate-computed-margin.test.js (G4).
-const DATA_SUSPECT_LAMPS = ['newestQtrSuspect', 'annualCurrencyLeak'];
+const JUMP_LAMP = 'newestQtrSuspect';
+const DATA_SUSPECT_LAMPS = [JUMP_LAMP, 'annualCurrencyLeak'];
 
 // Einmalertrag-Konsequenz (Gerichtsurteil 16.08.2026, F-16-Einzelfreigabe Karl).
 // ⚠ KEINE data-suspect-Lampe und ausdruecklich NICHT in DATA_SUSPECT_LAMPS: ein Lizenz- oder
@@ -458,7 +459,8 @@ function isDataSuspect(s, lampsActive, action) {
   // W17: a tracking share follows only a part of its firm; its price must not stand for the whole (method decision of 2026-12-28, third round, B).
   if (ofPartOnly(s)) return true;
   // Fabrikations-Lampen (erfundenes Quartal / annual-currency-Leak) gelten fuer ALLE Tracks.
-  if (lampsActive.some((l) => DATA_SUSPECT_LAMPS.includes(l))) return true;
+  // W17: a newest quarter whose amounts were held against the page of its report is no suspect any more (method decision of 2026-12-28, third round, C).
+  if (lampsActive.some((l) => DATA_SUSPECT_LAMPS.includes(l) && !(l === JUMP_LAMP && provenNewestQuarter(s)))) return true;
   // W17 (plan 4.3): an official record without a market value may prove the size floor by a lower bound. The amount is read nowhere
   // else; below the floor the size is unknown, not small.
   const size = boundProof(s);
@@ -979,13 +981,16 @@ function growthHold(s) {
 
 const GROWTH_PERIOD = { quarter: 'das Quartal', halfYear: 'das Halbjahr', year: 'das Geschäftsjahr', yearNewerRecord: 'das Geschäftsjahr' };
 
+const day = (iso) => iso.slice(0, 10).split('-').reverse().join('.');
+/** The hint beside a newest quarter that jumps and is proven: no fault of the data, and no claim that it lasts (method decision of 2026-12-28, third round, C). */
+const jumpText = (end) => `Umsatz und Marge des neuesten Quartals bis ${day(end)} liegen weit über dem Niveau der vier Quartale davor. Die Zahlen stimmen mit dem Bericht der Firma überein. Ob das so bleibt oder einmalig war, zeigt ein einzelnes Quartal nicht.`;
+
 /**
  * The reason of a held firm for a reader. It speaks of the period and the figure that are missing only, for the same row shows the proven ones of other periods
  * (scripts/official-export-check.js holds the two against each other). An unproven group names the ranking that asks for it: another one may rank the firm.
  * @param {string} reason Reason code of routeEntry. @param {object} formula Formula of the board. @param {object} s Prepared snapshot. @returns {string} German sentences.
  */
 function holdText(reason, formula, s) {
-  const day = (iso) => iso.slice(0, 10).split('-').reverse().join('.');
   if (reason === 'track-undecided') {
     return 'Die Rangliste der Branche trennt Firmen ' + (formula.splitMetric === 'FCF' ? 'danach, ob nach allen Ausgaben Geld übrig bleibt. Das ist für die letzten zwölf Monate im Bericht nicht eindeutig belegt.'
       : 'nach Gewinn und Verlust. Ob die Firma im letzten vollen Geschäftsjahr Gewinn gemacht hat, ist im Bericht nicht eindeutig belegt.') + ' Deshalb dort ohne Rang.';
@@ -1011,7 +1016,9 @@ function holdText(reason, formula, s) {
 function routeEntry(s, formulas, classify = route) {
   const r = classify(s);
   const { active: lampsActive, unjudged } = evaluateLamps(s);
-  const base = { ticker: tickerOf(s), snapshot: s, lamps: lampsActive, ...(unjudged.length ? { lampsUnjudged: unjudged } : {}) };
+  // The lamp says "looks like a fault of the data"; a proven quarter keeps the hint on the jump in words of its own instead.
+  const jump = lampsActive.includes(JUMP_LAMP) ? provenNewestQuarter(s) : null;
+  const base = { ticker: tickerOf(s), snapshot: s, lamps: jump ? lampsActive.filter((l) => l !== JUMP_LAMP) : lampsActive, ...(unjudged.length ? { lampsUnjudged: unjudged } : {}), ...(jump && { quarterJump: { end: jump.end, text: jumpText(jump.end) } }) };
   // A4: Daten-Qualitaets-Gate VOR dem Scoring — data-suspect-Namen aus dem Ranking nehmen.
   if ((r.action === 'route' || r.action === 'survival') && isDataSuspect(s, lampsActive, r.action)) {
     // reason stays a stable code (bucket key in produceRankings); the German text rides separately.
@@ -1658,7 +1665,7 @@ function produceRankings(results, opts = {}) {
   // fuehrt sie in ROW_FIELDS und schrieb deshalb pflichtgemaess null; in JEDEM ausgelieferten
   // Export war sie auf allen 200 Zeilen null (Staende 21.07. und 29.07. nachgesehen). Sie ist
   // die Grundlage der fuenf Kohorten-Reiter (Karl-Entscheid 02.08.) und muss die Zeile erreichen.
-  const rowMeta = (e) => ({ ...(e.lampsUnjudged ? { lampsUnjudged: e.lampsUnjudged } : {}), ...(e.marketCapLowerBound && { marketCapLowerBound: e.marketCapLowerBound }), ...(e.profitState && { profitState: e.profitState }), name: e.name ?? null, country: e.country ?? null, region: e.region ?? null, sector: e.sector ?? null, marketCap: e.marketCap ?? null, phase: e.phase ?? null, mcapBand: e.mcapBand ?? null, mcapKlasse: e.mcapKlasse ?? null, ipoRecency: e.ipoRecency ?? null, profitTier: e.profitTier ?? null, ipoYear: e.ipoYear ?? null, coverageAxes: e.coverageAxes ?? null, coverageWeight: e.coverageWeight ?? null, cohortN: e.cohortN ?? null, cohortFallback: e.cohortFallback ?? null, revGrowthYoYPct: e.revGrowthYoYPct ?? null, profitStreak: e.profitStreak ?? null, einmalertragPrognose: e.einmalertragPrognose ?? null, einmalertragBewertbarkeit: e.einmalertragBewertbarkeit ?? null, shareDilution: e.shareDilution ?? null });
+  const rowMeta = (e) => ({ ...(e.lampsUnjudged ? { lampsUnjudged: e.lampsUnjudged } : {}), ...(e.marketCapLowerBound && { marketCapLowerBound: e.marketCapLowerBound }), ...(e.profitState && { profitState: e.profitState }), ...(e.quarterJump && { quarterJump: e.quarterJump }), name: e.name ?? null, country: e.country ?? null, region: e.region ?? null, sector: e.sector ?? null, marketCap: e.marketCap ?? null, phase: e.phase ?? null, mcapBand: e.mcapBand ?? null, mcapKlasse: e.mcapKlasse ?? null, ipoRecency: e.ipoRecency ?? null, profitTier: e.profitTier ?? null, ipoYear: e.ipoYear ?? null, coverageAxes: e.coverageAxes ?? null, coverageWeight: e.coverageWeight ?? null, cohortN: e.cohortN ?? null, cohortFallback: e.cohortFallback ?? null, revGrowthYoYPct: e.revGrowthYoYPct ?? null, profitStreak: e.profitStreak ?? null, einmalertragPrognose: e.einmalertragPrognose ?? null, einmalertragBewertbarkeit: e.einmalertragBewertbarkeit ?? null, shareDilution: e.shareDilution ?? null });
   for (const e of (Array.isArray(results) ? results : [])) {
     if (e.action === 'survival') {
       survival.push({ ticker: e.ticker, runwayQuarters: e.overview ? e.overview.value : null,

@@ -722,14 +722,17 @@ function sammleKandidaten(opts = {}) {
     let provenanceInputs, provenanceError;
     try { provenanceInputs = captureSnapshot(snapshot); }
     catch (error) { provenanceError = error; }
+    const routed = routeEntry(snapshot, scoringFormulas);
     kandidaten.push({
       ticker,
       // Only what the issuer dedup needs: meta, market cap and the shown month (P290). Holding the full snapshots of
       // 7,500 names would be costly and pointless: the comparator reads meta and marketCap and takes the month as given.
-      snapshot: { meta, marketCap: snapshot.marketCap, shownGrowthMonth: shownGrowthMonth(snapshot) },
+      // The stamp of an official record goes along: between two of them the class of the firm is fixed (issuerDedupDecision).
+      snapshot: { meta, marketCap: snapshot.marketCap, shownGrowthMonth: shownGrowthMonth(snapshot), ...(snapshot.officialRecord && { officialRecord: snapshot.officialRecord }) },
       // Codex R1 on #89 (P1): the coverage and rank capability the scoring computes for this leg (score.js dedupCoverage on the
       // full prepared snapshot), cached before the snapshot is narrowed, so the rank and axes keys decide here as on the boards.
-      _dedupCoverage: dedupCoverage(routeEntry(snapshot, scoringFormulas)) || undefined,
+      _dedupCoverage: dedupCoverage(routed) || undefined,
+      ...(routed.quarterJump && { quarterJump: routed.quarterJump }),
       lampsUnjudged: auchAufBrett ? auchAufBrett.row.lampsUnjudged : evaluateLamps(snapshot).unjudged,
       row: auchAufBrett ? auchAufBrett.row : null,
       branch: auchAufBrett ? auchAufBrett.branch : r.formulaId,
@@ -902,6 +905,7 @@ function baueZeilen(kandidaten, valueFlags = new Map(), measurement = {}, mcapBo
       // Card data contract 23.11.2026: ATH from the state for every row (off-board rows had none only for lack of a
       // board row), its reason when null, and the 12-month change. Display only, after ranking.
       Object.assign(zeile, athUndKurs(k.ticker));
+      if (k.quarterJump) zeile.quarterJump = k.quarterJump; // W17: off-board rows too, the hint beside a proven quarter that jumps
       if (row.financialDataReasons?.length) zeile.financialDataReasons = row.financialDataReasons.slice();
       if (!k.onBoard) {
         // Ohne Brett-Zeile kommen die Stammdaten aus dem Snapshot. marketCap ist nur dann gesetzt,

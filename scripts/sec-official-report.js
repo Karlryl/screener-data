@@ -23,6 +23,7 @@ const { statementPages, readPage } = require('../lib/sec-statement-page.js');
 const { statedAccuracy, accuracyOf, withAccuracy } = require('../lib/sec-stated-accuracy.js');
 const { withRevenueBeforeHedging } = require('../lib/sec-hedge-revenue.js');
 const { fromPage, keyOf } = require('../lib/sec-printed-lines.js');
+const { quarterProof } = require('../lib/sec-quarter-proof.js');
 const { registrantHistory } = require('../lib/sec-registrant-history.js');
 const { withdrawnStatements } = require('../lib/sec-withdrawn-statements.js');
 const { checkedChanges } = require('../lib/official-registrant.js');
@@ -185,7 +186,8 @@ function printedStatements(opt, cik, facts, withdrawn, oldCik) {
     const text = (name) => { if (!fs.existsSync(file(name))) throw new Error('[sec-report] page missing: ' + doc.accn + ' ' + name); return zlib.gunzipSync(fs.readFileSync(file(name))).toString('utf8'); };
     if (sets[doc.accn]) { prints[doc.accn] = withParts(prints[doc.accn], text); continue; }
     const found = statementPages(text('FilingSummary.xml'));
-    const read = (kind) => found[kind].map((n) => fromPage(readPage(text(n)), kind));
+    // The place on the page goes along: the evidence for the newest quarter names it (lib/sec-quarter-proof.js). A statement of the data sets has none.
+    const read = (kind) => found[kind].map((n) => { const page = readPage(text(n)); return { ...fromPage(page, kind), page: { name: n, unit: page.unit, currency: page.currency } }; });
     // A list that names no income statement (or holds an error text) is a page not read: it stands as an income statement without rows, marked like those of withParts.
     const unlisted = found.income.length ? [] : [{ kind: 'income', rows: [], partsNotRead: { page: 'FilingSummary.xml', why: 'no income statement listed' } }];
     prints[doc.accn] = [...unlisted, ...['income', 'cash', 'balance'].flatMap(read)];
@@ -318,6 +320,7 @@ function processFirm({ cik, listings }, opt) {
   const instances = cachedInstances(opt.instances, cik), alone = loadFacts(opt, cik), old = predecessor(opt, cik, alone), joined = old?.found.joined === true;
   const facts = joined ? old.facts : alone, known = knownOf(cik, subs, opt.asOf, joined ? old : null), { withdrawn } = known, registrant = registrantHistory(subs, { asOf: opt.asOf, cleared: CLEARED });
   const basis = { asOf: opt.asOf, sic: subs?.sic, ownNames: true, ...known, prints: facts ? printedStatements(opt, cik, facts, withdrawn, joined && old.found.cik) : {} }, official = officialStatements(facts, { ...basis, registrant });
+  const proof = official.status === 'ok' ? quarterProof({ statements: official, facts, prints: basis.prints, filings: known.filings, cik }) : null;
   const pairs = official.status === 'ok' ? yearPairs(facts, official, { ...basis, sic: subs?.sic }) : null;
   const changed = official.status === 'ok' ? printChanges(filedStatements(facts, { ...basis, registrant }), official) : [];
   // Held back, but still counted: what the firm would have shown, and whether the second net below would have caught it too.
@@ -325,7 +328,7 @@ function processFirm({ cik, listings }, opt) {
   const read = facts && official.status === 'ok' ? newestReports(facts, { asOf: opt.asOf, withdrawn }).all[0] : null;
   const unread = read ? notRead(official.newest, read, basis.prints) : [], off = read ? { accn: read.accn, lines: offPage(read, basis.prints, facts) } : null;
   if (joined) markRegistrant(official, new Set(old.reports.map((f) => f.accn)), old.change);
-  const entry = { cik, name: subs?.name || null, sic: subs?.sic || null, ...(old && { predecessor: old.found }), ...withRevenueBeforeHedging(official, subs?.sic, breakdownPages(opt, cik)), ...(pairs && { yearPairs: pairs }) };
+  const entry = { cik, name: subs?.name || null, sic: subs?.sic || null, ...(old && { predecessor: old.found }), ...withRevenueBeforeHedging(official, subs?.sic, breakdownPages(opt, cik)), ...(pairs && { yearPairs: pairs }), ...(proof && { quarterProof: proof }) };
   const rows = listings.map(({ ticker, board }) => {
     const file = path.join(opt.snapshots, safeSnapshotFilename(ticker)), snap = fs.existsSync(file) ? JSON.parse(fs.readFileSync(file, 'utf8')) : null;
     const row = { ticker, cik, board, sic: entry.sic, status: official.status, currency: official.currency, newest: official.newest?.end || null, ...(instances.length && { missingAtSource: instances.length }), snapshot: !!snap, fields: {} };

@@ -75,7 +75,7 @@
   "sourceFiles": {
     "src/scoring/snapshot.js": "b8cf987ca5432b4dc04ddc6e03971319ca925acba2e0e790e83dc2d46a79c1d3",
     "src/scoring/axes.js": "c2f3ce35f348de1ec40b05b9b8ba4a8cd52e9b52b3411a534ebaf01745495998",
-    "src/scoring/score.js": "74a3076b95953ff52b57ae5bf0fea49c874fef11779f46f9480d7d91ff9c210e",
+    "src/scoring/score.js": "407c5b749da61d8a1e2042efd01911d7e2b64a8ba0cbf098862dbf9f0c3497ea",
     "src/scoring/smallcap-route.js": "6b497233a565bf7b7c1e63fd0561ca9350ed32523f9419171c3347be96515e86",
     "src/scoring/calibrate.js": "43ba882e9bcc51193f8f41845e92b90f7084719a375055a2d2fdc2ab5d03a648",
     "src/scoring/lamps.js": "61d1f4f9d0dc12d54f1e9f0bee0f33d1a3e40f468ec5a413a37694891886c587",
@@ -624,7 +624,7 @@
     "lib/hk-interim.js": "b31451f59bc58bec190f599b9f5dcf270ad231af774ea5baf63867c2dbd0f039",
     "configs/hk-interim-filed.json": "127541119ee0ee433c448924e2c7e4cb183dac92bb630645ef321ef255fe16a8",
     "lib/smallcap-split.js": "cdafc0047d7a6821d796c8fe53ccde97985a6af82fc22f951acf919eb18b0602",
-    "lib/official-record.js": "18ed6e9610b7b984ae3e920a51cbd3caec4828dca954a4b6908569d85fc0a288",
+    "lib/official-record.js": "ab5cdedf3a042bd9452b41511d0a86988f08492f738b46493f49227c987f9ff9",
     "lib/official-size.js": "f94b46250f3d1855081ac2f2811f4c55db3713847a73ca495bb61a12ef1250af",
     "lib/growth-revenue.js": "77d0f292c178537062a89a5cc1a59f2fe48cadd38ca6ee080fb0a867094555b5",
     "lib/margin-gap.js": "184f351cf0b264ff48887181ebfcb6c67efa4589e131c9375ba3f96bb74c10fb",
@@ -1257,16 +1257,20 @@
   "w17FixedClassAndProvenQuarter20261228": {
     "date": "2026-12-28",
     "authority": "W17, method decision of 2026-12-28, third round, sections B and C (decided by the other AI). Registration only; no release or ratification is claimed.",
-    "scope": "B, two share classes of one firm on official records: issuerDedupDecision() takes the class of configs/share-class-shown.json, else the ASCII order of the tickers and the exchange codes, before every key that reads a market value; isDataSuspect() keeps a tracking share out.",
+    "scope": "B, two share classes of one firm on official records: issuerDedupDecision() takes the class of configs/share-class-shown.json, else the ASCII order of the tickers and the exchange codes, before every key that reads a market value; isDataSuspect() keeps a tracking share out. C, a newest quarter that jumps: isDataSuspect() no longer excludes an official record whose quarter was held against the page of its report (provenNewestQuarter() of lib/official-record.js); routeEntry() then gives the hint as quarterJump instead of the lamp.",
     "fingerprints": {
       "src/scoring/score.js": {
         "from": "eff8483ea0ef7acbbae5a29a625460ef319cfad75ff8da7eb2cae5c61fa7138f",
-        "to": "74a3076b95953ff52b57ae5bf0fea49c874fef11779f46f9480d7d91ff9c210e"
+        "to": "407c5b749da61d8a1e2042efd01911d7e2b64a8ba0cbf098862dbf9f0c3497ea"
+      },
+      "lib/official-record.js": {
+        "from": "18ed6e9610b7b984ae3e920a51cbd3caec4828dca954a4b6908569d85fc0a288",
+        "to": "ab5cdedf3a042bd9452b41511d0a86988f08492f738b46493f49227c987f9ff9"
       }
     },
     "hashMethod": "scripts/gqs00-freeze.js sourceHashes(file)[0]",
     "goldenImpact": "verify() rebuilds the golden traces: 0 score and 0 rank mismatches.",
-    "evidence": "tests/share-class-shown.test.js, tests/official-scoring.test.js.",
+    "evidence": "tests/share-class-shown.test.js, tests/official-scoring.test.js, tests/sec-quarter-proof.test.js.",
     "review": "Build registration only; the independent review by the other AI decides. The builder does not merge."
   }
 }

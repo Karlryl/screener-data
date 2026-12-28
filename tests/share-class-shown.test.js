@@ -63,7 +63,7 @@ test('a tracking share never stands for its firm, not even as the class shown to
   liberty.tracking = ['FWONK'];
   try {
     const E = fresh(), s = leg('FWONK').snapshot, a = leg('FWONA').snapshot;
-    assert.equal(E.isDataSuspect(s, [], 'route'), true); assert.equal(E.isDataSuspect(a, [], 'survival'), false);
+    assert.equal(E.isDataSuspect(s, [], 'survival'), true); assert.equal(E.isDataSuspect(a, [], 'survival'), false, 'its sister class passes the same question');
     const row = E.scoreUniverse([s], {}, { classify: () => ({ action: 'route', formulaId: 'software-comm-services' }) })[0];
     assert.deepEqual([row.action, row.reason, row.score], ['exclude', 'tracking-share', null]); assert.match(row.reasonText, /nur einem Teil des Konzerns.*Deshalb ohne Rang\.$/);
     assert.equal(E.isDataSuspect(leg('FWONK', vendor).snapshot, [], 'survival'), false, 'the table says nothing of a record of today');
