@@ -37,6 +37,7 @@ const { writeJsonAtomic } = require('../../lib/atomic-write.js');
 // bereits von prune-watchlist/check-pull-stats genutzt -> ein Parser fuer alle drei watchlist.json-Formen).
 const { loadWatchlist } = require('../../lib/watchlist-fs.js');
 const { officialOnly } = require('../../lib/official-only.js');
+const { cycleYears, CYCLE_YEARS } = require('../../lib/cycle-window.js');
 
 const ROOT = path.join(__dirname, '..', '..');
 const SNAP_DIR = path.join(ROOT, 'snapshots');
@@ -633,8 +634,9 @@ function run(topN) {
   // 3.1 QC-Board (DIAGNOSTIC, additiv): zweiter Scoring-Pass durch DIESELBE Engine, NACHDEM HG bereits
   // auf Disk liegt. Fail-soft: ein QC-Fehler darf den frischen HG-Stand NICHT stalen (::error:: loggen,
   // HG unberuehrt). KEIN HG-refCalibration (QC live-lernt sein eigenes Lineal).
+  const passes = { hypergrowth: results, quality: null, smallcap: null };
   try {
-    runQualityPass(universe, topN);
+    passes.quality = runQualityPass(universe, topN);
   } catch (e) {
     console.error(`::error:: [run-screener] QC-Pass fehlgeschlagen (HG unberuehrt): ${e && e.message}`);
     // F11: EXPLIZITES Fehlsignal statt stiller Abwesenheit. Ohne Marker sieht ein QC-Throw
@@ -650,12 +652,28 @@ function run(topN) {
   try {
     // WEG 1b: getrennter Small-Cap-Korpus wenn vorhanden, sonst fail-soft Hauptkorpus-Fallback.
     const scUniverse = loadSmallcapUniverse() || universe;
-    runSmallcapPass(scUniverse, topN);
+    passes.smallcap = runSmallcapPass(scUniverse, topN);
   } catch (e) {
     console.error(`::error:: [run-screener] Small-Cap-Pass fehlgeschlagen (HG/QC unberuehrt): ${e && e.message}`);
     writeQualityFailedMarker(e && e.message, SMALLCAP_OUT_DIR);
   }
+  writeCycleOpen(OUT_DIR, passes);
   return { universe: universe.length, branches: Object.keys(ranked.branches).length, out: OUT_DIR };
+}
+
+/**
+ * The firms without a score and rank for an open cycle deduction, by scoring pass, each with its own learned threshold. Beside w21/overview-full.json, so never
+ * published: excluded.json names those of the branch boards for readers; this file adds the other two passes, and serves a measuring run, which has no export.
+ * @param {string} outDir outputs/hypergrowth. @param {Object<string, object[]|null>} passes Results of scoreUniverse; null for a pass that failed. @returns {void}
+ */
+function writeCycleOpen(outDir, passes) {
+  const file = path.join(outDir, 'w21', 'cycle-open.json');
+  fs.rmSync(file, { force: true });
+  if (!officialOnly()) return;
+  fs.mkdirSync(path.dirname(file), { recursive: true });
+  const rows = (results) => results && results.filter((e) => e.boardTrack).map((e) => ({ ticker: e.ticker, name: e.name, board: e.board, track: e.boardTrack, reason: e.reason, cycleDeductionAtLeast: e.cycleDeductionAtLeast, rankedOtherwise: e.rankedOtherwise }))
+    .sort((a, b) => (a.ticker < b.ticker ? -1 : 1));
+  writeJsonAtomic(file, { ...(cycleYears() !== CYCLE_YEARS && { measuredCycleYears: cycleYears() }), boards: Object.fromEntries(Object.entries(passes).map(([k, v]) => [k, rows(v)])) });
 }
 
 // 3.1 QC-Board: eigener Scoring-Pass via classify-Seam (qualityRoute) + growthBoost:false. Schreibt
@@ -704,6 +722,7 @@ function runQualityPass(universe, topN, qcOutDir = QC_OUT_DIR) {
     excluded: sortKeys(qcRanked.excluded),
   });
   console.log(`[run-screener] QC-Board (DIAGNOSTIC): ${boardIds.length} Boards -> ${qcOutDir}`);
+  return qcResults;
 }
 
 // 5.2 Small-Cap-Board: eigener Scoring-Pass via classify-Seam (smallcapRoute) + growthBoost:false
@@ -940,6 +959,7 @@ function runSmallcapPass(universe, topN, scOutDir = SMALLCAP_OUT_DIR, reference 
   });
   // Auflage 3 Zaehl-Beleg: explizit ins Run-Log (nicht nur implizit in excluded.'smallcap-thin-coverage').
   console.log(`[run-screener] Small-Cap-Board (DIAGNOSTIC): ${boardIds.length} Boards, Coverage-Floor fest=${covFloor.toFixed(3)} (Referenz ${reference.version}, p${SMALLCAP_COVERAGE_FLOOR_PCTL * 100} dieses Laufs=${covFloorLive === null ? 'n/a' : covFloorLive.toFixed(3)}), thin-coverage-excludiert=${thinCoverageExcluded} -> ${scOutDir}`);
+  return scResults;
 }
 
 // H-B-Guard: entfernt AUSSCHLIESSLICH ein evtl. stales outputs/quality/index.json, bevor der
@@ -1014,4 +1034,4 @@ module.exports = { loadUniverse, loadSmallcapUniverse, readScoringSnapshot, run,
   assertParseFailAnteil, MAX_PARSE_FAIL_ANTEIL, MIN_PARSE_FAIL_FAELLE,  // T565-H1
   MIN_PARSE_FAIL_FAELLE_SMALLCAP, COVERAGE_FLOOR_RATIO_ONDISK,          // T569-F1/F4
   baselineFuer, naechstesHochwasser,                                    // T565-M2
-  floorReferenz, FLOOR_BASIS_EINGANG, FLOOR_BASIS_ONDISK, writeQualityFailedMarker, runQualityPass, clearStaleQualityIndex, filterToAuthorizedUniverse, mergeSecIntoUniverse, hasFiniteSeries, parseTopNArg, runSmallcapPass, loadSmallcapReference, scoreSmallcapUniverse, smallcapReferenceDrift, lampeBNachruesten, SMALLCAP_OUT_DIR, SMALLCAP_SNAP_DIR, SMALLCAP_WATCHLIST_PATH, SMALLCAP_COVERAGE_FLOOR_PCTL };
+  floorReferenz, FLOOR_BASIS_EINGANG, FLOOR_BASIS_ONDISK, writeQualityFailedMarker, writeCycleOpen, runQualityPass, clearStaleQualityIndex, filterToAuthorizedUniverse, mergeSecIntoUniverse, hasFiniteSeries, parseTopNArg, runSmallcapPass, loadSmallcapReference, scoreSmallcapUniverse, smallcapReferenceDrift, lampeBNachruesten, SMALLCAP_OUT_DIR, SMALLCAP_SNAP_DIR, SMALLCAP_WATCHLIST_PATH, SMALLCAP_COVERAGE_FLOOR_PCTL };

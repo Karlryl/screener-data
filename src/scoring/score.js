@@ -729,26 +729,33 @@ function normSec(s, field) {
 /**
  * W17, official records only (method decision of 2026-12-28, points 5 and 6): at most seven fiscal years, and every change from year to year out of
  * one filing that prints both, so a restated year or a sold business is no fall. The changes are chained; the largest fall since an earlier high and
- * the changes of sign are counted on that chain. A pair no filing shows breaks it: what lies on both sides stays proven, the change across is open.
- * @param {object} s Snapshot. @returns {{years: number, rev: number[], op: number[], fall: number, flips: number, openRevenue: number, openSigns: number}|null}
- *   rev: internal index, newest first, 1 in the oldest year, never a revenue figure; empty when a pair is open. null for a record of today.
+ * the changes of sign are counted on that chain. A pair no filing shows breaks it: what lies on both sides stays proven, the change across is open. Where
+ * a whole year is missing between two ends (2020 in two parts after an insolvency), or years of the statements lie before the chain, each is a link of its own.
+ * @param {object} s Snapshot. @returns {{years: number, links: number, rev: number[], op: number[], fall: number, flips: number, openRevenue: number, openSigns: number, noResult: boolean}|null}
+ *   rev: internal index, newest first, 1 in the oldest year, never a revenue figure; empty when a pair is open. links: between all known fiscal years.
+ *   noResult: every statement of these years was read and none prints an operating result. null for a record of today.
  */
 function comparedYears(s) {
   if (!isOfficialRecord(s)) return null;
-  const { ends: all = [], revenueChange = [], signNewer = [], signOlder = [] } = s.yearPairs || {}, rev = [1], op = [], most = cycleYears();
-  const ends = all.slice(0, most).filter((end) => (Date.parse(all[0]) - Date.parse(end)) / 86400000 <= (most - 1) * 366 + 10); // the record holds more years than the rule compares
-  let level = 1, peak = 1, fall = 0, flips = 0, openRevenue = 0, openSigns = 0, last = null, before = null; // last: sign to compare with, before: of the shared year in the older filing
+  const { ends: all = [], revenueChange = [], signNewer = [], signOlder = [], withoutPair = (s.annual?.annualRev || []).map(() => null), noOperatingIncome = [] } = s.yearPairs || {}, rev = [1], op = [], most = cycleYears();
+  const daysTo = (newer, older) => (Date.parse(newer) - Date.parse(older)) / 86400000, inside = (end) => !all.length || daysTo(all[0], end) <= (most - 1) * 366 + 10;
+  const ends = all.slice(0, most).filter(inside); // the record holds more years than the rule compares
+  let level = 1, peak = 1, fall = 0, flips = 0, links = 0, known = 0, openRevenue = 0, openSigns = 0, last = null, before = null; // last: sign to compare with, before: of the shared year in the older filing
   for (let i = ends.length - 2; i >= 0; i--) {
+    links += Math.max(1, Math.floor((daysTo(ends[i], ends[i + 1]) + 15) / 365)); // the part of a year between two year ends is no fiscal year
     if (revenueChange[i] > 0) { level *= revenueChange[i]; peak = Math.max(peak, level); fall = Math.max(fall, (peak - level) / peak); } else { openRevenue++; level = peak = 1; }
     rev.unshift(level);
     const older = signOlder[i] ?? null, newer = signNewer[i] ?? null;
-    if (older === null || newer === null) { openSigns++; last = before = null; continue; }
+    if (older === null || newer === null) { openSigns += links - known; known = links; last = before = null; continue; }
+    known = links;
     if (older !== before) last = older || null;   // the newer filing gives the shared year another sign: a new version, no change
     if (newer !== 0) { if (last !== null && newer !== last) flips++; last = newer; }
     before = newer; op.unshift(older);
   }
-  const whole = ends.length > 0 && !openRevenue && !openSigns;
-  return { years: ends.length, rev: whole ? rev : [], op: whole ? [...(ends.length > 1 ? [signNewer[0]] : []), ...op] : [], fall, flips, openRevenue, openSigns };
+  const earlier = Math.max(0, withoutPair.filter((end) => !ends.length || (inside(end) && end < ends.at(-1))).slice(0, most - ends.length).length - (ends.length ? 0 : 1)); // one between two ends is a link by its days
+  if (earlier) { links += earlier; openSigns += earlier; openRevenue += earlier; }
+  const whole = ends.length > 0 && !openRevenue && !openSigns, noResult = links > 0 && !earlier && ends.slice(1).every((_, i) => noOperatingIncome[i] === true);
+  return { years: ends.length, links, noResult, rev: whole ? rev : [], op: whole ? [...(ends.length > 1 ? [signNewer[0]] : []), ...op] : [], fall, flips, openRevenue, openSigns };
 }
 // cycleSeriesPair: liefert BEIDE Daempfer-Beine (op, rev) aus EINER kohaerenten Quelle. secAnnual (tief) NUR
 // wenn BEIDE Felder present-tief >= Yahoo sind, sonst fuer BEIDE Yahoo-4J. KOHAERENZ-ZWANG: sonst koennten
@@ -792,7 +799,11 @@ function cycleSeriesPair(s) {
 // Jahr (Fonds-/Buchungsartefakt) -> Signal 0 (konservativ). ddThreshold null (Degeneration) -> 0. BEIDE Beine
 // aus DERSELBEN cycleSeriesPair-Quelle (sec-bevorzugt, tief) -> refresh-robust + kohaerent.
 function cycleSignal(s, ddThreshold, legacy = false) {
-  if (isOfficialRecord(s)) { const [least, most] = cycleBounds(s, ddThreshold, legacy); return least === most ? least : 0; } // open: no deduction and a mark on the row
+  if (isOfficialRecord(s)) {
+    const [least, most] = cycleBounds(s, ddThreshold, legacy);
+    if (least !== most) throw new Error(`[score] ${tickerOf(s)}: the cycle deduction is open, no factor stands for it (cycleHold)`);
+    return least;
+  }
   const { op, rev } = cycleSeriesPair(s);
   if (op.length < 3) return 0;
   if (oscExcess(op) < 1) return 0;
@@ -809,22 +820,29 @@ function cycleWeight(excess, dd, ddThreshold, legacy) {
   if (dd >= CYCLE_RAMP_HI * ddThreshold) return excess;
   return excess * Math.max(0, Math.min(1, (dd - CYCLE_RAMP_LO * ddThreshold) / (CYCLE_RAMP_WIDTH * ddThreshold)));
 }
-/** The least and the most signal the proven pairs allow: an open pair hides at most one change of sign, or a fall of any size. Equal ends: proven. */
+/** The least and the most signal the proven pairs allow: an open link hides at most one change of sign, or a fall of any size. Equal ends: proven. */
 function cycleBounds(s, ddThreshold, legacy = false) {
-  const { years, fall, flips, openRevenue, openSigns } = comparedYears(s), signal = (f, dd) => cycleWeight(Math.max(0, f - 1), dd, ddThreshold, legacy);
-  if (years < 3 || ddThreshold === null) return [0, 0];
+  const { links, fall, flips, openRevenue, openSigns } = comparedYears(s), signal = (f, dd) => cycleWeight(Math.max(0, f - 1), dd, ddThreshold, legacy);
+  if (links < 2) return [0, 0]; // fewer than three fiscal years, as today
+  // No threshold learned: a whole chain has no deduction, as today. An open one stays open, or a store without any pairs would give every firm factor 1.
+  if (ddThreshold === null) return [0, openRevenue || (openSigns && fall > 0) ? Math.max(0, flips + openSigns - 1) : 0];
   return [signal(flips, fall), signal(flips + openSigns, openRevenue ? 1 : fall)];
 }
+const CYCLE_OPEN = 'Rang offen, Zyklusabschlag nicht vollständig belegt.'; // these words stand in the place of the rank (method decision of 2026-12-28, D)
+const CYCLE_REASONS = { 'cycle-year-missing': 'Für mindestens ein Geschäftsjahr fehlt der belegte Vergleich mit dem Jahr davor.', 'cycle-no-operating-result': 'Die Firma weist in ihren Jahresberichten kein Betriebsergebnis aus.' };
 /**
- * Whether a missing pair of years leaves the cycle deduction of an official record open.
- * @param {object} s Snapshot. @param {number|null} ddThreshold Learned threshold. @returns {boolean} False for every record of today.
+ * Why the score and the rank of a firm stay open: a missing link between two fiscal years can change its cycle deduction. Neither no deduction nor the least
+ * proven one may then stand for it (method decision of 2026-12-28, D). A firm that never prints an operating result is told apart, for no better filing closes that.
+ * @param {object} s Snapshot. @param {number|null} ddThreshold Learned threshold. @returns {{reason: string, reasonText: string, cycleDeductionAtLeast: number}|null}
+ *   cycleDeductionAtLeast: the proven part of the deduction, 0 for "at least zero"; a proven zero is no hold but the factor 1. null when decided, and for every record of today.
  */
-function cycleOpen(s, ddThreshold) {
-  if (!isOfficialRecord(s)) return false;
+function cycleHold(s, ddThreshold) {
+  if (!isOfficialRecord(s)) return null;
   const [least, most] = cycleBounds(s, ddThreshold);
-  return least !== most;
+  if (least === most) return null;
+  const reason = comparedYears(s).noResult ? 'cycle-no-operating-result' : 'cycle-year-missing';
+  return { reason, reasonText: `${CYCLE_OPEN} ${CYCLE_REASONS[reason]}`, cycleDeductionAtLeast: round3(1 - 1 / (1 + CYCLE_DAMPER_KD * least)) };
 }
-const CYCLE_OPEN_TEXT = 'Schwankung nicht vollständig belegt';
 // Daempfer 1/(1+kd*signal) in (0,1]; signal=0 -> Faktor EXAKT 1.0 (byte-identisch).
 const cycleDamperFactor = (s, ddThreshold) => 1 / (1 + CYCLE_DAMPER_KD * cycleSignal(s, ddThreshold));
 const cycleDamperFactorLegacy = (s, ddThreshold) => 1 / (1 + CYCLE_DAMPER_KD * cycleSignal(s, ddThreshold, true));
@@ -1413,13 +1431,16 @@ function scoreUniverse(snapshots, formulas, opts = {}) {
       // 2.11 Stufe A: Faktor-Breakdown roh erfassen (Rundung + shrink-Ratio erst im Export). _scorePreFactor =
       // Score nach EB+C4, VOR den 3 multiplikativen Post-Faktoren -> final == _scorePreFactor*burn*growth*cycle.
       const burn = burnPressFactor(e.snapshot);
+      // W17: an open deduction leaves score and rank open. The firm keeps its place in what the others are measured with, and leaves the ranking in step 3.
+      e._cycleHold = cycleHold(e.snapshot, cycleDDThreshold);
+      if (e._cycleHold) { e.score = null; continue; }
       const cyc = cycleDamperFactor(e.snapshot, cycleDDThreshold);
       const cycLegacy = cycleDamperFactorLegacy(e.snapshot, cycleDDThreshold);
       e._scorePreFactor = e.score;
       e._factorBurn = burn; e._factorGrowth = boost; e._factorCycle = cyc;
       e._factorCycleLegacy = cycLegacy;
-      const compared = comparedYears(e.snapshot); // W17: null for a record of today, so its row gets neither field
-      if (compared) { e._cycleYears = compared.years; e._cycleOpen = cycleOpen(e.snapshot, cycleDDThreshold); }
+      const compared = comparedYears(e.snapshot); // W17: null for a record of today, so its row does not get the field
+      if (compared) e._cycleYears = compared.years;
       // Same multiplication order as the old head, without dividing a rounded score.
       e.scoreCycleLegacy = e.score * burn * boost * cycLegacy;
       e.score = e.score * burn * boost * cyc;
@@ -1501,6 +1522,8 @@ function scoreUniverse(snapshots, formulas, opts = {}) {
 
   // 3. Overview-Metrik anhaengen + interne Felder entfernen
   for (const e of results) {
+    if (e._cycleHold) Object.assign(e, e._cycleHold, { action: 'exclude', board: e.formulaId, boardTrack: e.track, rankedOtherwise: rankCapable(...e.coverageAxes.split('/').map(Number)), formulaId: null, track: null });
+    delete e._cycleHold;
     if (e.action === 'route') {
       // growthBounds mitgeben: die Begleitspalte ist dieselbe Kennzahl wie die Achse
       // und muss identisch geklemmt sein (R-Gate 2.R, Fund F6-1).
@@ -1617,7 +1640,6 @@ function breakdown(e) {
     scoreCycleLegacy: round1(e.scoreCycleLegacy),
     axisBreakdown,
     ...(e._cycleYears !== undefined && { cycleYears: e._cycleYears }), // fiscal years compared, seven at most; fewer is a shorter history
-    ...(e._cycleOpen && { cycleOpen: CYCLE_OPEN_TEXT }),
     ...measured,
   };
 }
@@ -1783,7 +1805,7 @@ module.exports = { scoreUniverse, routeEntry, rankBy, trackOf, rawAxisValue, pro
   CYCLE_RAMP_LO, CYCLE_RAMP_HI, CYCLE_RAMP_WIDTH,
   // PHASE 4 (Refresh-Robustheit via committete SEC-Tiefe): fuer TDD
   normSec, cycleSeriesPair,
-  comparedYears, cycleBounds, cycleOpen, // W17: the cycle on year pairs, official records only
+  comparedYears, cycleBounds, cycleHold, // W17: the cycle on year pairs, official records only
   // 2.10 (n-bewusste Scores): fuer TDD der synthetischen Kohorten-Tests
   shrinkToNeutral, SHRINK_K, MIN_COHORT_N,
   // 5.2 Small-Cap-Board: reine Funktion, additiv exportiert fuer den Coverage-Floor (run-screener.js)

@@ -155,6 +155,8 @@ function zeile(e) {
     revGrowthYoYPct: !suspekt && !shownGrowthHold(e.snapshot) && Number.isFinite(e.revGrowthYoYPct) ? e.revGrowthYoYPct : null,
     // Official figures only: the board below whose ranking the firm is listed without a rank, and why in German (routeEntry in score.js).
     ...(e.board && { board: e.board, reasonText: e.reasonText }),
+    // Open cycle deduction: the side of that board, the proven part of the deduction (0 is "at least zero"; it is no final factor), and whether its axes give a rank.
+    ...(e.boardTrack && { track: e.boardTrack, cycleDeductionAtLeast: e.cycleDeductionAtLeast, rankedOtherwise: e.rankedOtherwise }),
   };
 }
 

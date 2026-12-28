@@ -19,6 +19,11 @@ const F = JSON.parse(zlib.gunzipSync(fs.readFileSync(path.join(__dirname, 'fixtu
 // The stored statements are older than the mark of the year before. Without it the margin trajectory is empty everywhere, and a vendor value in the older
 // quarters would be cut away unseen; so the mark is set here. It says nothing about the real basis of these firms.
 for (const s of F.statements) for (const q of s.quarters || []) for (const line of ['revenue', 'operatingIncome']) if (q[line]) q[line].yearAgo = 'unchanged';
+// They are older than the year pairs of the cycle deduction, too, and without any pair no firm gets a rank (tests/scoring/compared-years.test.js). Even years for all, for the same reason.
+for (const s of F.statements) {
+  const ends = (s.years || []).map((y) => y.end), even = (start) => ({ newer: 1, older: 1, start, unit: s.currency, concept: 'x' });
+  if (ends.length && !s.yearPairs) s.yearPairs = { ends, pairs: ends.slice(1).map((older, i) => ({ newer: ends[i], older, accn: '0000000000-26-000001', form: '10-K', filed: '2026-03-01', source: 'page', revenue: even(older), operatingIncome: even(older) })) };
+}
 const TMP = fs.mkdtempSync(path.join(os.tmpdir(), 'official-poison-'));
 const put = (name, value) => { const f = path.join(TMP, name); fs.mkdirSync(path.dirname(f), { recursive: true }); fs.writeFileSync(f, value); };
 put('size/listings.json', JSON.stringify(F.size)); put('dates/listings.json', JSON.stringify(F.dates)); put('admission/listings.json', JSON.stringify(F.admission)); put('admission/report.json', JSON.stringify({ asOf: F.asOf }));

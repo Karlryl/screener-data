@@ -5,7 +5,7 @@ const { officialSnapshot } = require('../lib/official-snapshot.js');
 const { officialStatements } = require('../lib/sec-official-statements.js');
 const { yearPairs } = require('../lib/sec-long-years.js');
 const { cycleYears, refuseMeasured, OPTION } = require('../lib/cycle-window.js');
-const { comparedYears } = require('../src/scoring/score.js');
+const { comparedYears, cycleHold } = require('../src/scoring/score.js');
 const { capitalEfficiency, roicStability } = require('../src/scoring/axes.js');
 const load = (...at) => JSON.parse(fs.readFileSync(path.join(__dirname, 'fixtures', ...at), 'utf8'));
 const RAW = load('official-snapshot', 'raw.json').AIR, PARTS = load('official-snapshot', 'parts.json'), ASOF = '2026-12-19';
@@ -16,7 +16,8 @@ const build = (statements, raw = RAW) => officialSnapshot(raw, { statements, fx:
 
 test('changes and signs only, each with its filing; everything else in the record stays as it was', () => {
   const { snapshot, sources, empty } = build(fbin), box = snapshot.yearPairs, { yearPairs: gone, ...without } = fbin, plain = build(without);
-  assert.deepEqual(Object.keys(box), ['ends', 'revenueChange', 'signNewer', 'signOlder']);
+  assert.deepEqual(Object.keys(box), ['ends', 'revenueChange', 'signNewer', 'signOlder', 'noOperatingIncome', 'withoutPair']);
+  assert.deepEqual([box.noOperatingIncome.slice(0, 6), box.withoutPair], [Array(6).fill(false), []]);
   assert.ok(box.ends.length >= 7 && box.revenueChange.length === box.ends.length - 1);
   assert.deepEqual(box.revenueChange.slice(0, 6).map((x) => Math.round(x * 1000) / 1000), [0.968, 0.996, 0.98, 0.984, 1.326, 1.057]);
   assert.ok([...box.signNewer.slice(0, 6), ...box.signOlder.slice(0, 6)].every((x) => x === 1));
@@ -38,8 +39,23 @@ test('an open pair is null with its reason; a pair with a flaw is refused, the o
 test('pairs that do not belong to the fiscal years of the record give no history at all', () => {
   for (const fn of [(y) => y.ends.shift(), (y) => { y.pairs[2].older = '2021-12-31'; }, (y) => { y.ends = y.ends.slice(1); y.pairs = y.pairs.slice(1); }]) {
     const { snapshot, empty } = build(change((c) => fn(c.yearPairs)));
-    assert.deepEqual([snapshot.yearPairs, empty['yearPairs.ends[0]']], [{ ends: [], revenueChange: [], signNewer: [], signOlder: [] }, 'refused:pairs-do-not-fit-the-fiscal-years']);
+    assert.deepEqual([snapshot.yearPairs, empty['yearPairs.ends[0]']], [{ ends: [], revenueChange: [], signNewer: [], signOlder: [], noOperatingIncome: [], withoutPair: fbin.years.map((y) => y.end) }, 'refused:pairs-do-not-fit-the-fiscal-years']);
+    assert.equal(cycleHold(snapshot, 0.2).reason, 'cycle-year-missing', 'a refused chain is no short history');
   }
+});
+
+test('the record says where a statement was read and prints no operating result, and which years no pair covers', () => {
+  const flags = (fn) => { const { snapshot, empty } = build(change((c) => c.yearPairs.pairs.forEach((p, i) => { if (i < 6) fn(p, i); }))); return [snapshot.yearPairs.noOperatingIncome.slice(0, 6), empty['yearPairs.noOperatingIncome[2]'], cycleHold(snapshot, 0.01)?.reason ?? null]; };
+  const without = (why, source = 'page') => (p) => { delete p.operatingIncome; p.open = { operatingIncome: why }; p.source = source; p.revenue.newer = p.revenue.older / 2; };
+  assert.deepEqual(flags(without('not-on-statement')), [Array(6).fill(true), undefined, 'cycle-no-operating-result']);
+  // Another reason is no proof: a row under another name, a filing nobody read, a figure of companyfacts without its page.
+  for (const why of ['label-names-another-line', 'not-in-the-filing', 'withdrawn-by-issuer', 'no-filing-prints-both-years']) assert.deepEqual(flags(without(why)), [Array(6).fill(null), 'statements:' + why, 'cycle-year-missing'], why);
+  assert.deepEqual(flags(without('not-on-statement', 'companyfacts')), [Array(6).fill(null), 'statements:not-on-statement', 'cycle-year-missing']);
+  assert.deepEqual(flags((p, i) => without(i === 2 ? 'not-in-the-filing' : 'not-on-statement')(p)), [[true, true, null, true, true, true], 'statements:not-in-the-filing', 'cycle-year-missing'], 'a mixed history');
+  // Tanger: seven years in the statements, one end in the chain. Healthcare Realty: the years before belong to another history and are no gap.
+  const one = change((c) => { c.yearPairs.ends.length = 1; c.yearPairs.pairs = []; }), cut = structuredClone(one); cut.yearPairs.cut = { filed: '2026-01-01', year: '2024-12-31', why: 'other-figures-for-the-year-before' };
+  assert.deepEqual([build(one).snapshot.yearPairs.withoutPair, cycleHold(build(one).snapshot, 0.2)?.reason], [fbin.years.slice(1).map((y) => y.end), 'cycle-year-missing']);
+  assert.deepEqual([build(cut).snapshot.yearPairs.withoutPair, cycleHold(build(cut).snapshot, 0.2)], [[], null]);
 });
 
 test('nothing of the vendor passes: neither its long series nor a block of this name', () => {
