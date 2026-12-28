@@ -88,10 +88,27 @@ test('silent on an old series, a foreign price, missing or broken input', () => 
   const s = listing({ high: 100, price: 100 }), old = weekdays('2026-12-18', 40).map(date => ({ date, close: TWO[date] ?? 100 }));
   assert.equal(highContradicted(old, s, DATA_DAY), false, 'newest close 8 days old');
   assert.equal(highContradicted([...bars(TWO), { date: '2026-12-28', close: 100 }], s, DATA_DAY), false, 'a close after the data day');
-  assert.equal(highContradicted(bars(TWO), listing({ high: 100, price: 103 }), DATA_DAY), false);
+  const foreign = listing({ high: 100, price: 103 }); foreign.marketCap.regularMarketTime = '2026-12-25T21:00:00.000Z';
+  assert.equal(highContradicted(bars(TWO), foreign, DATA_DAY), false, 'a quote of the same day must be the newest close');
   for (const series of [undefined, null, [], [null, {}, { date: 'x', close: 1 }, { date: '2026-12-08', close: NaN }]]) assert.equal(highContradicted(series, s, DATA_DAY), false);
   for (const broken of [undefined, {}, { metrics: {} }, { ...s, metrics: { fiftyTwoWeekHigh: { value: 100 } } }, { ...s, price: null }, { ...s, meta: undefined }]) assert.equal(highContradicted(bars(TWO), broken, DATA_DAY), false);
   assert.equal(highContradicted(bars(TWO), listing({ high: 112, price: 100, pulledOn: '2026-12-26' }), DATA_DAY), false, 'a high of the day, as PR #264 writes it');
+});
+
+test('quote one day ahead of the newest close (CTY on 23.12.2026): a rise does not silence the rule, every doubt about the scale does', () => {
+  const all = closes('CTY'), upTo = day => all.filter(b => b.date <= day), price = all.find(b => b.date === '2026-12-22').close, last = upTo('2026-12-21').at(-1).close;
+  const run = ({ p = price, time = '2026-12-22T21:00:00.000Z', by = 1 } = {}) => {
+    const s = snap('CTY', { ...firms.CTY, price: p }); s.marketCap.regularMarketTime = time;
+    return highContradicted(upTo('2026-12-21').map(b => ({ ...b, close: b.close * by })), s, '2026-12-23');
+  };
+  assert.ok(price / last > 1.04 && price / last < 1.05, 'the real step, more than PRICE_REL');
+  assert.equal(distance(price, firms.CTY.high), 0, 'shown on 23.12.2026');
+  assert.ok(distance(price, Math.max(...all.filter(b => b.date <= '2026-12-22').map(b => b.close))) < -15, 'right by the own closes');
+  assert.equal(run(), true);
+  for (const time of [null, '2026-12-21T21:00:00.000Z', '2026-12-18T21:00:00.000Z', '2026-12-24T21:00:00.000Z']) assert.equal(run({ time }), false, 'quote time ' + time);
+  for (const by of [1.1, 1.2, 1.25, 1.5, 2, 100]) assert.equal(run({ by }), false, 'closes in a unit ' + by + ' times too large');
+  for (const by of [0.01, 0.1, 0.5, 2 / 3]) assert.equal(run({ by }), false, 'closes in a unit ' + by + ' times too small');
+  for (const cut of [1.05, 1.1, 1.2, 1.5, 2]) assert.equal(run({ p: last / cut }), false, 'a price below the newest close, as after a bonus issue');
 });
 
 const YEAR = weekdays('2026-12-25', 300);
@@ -107,13 +124,17 @@ function randomState(rnd) {
   const factor = splitAt === null ? 1 : pick([1.5, 2, 3, 10, 0.5, 0.1]), restated = rnd() < 0.5;
   const unitAtPull = splitAt !== null && splitAt > at ? factor : 1;
   const lastYear = (from, to) => { let m = 0; for (let i = 0; i <= to; i++) if (days[i] >= from) m = Math.max(m, high[i]); return m; };
-  const trueHigh = lastYear('2025-12-26', n - 1), highAtPull = lastYear(iso(Date.parse(pulledOn) - 365 * DAY), at) * unitAtPull;
+  // The quote can be a day or two ahead of the closes, sometimes over a small bonus issue on its own day that no close shows yet.
+  const lag = rnd() < 0.3 ? 1 + Math.floor(rnd() * 2) : 0, bonus = lag && rnd() < 0.3 ? pick([1.1, 1.2, 1.25]) : 1;
+  const ex = path_[n - 1] / path_[n - 1 - lag] < Math.sqrt(bonus) ? bonus : 1; // a rise that hides most of a bonus issue is outside what closes can show
+  const trueHigh = Math.max(lastYear('2025-12-26', n - 2) / ex, high[n - 1]), highAtPull = lastYear(iso(Date.parse(pulledOn) - 365 * DAY), at) * unitAtPull;
   let rows = path_.map((close, i) => ({ date: days[i], close: close * (!restated && splitAt !== null && i < splitAt ? factor : 1) }));
   const did = new Set([splitAt === null ? 'no split' : splitAt > at ? 'split after the pull' : 'split before the pull']);
-  for (let k = Math.floor(rnd() * 4), i = at + 1; k > 0 && i < n - 1; k--) { // wrong single days, some carried to the next day or doubled
-    i += Math.floor(rnd() * 8); if (i >= n - 1) break;
+  if (lag) { rows = rows.slice(0, n - lag); did.add('quote ahead'); } if (ex > 1) did.add('bonus issue on the quote day');
+  for (let k = Math.floor(rnd() * 4), i = at + 1; k > 0 && i < n - 1 - lag; k--) { // wrong single days, some carried to the next day or doubled
+    i += Math.floor(rnd() * 8); if (i >= n - 1 - lag) break;
     rows[i].close *= Math.exp((rnd() - 0.4) * pick([0.1, 0.4, 1.4])); did.add('wrong day');
-    if (rnd() < 0.3 && i + 1 < n - 1) { rows[i + 1].close = rows[i].close; did.add('wrong day carried'); i++; }
+    if (rnd() < 0.3 && i + 1 < n - 1 - lag) { rows[i + 1].close = rows[i].close; did.add('wrong day carried'); i++; }
     i += 2;
   }
   if (rnd() < 0.3) { for (let k = 0; k < 5; k++) rows.push({ ...pick(rows) }); did.add('doubled rows'); }
@@ -123,7 +144,7 @@ function randomState(rnd) {
   const pull = Math.exp((rnd() - 0.5) * 6), now = rnd() < 0.6 ? pull * (1 + (rnd() - 0.5) * 0.3) : pull;
   if (now !== pull) did.add('rate moved');
   const kind = rnd(), change = kind < 0.1 ? { reporting: 'USD' } : kind < 0.2 ? { stampedOn: '2026-01-05' } : kind < 0.4 ? { currency: 'USD', pull: 1, now: 1 } : {};
-  const price = path_[n - 1] * (1 + (rnd() - 0.5) * 0.004);
+  const price = path_[n - 1] / ex * (1 + (rnd() - 0.5) * 0.004);
   const s = listing({ high: highAtPull, price, pulledOn, pull, now, ...change }), rate = change.now ?? now;
   return { rows, s, pulledOn, highAtPull, did, shown: distance(price * rate, highAtPull * (change.pull ?? pull)), truth: distance(price, trueHigh) };
 }
@@ -150,7 +171,7 @@ test('random price series against the oracle: never an untrue sentence, never a 
   console.log(states + ' states: ' + JSON.stringify(result));
   assert.deepEqual(result.faults, {});
   assert.ok(result.held > states / 200, 'the rule is not silent everywhere');
-  for (const d of ['no split', 'split after the pull', 'split before the pull', 'wrong day', 'wrong day carried', 'doubled rows', 'series ends early', 'shuffled', 'rate moved']) assert.ok(result.seen[d] > 0, 'held at least once with: ' + d);
+  for (const d of ['no split', 'split after the pull', 'split before the pull', 'wrong day', 'wrong day carried', 'doubled rows', 'series ends early', 'shuffled', 'rate moved', 'quote ahead']) assert.ok(result.seen[d] > 0, 'held at least once with: ' + d);
   // The oracle itself must be able to fail: the first version's idea, one higher close in the mixed currency, breaks both promises.
   const naive = sweep(state => state.rows.some(b => b.date > state.pulledOn && b.close > 1.03 * state.s.metrics.fiftyTwoWeekHigh.value / state.s.meta.tradingFxRateApplied), 3000);
   assert.ok(naive.faults['untrue sentence'] > 0 && naive.faults['right value emptied'] > 0);
