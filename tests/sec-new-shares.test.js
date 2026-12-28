@@ -104,6 +104,9 @@ test('unclear and not read give no lower bound', () => {
     assert.equal(size(out).marketCapLowerBound, null);
     const bounded = applyNewShares({ ...record(), value: null, reason: 'class-not-listed' }, { result, issues: [] });
     assert.equal(bounded.reason, reason);
+    // The same for every reason that leaves a bound, a split after the count among them; a reason without a bound stays.
+    for (const more of [{ reason: 'other-classes-not-excluded' }, { reason: 'count-with-a-second-axis' }, { reason: 'corporate-action-after-count:split-in-8-K', oldCountIsLow: true }]) assert.equal(applyNewShares({ ...record(), value: null, ...more }, { result, issues: [] }).reason, reason, more.reason);
+    assert.equal(applyNewShares({ ...record(), value: null, reason: 'corporate-action-after-count:split-in-8-K' }, { result, issues: [] }).reason, 'corporate-action-after-count:split-in-8-K');
   }
 });
 test('a value already empty for a merger keeps that reason, no new shares keeps everything', () => {
