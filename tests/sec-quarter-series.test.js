@@ -76,6 +76,57 @@ test('a second filing is named only where there is exactly one and the record kn
   assert.equal(make(['0000000009-26-000000', '0000000009-26-000077']), undefined, 'a filing the record does not know is not made up');
 });
 
+/** Real records of the reader for two firms that print no gross profit. */
+const CALCULATED_GROSS = JSON.parse(fixture('sec-quarter-series', 'calculated-gross.json'));
+
+test('a gross profit the reader calculated is empty in the series with its reason, and the firm keeps everything else (Alphabet, Corcept)', () => {
+  for (const [ticker, cik, revenue, annual, filed] of [['GOOGL', '0001652044', 127577000000, '0001652044-26-000018', '2026-02-05'], ['CORT', '0001088856', 340472000, '0001628280-26-011091', '2026-02-24']]) {
+    // The filing day of the annual report comes from companyfacts, as in readSeries.
+    const facts = { facts: { 'us-gaap': { Assets: { units: { USD: [{ end: '2025-12-31', val: 1, accn: annual, form: '10-K', filed }] } } } } };
+    const r = Object.values(CALCULATED_GROSS).find((x) => x.cik === cik), { firm, reason } = L.firmSeries(r, facts), file = JSON.parse(L.firmText(ticker, firm));
+    assert.ok(r.quarters.every((q) => q.grossProfit.derivation === 'revenue-less-cost-of-revenue' && q.grossProfit.uncertainty > 0), 'the reader has the figure');
+    assert.deepEqual([reason, L.firmErrors(file)], [null, []], ticker);
+    assert.deepEqual(file.quarters.map((q) => q.grossProfit), r.quarters.map(() => ({ value: null, reason: 'not-on-statement' })));
+    assert.ok(file.quarters.every((q) => [q.revenue, q.operatingIncome, q.netIncome].every((c) => c.value !== null)) && file.quarters[0].revenue.value === revenue);
+    assert.equal(file.quarters[3].revenue.basis.form, '10-Q', 'the calculated fourth quarter of the revenue stands as before');
+    // The same record as a reader without the calculation gives it: the file is the same, byte for byte.
+    const before = clone(r); for (const q of before.quarters) q.grossProfit = { value: null, reason: 'not-on-statement' };
+    assert.equal(L.firmText(ticker, firm), L.firmText(ticker, L.firmSeries(before, facts).firm));
+  }
+  // Its period must not decide the period of the quarter either (constructed): two lines against one.
+  const two = (gross) => one((x) => { const q = x.quarters[1]; for (const n of ['operatingIncome', 'netIncome']) q[n].start = '2026-03-30'; q.grossProfit = gross(q.grossProfit); }).firm.quarters[1];
+  assert.deepEqual(two((g) => ({ ...g, derivation: 'revenue-less-cost-of-revenue', uncertainty: 1 })), two(() => ({ value: null, reason: 'not-on-statement' })));
+});
+
+test('every mark the reader can write has its place in the series, and a mark nobody knows refuses the firm', () => {
+  // The marks as they stand in the source of the reader and of every file it loads, so that a new one turns this red until its place is decided.
+  const seen = new Map(), dir = path.join(__dirname, '..', 'lib');
+  const load = (name) => { if (seen.has(name)) return; const text = fs.readFileSync(path.join(dir, name), 'utf8'); seen.set(name, text); for (const m of text.matchAll(/require\('\.\/([\w-]+\.js)'\)/g)) load(m[1]); };
+  load('sec-official-statements.js');
+  const marks = new Set(), names = new Set(), quoted = (s) => { for (const m of s.matchAll(/'([^']+)'/g)) marks.add(m[1]); };
+  for (const text of seen.values()) {
+    const code = text.replace(/\/\*[\s\S]*?\*\//g, '').replace(/^\s*\/\/.*$/gm, '');
+    for (const [, value] of code.matchAll(/\bderivation: ?((?:\w+\(\w+\)|[^,(){}])+)/g)) { quoted(value); for (const m of value.replace(/'[^']*'/g, '').replace(/^.*\?/, '').matchAll(/[A-Za-z_][\w.]*/g)) names.add(m[0]); }
+    for (const [, value] of code.matchAll(/(?<![.\w])add\(([^,{]+),/g)) quoted(value);
+    for (const [, value] of code.matchAll(/tableReader\([^)]*, ('[^']+')\)/g)) quoted(value);
+    for (const [, value] of code.matchAll(/\bconst CALCULATED = ('[^']+')/g)) quoted(value);
+  }
+  assert.deepEqual([...names].sort(), ['CALCULATED', 'first.derivation', 'ocf.derivation', 'q.derivation', 'revenue.derivation', 'w.derivation'], 'handed on from a cell that was marked before');
+  const shown = ['reported-3M', 'YTD-minus-YTD', 'year-minus-9M', 'year-minus-three-quarters'], emptied = ['revenue-less-cost-of-revenue'];
+  // These stand on a year, a balance sheet, a share count or a ratio, or on a quarter that is empty; never on one of the four lines of a quarter.
+  const elsewhere = ['restatement-conflict', 'reported-year', 'reported-date', 'calculated-year', 'printed-year', 'sign-only', 'sum-of-two-lines', 'sum-of-four-quarters', 'against-year-ago', 'against-own-comparison', 'ratio', 'operating-income-plus-depreciation'];
+  assert.deepEqual([...marks].sort(), [...shown, ...emptied, ...elsewhere].sort());
+  const marked = (name, derivation) => { const firm = one((r) => Object.assign(r.quarters[1][name], { derivation }, derivation !== 'reported-3M' && { uncertainty: 1 })).firm; return [firm.quarters[1][name], L.firmErrors(JSON.parse(L.firmText('AAA', firm)))]; };
+  for (const name of L.LINES) {
+    for (const d of shown) { const [c, wrong] = marked(name, d); assert.deepEqual([c.value, c.derivation, c.uncertainty, wrong], [101, d, d === 'reported-3M' ? undefined : 1, []], name + ' ' + d); }
+    for (const d of [...elsewhere, 'a-mark-nobody-knows']) assert.match(marked(name, d)[1].join(), new RegExp(name + ': fields'), name + ' ' + d);
+  }
+  for (const d of emptied) {
+    assert.deepEqual(marked('grossProfit', d), [{ value: null, reason: 'not-on-statement' }, []]);
+    for (const name of ['revenue', 'operatingIncome', 'netIncome']) assert.match(marked(name, d)[1].join(), new RegExp(name + ': fields'), 'it is a mark of the gross profit alone');
+  }
+});
+
 test('a missing quarter stays a gap; an empty one keeps its place only when its days are known', () => {
   const empty = (r, i) => { for (const n of L.LINES) r.quarters[i][n] = { value: null, reason: 'quarter-not-derivable' }; };
   assert.deepEqual(ends(one((r) => r.quarters.splice(1, 1)).firm), ['2026-09-30', '2026-03-31', '2025-12-31'], 'not closed up');
