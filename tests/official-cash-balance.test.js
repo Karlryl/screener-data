@@ -361,6 +361,14 @@ test('without the official list every firm has the same amounts, only what needs
   assert.deepEqual([file.counts.listed, file.counts.fromStatements], [0, 1]); reason(row.margins.freeCashFlow, 'revenue-not-in-the-official-list');
   assert.deepEqual(build({ ...i, view: null, exitOf: () => 'business-left-after-the-report' }).file.without, [{ ticker: 'AAA', reason: 'business-left-after-the-report' }]);
 });
+test('the rounding list names one listing of a firm and holds for all of them', () => {
+  const head = 'ticker,line,kind,end,change,amount,why,uncertaintyOld,uncertaintyNew\n', i = input();
+  i.view.rows.push({ ...parts().view, ticker: 'AAA-B' }); i.shares.push({ ...parts().listing, ticker: 'AAA-B' }); i.size.push({ ...i.size[0], ticker: 'AAA-B' });
+  for (const named of ['AAA', 'AAA-B']) {
+    i.rounding = readRounding(head + `${named},capex,twelve-months,${END},emptied,40,too-rough,,`);
+    for (const row of build(i).file.rows) assert.match(row.cash.freeCashFlowTtm.reason, /^rounding:/, `${row.ticker}, the list names ${named}`);
+  }
+});
 test('a list of another day, schema or without twelve months stops', () => {
   const bad = (change) => { const i = input(); change(i); return () => build(i); };
   assert.throws(bad((i) => { i.view.asOf = '2026-12-18'; }), /not of/);

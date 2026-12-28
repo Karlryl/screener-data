@@ -19,7 +19,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const zlib = require('node:zlib');
 const { writeFileAtomic } = require('../lib/atomic-write.js');
-const { applyRounding } = require('../lib/official-parts.js');
+const { applyRounding, roundingByFirm } = require('../lib/official-parts.js');
 const { statementPages, readPage } = require('../lib/sec-statement-page.js');
 const { fromPage } = require('../lib/sec-printed-lines.js');
 const { exitTable, businessExit } = require('../lib/sec-business-exits.js');
@@ -40,7 +40,7 @@ function byTicker(rows, name) {
   return map;
 }
 
-/** Rows of changes.csv by listing; a row that cannot be read is an error, never skipped. */
+/** Rows of changes.csv by the listing they stand under, one per firm; a row that cannot be read is an error, never skipped. */
 function readRounding(text) {
   const [head, ...lines] = text.trim().split(/\r?\n/), columns = head.split(','), out = new Map();
   for (const need of ['ticker', 'line', 'kind', 'end', 'change', 'amount', 'why']) if (!columns.includes(need)) throw new Error('rounding list: no column ' + need);
@@ -84,14 +84,13 @@ function build({ view, records, rounding, shares, size, marks = {}, factsOf, pri
   if (view && view.asOf !== asOf) throw new Error(`official list is of ${view.asOf}, not of ${asOf}`);
   const listed = view ? byTicker(view.rows, 'official list') : new Map(), listings = byTicker(shares, 'share report'), sizes = byTicker(size, 'size report');
   if (view && ![...listed.values()].some((r) => r.twelveMonths)) throw new Error('official list: no row has the block twelveMonths');
-  const rows = [], without = [], filled = {}, reasons = {}, wanted = new Map(listed), corrections = new Map(), refused = new Map(), passed = new Set([...listed.values()].map((r) => r.cik));
+  const rows = [], without = [], filled = {}, reasons = {}, wanted = new Map(listed), refused = new Map(), passed = new Set([...listed.values()].map((r) => r.cik));
   for (const w of view?.without || []) if (listings.has(w.ticker) && !NEEDS_OF_THE_LIST.has(w.reason)) refused.set(listings.get(w.ticker).cik, w.reason);
   for (const [ticker, l] of listings) {
     const r = records.get(l.cik), newest = r?.newest;
     if (!listed.has(ticker)) wanted.set(ticker, { ticker, cik: l.cik, name: r?.name ?? null, currency: r?.currency, end: newest?.end, newestFiled: newest?.filed ?? null, newestUrl: newest?.accn ? filingUrl(l.cik, newest.accn) : null });
   }
-  // The rounding list names a firm by one of its listings, not always by that of the official list.
-  for (const [ticker, found] of rounding) corrections.set(wanted.get(ticker)?.cik ?? ticker, found);
+  const corrections = roundingByFirm(rounding, (t) => (listings.get(t) || listed.get(t))?.cik);
   for (const [ticker, row] of [...wanted].sort(([a], [b]) => (a < b ? -1 : 1))) {
     const no = passed.has(row.cik) || !records.has(row.cik) ? null : refused.get(row.cik) ?? exitOf(row.cik);
     if (no) { without.push({ ticker, reason: no }); continue; }

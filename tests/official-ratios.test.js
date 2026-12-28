@@ -341,6 +341,7 @@ check('dividend yield: declared dividends over the price; unknown is never zero'
   const of = (coverClasses) => dividendYield(firm(), cash(), { ...eps, coverClasses }).reason;
   for (const c of [{ classes: [{ symbols: ['MRVL'] }, { symbols: ['MRVLB'] }] }, { classes: [{ symbols: ['OTHR'] }] }]) assert.equal(of(c), 'dividend-share-base-unproven', JSON.stringify(c));
   for (const c of [null, {}, { reason: 'receipts-registered' }]) assert.equal(of(c), 'cover-classes-not-read', JSON.stringify(c));
+  assert.equal(dividendYield({ ...firm(), marketCap: { asOf: '2026-12-18' } }, cash(), eps).reason, 'dividend-share-base-unproven', 'a value that is not there at all');
   for (const e of [eps, { value: null, reason: 'x', averageShares: 878e6, coverClasses: ONE }]) assert.equal(dividendYield({ ...firm(), marketCap: { value: null, asOf: '2026-12-18', heldFor: 'price-moved-like-a-split' } }, cash(), e).reason, 'dividend-share-base-unproven', 'an open split, also without earnings per share to show it');
 });
 check('the newest printed average number of shares: the quarter before the months since, diluted before basic, nothing of another day', () => {

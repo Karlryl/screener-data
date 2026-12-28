@@ -58,6 +58,23 @@ const child = (on, code) => {
     assert.ok(margins.length > 5); assert.ok(margins.every((m) => m.source === 'sec-ttm'));
   });
 
+  await check('rounding: what the rule empties is empty for every listing of the firm, whichever one the list names', async () => {
+    // ResMed on 2026-12-19: the list names RSMDF, and RMD still showed the operating margin that the rule had emptied.
+    const both = (rows) => rows.filter((r) => r.ticker === 'AAPL').flatMap((r) => ['AAPL', 'AAPL-B'].map((ticker) => ({ ...r, ticker }))), cik = F.size.find((r) => r.ticker === 'AAPL').cik;
+    for (const part of ['size', 'dates', 'admission']) put(`two-listings/${part}/listings.json`, both(F[part]));
+    put('two-listings/admission/report.json', { asOf: F.asOf });
+    const flow = F.statements.find((s) => s.cik === cik).derived.ttm.operatingCashFlow, dir = (n) => path.join(TMP, 'two-listings', n);
+    const run = async (named) => {
+      put('two-listings/rounding/changes.csv', `ticker,line,kind,end,change,amount,why\n${named},operatingCashFlow,twelve-months,${flow.end},emptied,${flow.value},too-rough\n`);
+      const made = await assemble({ ...INPUT, size: dir('size'), dates: dir('dates'), admission: dir('admission'), rounding: dir('rounding'), rawOf: () => F.raw.AAPL,
+        ciks: put('two-listings/ciks.json', { ...F.ciks, ciks: { ...F.ciks.ciks, [cik]: ['AAPL', 'AAPL-B'] } }) });
+      return made.records.map((r) => [r.ticker, r.snapshot.metrics.fcfMarginTTM?.value ?? null]);
+    };
+    assert.ok(Number.isFinite(read('AAPL').metrics.fcfMarginTTM.value));
+    for (const named of ['AAPL', 'AAPL-B', cik]) assert.deepEqual(await run(named), [['AAPL', null], ['AAPL-B', null]], 'the list names ' + named);
+    await assert.rejects(run('ZZZZ'), /no firm is known for ZZZZ/);
+  });
+
   await check('corpus: old figures, figures of the future, too few firms, a lost stamp, a double firm and a used folder stop the run', async () => {
     const bent = (fn) => { const c = structuredClone(records); fn(c.filter((r) => r.admitted)); return c; };
     const fresh = (more = {}) => put(`new-${folders++}.json`, JSON.stringify({ asOf: F.asOf, day: '2026-12-24', through: '2026-12-23', withoutIndex: ['2026-12-17'], reports: { [records.find((r) => r.ticker === 'NVDA').cik]: { form: '10-Q', filed: '2026-12-22', accn: null } }, ...more }));
