@@ -59,8 +59,8 @@ async function main(argv) {
     const file = (d) => path.join(opt.sec, d, cik + '.json.gz');
     for (const f of named ? named.found.get(cik) : missingFilings(fs.existsSync(file('facts')) ? readGz(file('facts')) : null, readGz(file('subs')), opt.from, opt.asOf)) {
       if (!isAccession(f.accn) || !isFileName(f.document)) { failed.push(ticker + ' ' + f.accn + ' unusable name in the filing list, document ' + JSON.stringify(f.document)); continue; }
-      const target = path.join(opt.out, cik, f.accn + '.xml.gz');
-      if (fs.existsSync(target)) { cached++; bytes += fs.statSync(target).size; continue; }
+      const target = path.join(opt.out, cik, f.accn + '.xml.gz'), note = target.replace(/\.xml\.gz$/, '.json'), writeNote = () => writeFileAtomic(note, JSON.stringify({ cik, ...f }) + '\n');
+      if (fs.existsSync(target)) { if (!fs.existsSync(note)) writeNote(); cached++; bytes += fs.statSync(target).size; continue; }
       if (bytes > Number(opt.maxMb) * 1e6) { console.error('size limit reached before ' + ticker + ' ' + f.accn); return 1; }
       const url = 'https://www.sec.gov/Archives/edgar/data/' + Number(cik) + '/' + f.accn.replace(/-/g, '') + '/' + f.document.replace(/\.htm$/, '_htm.xml');
       await new Promise((resolve) => setTimeout(resolve, 260));
@@ -71,7 +71,7 @@ async function main(argv) {
       const gz = zlib.gzipSync(body); bytes += gz.length;
       fs.mkdirSync(path.dirname(target), { recursive: true });
       writeFileAtomic(target, gz);
-      writeFileAtomic(target.replace(/\.xml\.gz$/, '.json'), JSON.stringify({ cik, ...f }) + '\n');
+      writeNote();
     }
   }
   console.log(JSON.stringify({ firms: firms.size, fetched, cached, megabytes: Math.round(bytes / 1e5) / 10, failed }));
