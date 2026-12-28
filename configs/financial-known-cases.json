@@ -38786,6 +38786,110 @@
           "quote": "2023-05-27 0 4 13 实施 2023-06-02 2023-06-01"
         }
       ]
+    },
+    {
+      "caseId": "bill-umsatz-darstellung-20261228",
+      "ticker": "BILL",
+      "listingAliases": [
+        "0M5.DE",
+        "1BILL.MI"
+      ],
+      "metrics": [
+        "fcfMarginTTM",
+        "priceSales",
+        "enterpriseToRevenue",
+        "grossMargin",
+        "ebitdaMargins"
+      ],
+      "recheckBy": "2027-06-28",
+      "revision": "2026-12-28-bill",
+      "verifiedAt": "2026-12-28",
+      "reason": "FCF-Marge, P/S, EV/Sales, Bruttomarge und EBITDA-Marge werden nicht gezeigt, weil der verwendete Zwölfmonatsumsatz von BILL Holdings zwei Darstellungen mischte und neue Werte erst von Hand geprüft werden müssen. BILL zieht seit dem 01.07.2026 die Prämien für Kartenkunden direkt vom Umsatz ab, vorher standen sie in den Vertriebskosten. Bei den Abrufen im Dezember 2026 waren es für die zwölf Monate bis 30.09.2026 1.692 Mio. USD, darin das Geschäftsjahr bis 30.06.2026 noch ohne diesen Abzug. Die Berichte ergeben mit dem Abzug in allen vier Quartalen 1.345 Mio. USD. Rule of X und Rule of 40 bleiben deshalb auch leer.",
+      "vendorSeen": "Our own SEC row (external-data/fcf-ttm-sec.json, fetched 19.12.2026) and the quote data of 15.12.2026 of BILL, 0M5.DE and 1BILL.MI had a revenue of 1,692,484,000 USD for the twelve months to 30.09.2026 (margin 20.99 %, P/S 3.14, EV/Sales 3.30, gross margin 84.14 %, EBITDA margin 11.19 %). It is 1,653,160 (fiscal year to 30.06.2026 as first filed, card rewards in sales and marketing) - 314,450 (quarter to 30.09.2025 as adjusted, rewards deducted from revenue) + 353,774 (quarter to 30.09.2026) thousand USD. One rule, as adjusted: 327,640 + 321,284 + 342,182 + 353,774 = 1,344,880. Operating cash flow 415,786 and outlay 60,479 do not change with the rule, so the margin is 355,307 / 1,344,880 = 26.4 %. Gross profit as adjusted 244,052 + 246,576 + 262,187 + 272,121 = 1,024,936, or 76.2 %; the vendor's gross profit leaves out amortisation, with it left out about 80 %. EBITDA 189,453 / 1,344,880 = 14.1 %. Second check: the rewards of the nine months to 31.03.2026, 81,291 + 87,031 + 85,279 = 253,601, stand in the 10-Q of that quarter as 253.6 million. No business was sold. Quarterly growth (both quarters as adjusted) and three-year growth (all years as first filed) follow one rule each and stay.",
+      "reviewByReason": "The mix lasts until the annual report to 30.06.2027 (August 2027), because until then the trailing sum starts from the fiscal year as first filed. Remove the row only when the trailing revenue follows one rule.",
+      "sources": [
+        {
+          "url": "https://www.sec.gov/Archives/edgar/data/1786352/000162828026066002/bill-20261015xexx991.htm",
+          "form": "BILL Holdings, 8-K of 15.10.2026, exhibit 99.1, quarters as adjusted (30.09.2025, 31.12.2025, 31.03.2026, 30.06.2026; four cells)",
+          "published": "2026-10-15",
+          "verifiedAt": "2026-12-28",
+          "unit": "USD thousands",
+          "page": "Select historical revenue and cost information, total revenue as adjusted",
+          "quote": "314,450; 327,640; 321,284; 342,182"
+        },
+        {
+          "url": "https://www.sec.gov/Archives/edgar/data/1786352/000162828026066002/bill-20261015xexx991.htm",
+          "form": "BILL Holdings, 8-K of 15.10.2026, exhibit 99.1, gross profit as adjusted (31.12.2025, 31.03.2026, 30.06.2026; three cells)",
+          "published": "2026-10-15",
+          "verifiedAt": "2026-12-28",
+          "unit": "USD thousands",
+          "page": "Select historical revenue and cost information, gross profit as adjusted",
+          "quote": "244,052; 246,576; 262,187"
+        },
+        {
+          "url": "https://www.sec.gov/Archives/edgar/data/1786352/000162828026071196/R4.htm",
+          "form": "BILL Holdings, 10-Q to 30.09.2026, statement of operations (quarters to 30.09.2026 and 30.09.2025, total revenue)",
+          "published": "2026-11-06",
+          "verifiedAt": "2026-12-28",
+          "unit": "USD thousands",
+          "page": "R4",
+          "quote": "$353,774; $314,450"
+        },
+        {
+          "url": "https://www.sec.gov/Archives/edgar/data/1786352/000162828026071196/bill-20260930.htm",
+          "form": "BILL Holdings, 10-Q to 30.09.2026, quarter to 30.09.2025 (as previously reported, effect of change, as adjusted)",
+          "published": "2026-11-06",
+          "verifiedAt": "2026-12-28",
+          "unit": "USD thousands",
+          "page": "Note 1, Change in accounting principle",
+          "quote": "$395,741; $(81,291); $314,450"
+        },
+        {
+          "url": "https://www.sec.gov/Archives/edgar/data/1786352/000162828026071196/bill-20260930.htm",
+          "form": "BILL Holdings, 10-Q to 30.09.2026",
+          "published": "2026-11-06",
+          "verifiedAt": "2026-12-28",
+          "unit": "text",
+          "page": "Note 1, Change in accounting principle",
+          "quote": "these rewards are classified as a reduction of interchange revenue"
+        },
+        {
+          "url": "https://www.sec.gov/Archives/edgar/data/1786352/000162828026066002/bill-20261015.htm",
+          "form": "BILL Holdings, 8-K of 15.10.2026, effect of the change",
+          "published": "2026-10-15",
+          "verifiedAt": "2026-12-28",
+          "unit": "text",
+          "page": "Item 7.01",
+          "quote": "cash flows for any period presented"
+        },
+        {
+          "url": "https://www.sec.gov/Archives/edgar/data/1786352/000162828026032387/bill-20260331.htm",
+          "form": "BILL Holdings, 10-Q to 31.03.2026 (rewards of three and nine months)",
+          "published": "2026-05-08",
+          "verifiedAt": "2026-12-28",
+          "unit": "USD millions",
+          "page": "Note 1, Segment reporting",
+          "quote": "was $85.3 million and $253.6 million"
+        },
+        {
+          "url": "https://www.sec.gov/Archives/edgar/data/1786352/000162828026058238/R8.htm",
+          "form": "BILL Holdings, 10-K to 30.06.2026, cash flow (operating, property, software)",
+          "published": "2026-08-20",
+          "verifiedAt": "2026-12-28",
+          "unit": "USD thousands",
+          "page": "R8",
+          "quote": "415,832; (3,334); (57,822)"
+        },
+        {
+          "url": "https://www.sec.gov/Archives/edgar/data/1786352/000162828026071196/bill-20260930.htm",
+          "form": "BILL Holdings, 10-Q to 30.09.2026, cash flow (operating, property, software; quarters to 30.09.2026 and 30.09.2025)",
+          "published": "2026-11-06",
+          "verifiedAt": "2026-12-28",
+          "unit": "USD thousands",
+          "page": "Condensed consolidated statements of cash flows",
+          "quote": "$96,809; $96,855; $(80); $(1,299); $(13,836); $(13,294)"
+        }
+      ]
     }
   ]
 }

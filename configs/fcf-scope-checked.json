@@ -1,0 +1,47 @@
+{
+  "note": "FCF margins whose mixed trailing revenue (lib/fcf-ttm.js scopeOf, state 'left') was worked out by hand from the notes of the filings. The SEC's machine-readable company facts leave out figures filed for a part of the company, so the rule alone only knows the worst case. A row names the sold business's own revenue and outlay, which turns the worst case into the right margin: the shown margin stays while it lies within 2 % (SCOPE_TOL_REL) of the right one. P/S and EV/Sales stay withheld. A row counts only for exactly the figures under `shown`: a new report, another revenue, cash flow or outlay, also in the listing's trailing row, makes it void without anybody having to remember a date. `yearCheck` asks whether the annual report still counts the sold business: the rest of its year after the prior-year months as first printed must be a whole quarter; if it is far less, the business was left out already and its own year has to be added (`soldRevenue.year`), or it would be subtracted twice. USD thousands.",
+  "cases": [
+    {
+      "cik": "0000069488", "ticker": "MYE", "checkedOn": "2026-12-28",
+      "shown": { "end": "2026-09-30", "yearEnd": "2025-12-31", "revenue": 857491, "ocf": 99358, "capex": 18091, "gap": 138395, "capexGap": 150 },
+      "soldRevenue": { "year": 0, "months": 119300 }, "soldCapex": { "year": 0, "months": 352 }, "rightMarginPct": 9.67,
+      "yearCheck": { "year": 825742, "monthsFirstPrint": 621768 },
+      "business": "Myers Tire Supply, sold on 2026-08-31",
+      "quarters": [
+        { "end": "2026-03-31", "revenue": 42772, "yearBefore": 45083, "filing": "0001193125-26-210311", "page": "R44" },
+        { "end": "2026-06-30", "revenue": 44905, "yearBefore": 46351, "filing": "0001193125-26-324876", "page": "R45" },
+        { "end": "2026-09-30", "revenue": 31623, "yearBefore": 46961, "filing": "0001193125-26-436966", "page": "R44" }
+      ],
+      "source": "10-Q to 2026-09-30 (0001193125-26-436966), note Discontinued Operations, page R44: nine months 119,300 and 138,395; cash flow statement, page R9: operating cash flow with the business, outlay without it, 352 invested by it.",
+      "secondCheck": "The three quarters add up to the nine months in both years, and the nine months of 2025 equal the difference between the two prints of that period (621,768 and 483,373)."
+    },
+    {
+      "cik": "0000769520", "ticker": "MIDD", "checkedOn": "2026-12-28",
+      "shown": { "end": "2026-10-03", "yearEnd": "2026-01-03", "revenue": 3350603, "ocf": 438696, "capex": 66471, "gap": 1117294, "capexGap": 52293 },
+      "soldRevenue": { "year": 733305, "months": 521142 }, "soldCapex": { "year": 23071, "months": 8709 }, "rightMarginPct": 11.26,
+      "yearCheck": { "year": 3201202, "monthsFirstPrint": 2866617 },
+      "business": "Residential Kitchen, sold on 2026-02-02 (left out of the fiscal year already, so its year is added), and Food Processing (Midera), spun off on 2026-07-06",
+      "quarters": [
+        { "end": "2026-04-04", "revenue": 276168, "yearBefore": 343910, "filing": "0000769520-26-000032", "page": "R50 (224,372 and 167,906) and R54 (51,796 and 176,004)" },
+        { "end": "2026-07-04", "revenue": 244961, "yearBefore": 397254, "filing": "0000769520-26-000047", "page": "R49 (244,936 and 216,194) and R53 (25 and 181,060)" },
+        { "end": "2026-10-03", "revenue": 13, "yearBefore": 376130, "filing": "0000769520-26-000059", "page": "R52" }
+      ],
+      "source": "10-Q to 2026-10-03 (0000769520-26-000059), page R52: nine months 521,142 and 1,117,294; page R7: 8,709 invested by the sold businesses. 10-K to 2026-01-03 (0000769520-26-000011), page R89: Residential Kitchen 733,305 in the fiscal year; page R9: 23,071 invested by it.",
+      "secondCheck": "The three quarters add up to the nine months in both years, and the nine months of 2025 equal the difference between the two prints of that period (2,866,617 and 1,749,323). The outlay by segment (6,069 and 1,577 to July) gives 11.29 instead of 11.26."
+    },
+    {
+      "cik": "0001370637", "ticker": "ETSY", "checkedOn": "2026-12-28",
+      "shown": { "end": "2026-09-30", "yearEnd": "2025-12-31", "revenue": 3010072, "ocf": 598110, "capex": 38574, "gap": 136377, "capexGap": 5222 },
+      "soldRevenue": { "year": 0, "months": 138586 }, "soldCapex": { "year": 0, "months": 7633 }, "rightMarginPct": 18.5,
+      "yearCheck": { "year": 2883501, "monthsFirstPrint": 2001865 },
+      "business": "Depop, sold on 2026-07-30",
+      "quarters": [
+        { "end": "2026-03-31", "revenue": 59738, "yearBefore": 38972, "filing": "0001370637-26-000080", "page": "R12, six months less second quarter" },
+        { "end": "2026-06-30", "revenue": 76415, "yearBefore": 43532, "filing": "0001370637-26-000080", "page": "R12" },
+        { "end": "2026-09-30", "revenue": 2433, "yearBefore": 53873, "filing": "0001370637-26-000092", "page": "R39" }
+      ],
+      "source": "10-Q to 2026-09-30 (0001370637-26-000092), page R39: nine months 138,586 and 136,377. Shareholder letter of the third quarter 2026 (0001370637-26-000090): twelve months with Depop until its sale, operating cash flow 598,110, outlay 5,519 and 35,466, free cash flow 557,125; Depop's outlay of 2026 is the rest, 40,985 - 33,352.",
+      "secondCheck": "The three quarters add up to the nine months in both years, the nine months of 2025 equal the difference between the two prints of that period (2,001,865 and 1,865,488), and the company prints the same free cash flow."
+    }
+  ]
+}

@@ -28,7 +28,7 @@ const { isMetadataSnapshot } = require('../lib/snapshot-fs.js');
 const { secUserAgent, assertSecContact } = require('../lib/sec-user-agent.js');
 const { RATE_DELAY_MS } = require('../lib/sec-rate-limit.js');
 const { applyFinancialCases } = require('../lib/financial-known-cases.js');
-const { secTtmFromFacts, vendorTtmFromRows, chooseFcfMargin, vendorUnlessCorrected, OLD_COMPARISON_UNTIL } = require('../lib/fcf-ttm.js');
+const { secTtmFromFacts, vendorTtmFromRows, chooseFcfMargin, vendorUnlessCorrected, checkedScope, scopeRefutesMargin, isMixedSum, OLD_COMPARISON_UNTIL } = require('../lib/fcf-ttm.js');
 
 const ROOT = path.join(__dirname, '..');
 const SEC_STORE = process.env.FCF_TTM_SEC_STORE || path.join(ROOT, 'external-data', 'fcf-ttm-sec.json');
@@ -186,7 +186,8 @@ async function refreshSec(dirs, max, budgetMin) {
     const age = e && e.fetchedAt ? (Date.parse(now) - Date.parse(e.fetchedAt)) / dayMs : Infinity;
     // A company whose last read gave no figures is re-read weekly, not after 23-36 days.
     const recheck = e && !e.ok ? Math.min(7, recheckDays(cik)) : recheckDays(cik);
-    if (pending.has(cik) ? backoffOver(cik) : (!e || age >= recheck)) due.push({ cik, prio: pending.has(cik) ? 0 : (!e ? 1 : 2), age });
+    // An entry read before the scope check (28.12.2026) has no `scope` key and is read once more, oldest first.
+    if (pending.has(cik) ? backoffOver(cik) : (!e || age >= recheck || (e.ok && e.scope === undefined))) due.push({ cik, prio: pending.has(cik) ? 0 : (!e ? 1 : 2), age });
   }
   due.sort((a, b) => a.prio - b.prio || b.age - a.age);
   let fetched = 0, failed = 0, outOfTime = 0;
@@ -204,6 +205,7 @@ async function refreshSec(dirs, max, budgetMin) {
       const r = secTtmFromFacts(await res.body.json());
       const old = store.byCik[cik];
       if (r.ok) {
+        const refuted = refutedSum(old, r); if (refuted) r.refuted = refuted;
         store.byCik[cik] = Object.assign({ tickers: wanted.get(cik), fetchedAt: now }, r);
         pending.delete(cik); delete attempts[cik]; // the filing is consumed only by a successful extraction
       } else if (old && old.ok) {
@@ -339,6 +341,88 @@ function applyChoice(snap, choice, day) {
 }
 
 /**
+ * The mixed sum an entry carried before it was read again. Yahoo's quote data and trailing rows are fetched on other days and may still hold
+ * that sum when the SEC entry is already repaired (a trailing row was 38 days old on 26.12.2026); apply keeps withholding what equals it.
+ * @param {object|undefined} old entry before the read.
+ * @param {object} next entry just read.
+ * @returns {object|undefined} the refuted entry in short form.
+ */
+function refutedSum(old, next) {
+  if (!old || !old.ok) return undefined;
+  if (!old.scope || old.scope.state !== 'left' || old.revenue === next.revenue) return old.refuted;
+  const { tickers, ok, end, ocf, capex, revenue, margin, scope } = old;
+  return { tickers, ok, end, ocf, capex, revenue, margin, scope };
+}
+
+const REFUTED_DAYS = 270; // two reports later no packet or trailing row holds the old sum any more, and an equal revenue is chance
+const FINGERPRINT_TOL = 1e-4; // a sibling listing carries the same filed USD figures; anything looser matches strangers
+const cell = (x) => (x && typeof x === 'object' ? x.value : x);
+/**
+ * The SEC entry whose mixed trailing revenue (lib/fcf-ttm.js scopeOf, state 'left') this listing shows. A US listing has its own entry;
+ * a foreign listing of the same company has no CIK and is found by the company name of the US listing and the same trailing revenue, in the
+ * quote data or in its trailing row. A sum refuted earlier (refutedSum) still counts for a listing that still shows it.
+ * @param {object} snap snapshot.
+ * @param {object|null} own SEC entry of the listing.
+ * @param {object[]} mixed all entries with state 'left' and all sums refuted earlier.
+ * @param {Map<string, string>} names company name by US listing.
+ * @param {object|null} [row] the listing's Yahoo trailing row.
+ * @returns {object|null}
+ */
+function mixedEntryFor(snap, own, mixed, names, row) {
+  const ttm = cell(snap.metrics && snap.metrics.revenueTTM), name = snap.meta && snap.meta.name;
+  if (own) {
+    // Nearer to the refuted sum than to the figure filed since: this packet is the older one.
+    const old = mixed.includes(own.refuted) && isMixedSum(own.refuted, ttm) && Math.abs(ttm - own.refuted.revenue) < Math.abs(ttm - own.revenue);
+    return old ? own.refuted : (mixed.includes(own) ? own : null);
+  }
+  const same = (a, b) => typeof a === 'number' && Math.abs(a - b) <= FINGERPRINT_TOL * Math.abs(b);
+  return mixed.find((e) => (same(ttm, e.revenue) || (row && row.ok && same(row.revenue, e.revenue))) && name && (e.tickers || []).some((t) => names.get(t) === name)) || null;
+}
+
+/**
+ * The mixed entry as this listing may use it. The checked figures (lib/fcf-ttm.js checkedScope) speak for one sum only: when the listing's trailing
+ * row shows another revenue, cash flow or outlay, or the packet already has a newer quarter, they are dropped and the margin is withheld again.
+ * An older row beside the company's own SEC entry is not shown and does not matter.
+ * @param {object|null} e entry with state 'left', or null.
+ * @param {object|null} row the listing's Yahoo trailing row.
+ * @param {boolean} isOwn whether the SEC entry is the listing's own (else its margin comes from the row).
+ * @param {string|null} quarter newest quarter end of the packet.
+ * @returns {object|null}
+ */
+function withChecked(e, row, isOwn, quarter) {
+  if (!e || !e.scopeChecked) return e;
+  const after = (day) => (Date.parse(day) - Date.parse(e.end)) / 86400000, has = !!(row && row.ok);
+  const same = has && ['revenue', 'ocf', 'capex'].every((k) => Math.abs(row[k] - e[k]) <= FINGERPRINT_TOL * Math.abs(e[k]));
+  const ok = !(quarter && after(quarter) > 20) && (same || (isOwn && (!has || after(row.end) < -20)));
+  return ok ? e : Object.assign({}, e, { scopeChecked: null });
+}
+
+const deDay = (d) => d.split('-').reverse().join('.');
+/**
+ * Empty every ratio of the snapshot that divides by a mixed trailing revenue, in the shape of the hand table's holds, so that each reader
+ * (boards, filter, board history) treats it as missing and the filter prints the sentence. No old value is kept: every run starts from the
+ * pulled packets (daily-pull.yml, artifact `snapshots`), so a figure returns by itself once the packet carries another trailing revenue. On a
+ * packet that was written by an earlier apply, a lifted hold only loses its sentence; the field stays empty until the next pull.
+ * @param {object} snap snapshot, changed in place.
+ * @param {object|null} e SEC entry with state 'left', or null when none applies.
+ * @returns {string[]} emptied metrics.
+ */
+function holdMixedScope(snap, e) {
+  const m = snap.metrics || (snap.metrics = {}), names = { fcfMarginTTM: 'FCF-Marge', priceSales: 'P/S', enterpriseToRevenue: 'EV/Sales' };
+  const fields = [], held = (f) => !!(m[f] && m[f].financialMissing && m[f].financialMissing.caseId === 'sec-mixed-scope');
+  if (!e) { for (const f of Object.keys(names)) if (held(f)) { delete m[f]; fields.push(f); } return fields; }
+  if (snap.meta && snap.meta.fcfMarginTTMReason === 'sec-mixed-scope') fields.push('fcfMarginTTM');
+  if (isMixedSum(e, cell(m.revenueTTM))) for (const f of ['priceSales', 'enterpriseToRevenue']) if (typeof cell(m[f]) === 'number' || held(f)) fields.push(f);
+  if (!fields.length) return fields;
+  const list = fields.map((f) => names[f]);
+  const reason = `${list.length > 1 ? list.slice(0, -1).join(', ') + ' und ' + list[list.length - 1] + ' werden' : list[0] + ' wird'} nicht gezeigt, weil der `
+    + `Umsatz der zwölf Monate bis ${deDay(e.end)} einen Teil der Firma mitzählt, der nicht mehr zu ihr gehört. Das Geschäftsjahr bis ${deDay(e.scope.yearEnd)} `
+    + 'enthält ihn noch ganz, die Monate danach nicht oder nur zum Teil.';
+  for (const f of fields) m[f] = { value: null, asOf: (m[f] && m[f].asOf) || undefined, financialMissing: { reasonCode: 'metric-held', reason, caseId: 'sec-mixed-scope' } };
+  return fields;
+}
+
+/**
  * Newest reported quarter end of a snapshot (timeseries.revenueQEnds, newest first), or null.
  * @param {object} snap snapshot.
  * @returns {string|null}
@@ -360,26 +444,42 @@ function apply(dirs, jsonOut, day = runDay()) {
   const sec = readStore(SEC_STORE, 'byCik');
   const vendor = readStore(VENDOR_STORE, 'byTicker');
   const map = JSON.parse(fs.readFileSync(CIK_MAP, 'utf8')).byTicker || {};
-  const counts = { day, total: 0, changed: 0, usListings: 0, 'sec-ttm': 0, 'yahoo-fts-ttm': 0, empty: 0, suppressed: 0, reasons: {} };
+  const counts = { day, total: 0, changed: 0, usListings: 0, 'sec-ttm': 0, 'yahoo-fts-ttm': 0, empty: 0, suppressed: 0, reasons: {},
+    mixedScope: [], scopeChecked: [], stillInside: [], scopeOpen: [], scopeUnread: 0 };
   const plan = [];
-  for (const { file, ticker, snap } of loadSnapshots(dirs)) {
+  const entries = Object.values(sec.byCik).filter((e) => e && e.ok && e.scope), mixed = entries.filter((e) => e.scope.state === 'left')
+    .concat(Object.values(sec.byCik).map((e) => e && e.ok && e.refuted).filter((r) => r && (Date.parse(day) - Date.parse(r.end)) / 86400000 <= REFUTED_DAYS));
+  for (const [cik, e] of Object.entries(sec.byCik)) for (const x of [e, e && e.refuted]) if (x && x.scope) x.scopeChecked = checkedScope(cik, x);
+  counts.scopeUnread = Object.values(sec.byCik).filter((e) => e && e.ok && e.scope === undefined).length; // still to be read once: not protected yet
+  for (const e of entries) if (e.scope.state !== 'left') counts[e.scope.state === 'inside' ? 'stillInside' : 'scopeOpen'].push((e.tickers || [])[0]);
+  const snaps = loadSnapshots(dirs), names = new Map(mixed.flatMap((e) => e.tickers || []).map((t) => [t, null]));
+  for (const { ticker, snap } of snaps) if (names.has(ticker)) names.set(ticker, snap.meta.name || null);
+  for (const { file, ticker, snap } of snaps) {
     const cik = cikFor(ticker, map);
     if (cik) counts.usListings++;
     // The stored cells may still be the vendor's: a hand-table case reaches the file only with the next pull of the ticker.
     const row = vendor.byTicker[ticker] || null, filed = row && row.ok ? applyFinancialCases(snap).snapshot : snap;
-    const choice = chooseFcfMargin({ sec: cik ? sec.byCik[cik] || null : null, vendor: vendorUnlessCorrected(row, filed),
-      newestQuarterEnd: newestQuarterEnd(snap), today: day });
+    const own = cik ? sec.byCik[cik] || null : null, mix = mixedEntryFor(snap, own, mixed, names, row);
+    const quarter = newestQuarterEnd(snap), seen = withChecked(mix, row, !!own, quarter);
+    if (seen && seen.scopeChecked) counts.scopeChecked.push(ticker);
+    const choice = chooseFcfMargin({ sec: own && mix !== own ? own : (own || scopeRefutesMargin(seen) ? seen : null), vendor: vendorUnlessCorrected(row, filed),
+      newestQuarterEnd: quarter, today: day });
     counts.total++;
     if (choice.suppressed) counts.suppressed++;
     if (choice.reason) counts.reasons[choice.reason] = (counts.reasons[choice.reason] || 0) + 1;
     if (choice.value === null) counts.empty++; else counts[choice.source]++;
-    plan.push({ file, snap, choice });
+    plan.push({ file, ticker, snap, choice, mix });
   }
   // Guard before anything is written: with many US listings and almost no SEC margin the SEC path is broken.
   if (counts.usListings >= SEC_FLOOR.usListings && counts['sec-ttm'] < SEC_FLOOR.minSecMargins) {
     throw new Error(`only ${counts['sec-ttm']} SEC margins for ${counts.usListings} US listings (floor ${SEC_FLOOR.minSecMargins}); store broken?`);
   }
-  for (const { file, snap, choice } of plan) if (applyChoice(snap, choice, day)) { writeJsonAtomic(file, snap); counts.changed++; }
+  for (const { file, ticker, snap, choice, mix } of plan) {
+    const changed = applyChoice(snap, choice, day), held = holdMixedScope(snap, mix);
+    if (mix && held.length) counts.mixedScope.push(ticker + ': ' + held.join(', '));
+    if (changed || held.length) { writeJsonAtomic(file, snap); counts.changed++; }
+  }
+  if (counts.scopeOpen.length) console.warn('::warning::[fcf-ttm] prior-year months printed anew without a sold business, please check by hand: ' + counts.scopeOpen.join(', '));
   console.log('[fcf-ttm] apply: ' + JSON.stringify(counts));
   if (jsonOut) writeJsonAtomic(path.isAbsolute(jsonOut) ? jsonOut : path.join(ROOT, jsonOut), counts);
   return counts;
@@ -398,4 +498,4 @@ async function main() {
 
 if (require.main === module) main().catch((e) => { console.error('[fcf-ttm] ' + e.stack); process.exitCode = 1; });
 
-module.exports = { applyChoice, cikFor, readStore, apply, newestQuarterEnd, recheckDays, vendorDue, filedCiks, refreshSec };
+module.exports = { withChecked, holdMixedScope, mixedEntryFor, refutedSum, applyChoice, cikFor, readStore, apply, newestQuarterEnd, recheckDays, vendorDue, filedCiks, refreshSec };

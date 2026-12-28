@@ -1693,6 +1693,15 @@ sentence in `aus` is new; the score never used the margin and does not move.
 **FCF margin held on a refuted trailing revenue (28.12.2026):** the same form for PARADEEP.NS and .BO, AAUC and AAUC.TO, JAN, HL and its four other listings; Hecla also loses `ps` and `evs`,
 which divide by the same revenue. In the filter `fcf`, `fp` and `r40` are absent with the sentence; AAUC has no row in `rule40/overview` any more, because that board needs a
 margin. Here the score did use the margin (AAUC, JAN, HL), so its Rule-of-X axis counts growth alone until the row is removed. HON, 1HON.MI, ALD0.DE and HON2.VI follow the Hecla form (`fcf`, `ps`, `evs`).
+BILL, 0M5.DE and 1BILL.MI (28.12.2026) lose `fcf`, `fp`, `r40`, `ps`, `evs` and `gm`: the company deducts card rewards from revenue since 01.07.2026, its last fiscal year does not. `g` and `g3` stay.
+
+**Trailing revenue that mixes two scopes (SEC filers, 28.12.2026):** `scripts/fcf-ttm-overlay.js apply` withholds `fcfMarginTTM`, `priceSales` and `enterpriseToRevenue` when the filed data prove that
+a business counted in the last fiscal year has left the company (`scopeOf` in `lib/fcf-ttm.js`: prior-year months printed lower, assets held for sale only in later filings, at most a quarter of them left).
+The metric then has the form of a hand-table hold (`reasonCode: metric-held`, `caseId: sec-mixed-scope`) and every reader treats it as missing, Rule of X and Rule of 40 included. The margin alone stays when
+even the worst case moves it by 2 % at most (`SCOPE_TOL_REL`, the usual distance between SEC and Yahoo for firms without a sold business, 95 % of 980 firms), or when the sold business's own figures from the notes, kept in `configs/fcf-scope-checked.json` for exactly one
+period and one set of amounts, show the same (MYE, MIDD, ETSY; count `scopeChecked`). A business still owned at the period end changes nothing. The run prints the counts `mixedScope`, `scopeChecked`, `stillInside`, `scopeOpen` (warning only) and `scopeUnread`
+(entries read before this rule). When a later read repairs an entry, the store keeps the old sum (`refuted`) for 270 days after its period end, and packets or trailing rows
+that still carry it stay withheld. Judged is the revenue only: a cash flow of the whole company over the revenue of the remaining one in all months is not found.
 
 **52-week high plausibility:** with positive finite price and high, a price/high
 ratio below 0.05 or above 1.20 withholds `d52` and adds `d52-implausible` to `aus`.

@@ -1441,6 +1441,23 @@ Die Sperre gilt für HON, 1HON.MI, ALD0.DE und HON2.VI, nicht für Honeywell Aer
 
 Gemessen an den Paketen vom 26.12.2026 gegen den Stand mit den vier Firmen vom selben Tag: Honeywell geht von Score 48,3 auf 48,0 und bei Industrials von Rang 962 auf 971, weil ohne Marge das Wachstum allein zählt. INRN.SW (50,6 auf 50,7) und 089860.KS (42,5 auf 42,6) ändern ihren Score um 0,1, kein anderer Score ändert sich. Um mehr als einen Rang bewegt sich dort sonst nur DKSH.SW mit zwei Plätzen, ohne eigene Änderung.
 
+## 28.12.2026: BILL Holdings, fünf Kennzahlen auf gemischtem Umsatz
+
+BILL hat kein Geschäft verkauft, sondern die Darstellung geändert: Seit dem 01.07.2026 zieht die Firma die Prämien für Kartenkunden direkt vom Umsatz ab, vorher standen sie in den Vertriebskosten. Der Quartalsbericht zum 30.09.2026 druckt das Vorjahresquartal neu, das Geschäftsjahr bis 30.06.2026 steht noch ohne den Abzug. Beträge in Mio. USD, zwölf Monate bis 30.09.2026.
+
+| Größe | gezeigt | mit dem Abzug in allen vier Quartalen |
+|---|---|---|
+| Umsatz | 1.692,5 (1.653,2 minus 314,5 plus 353,8) | 1.344,9 (327,6 plus 321,3 plus 342,2 plus 353,8) |
+| FCF-Marge | 21,0 % | 26,4 % (355,3 durch 1.344,9) |
+| Bruttomarge | 84,1 % | 76,2 % nach den Berichten, rund 80 % ohne Abschreibungen (Schätzung) |
+| EBITDA-Marge | 11,2 % | 14,1 % |
+
+Belege: Meldung vom 15.10.2026 (8-K, Anlage 99.1) mit den angepassten Quartalen und Quartalsbericht zum 30.09.2026, Anmerkung 1. Der Mittelfluss ändert sich durch die neue Darstellung nicht (8-K, Punkt 7.01). Gegenprobe: Der Bericht zum 31.03.2026 nennt für neun Monate Prämien von 253,6, das ist die Summe der drei Quartalsabzüge.
+
+Die Zeile steht unter `reviewHolds` und gilt für BILL, 0M5.DE und 1BILL.MI. FCF-Marge, P/S, EV/Sales, Bruttomarge und EBITDA-Marge bleiben leer, Rule of X und Rule of 40 folgen. Das Wachstum bleibt stehen, weil es zwei Zeiträume nach derselben Rechenweise vergleicht. Die operative Marge des Anbieters (6,2 %) wird weder angezeigt noch für den Score von BILL gelesen und ist nicht gesperrt. Die Mischung endet mit dem Geschäftsbericht zum 30.06.2027, die Zeile bleibt, bis sie von Hand entfernt wird. Prüfdatum ist der 28.06.2027.
+
+Gemessen an den Paketen vom 26.12.2026: BILL geht von Score 50,7 auf 48,2 und bei Software und Kommunikation von Rang 233 auf 267, weil ohne Marge das Wachstum allein zählt. Die richtige Marge liegt über der gezeigten, der Score wäre mit ihr also höher und nicht niedriger. Eine selbst gerechnete Marge ist nicht eingetragen.
+
 ## Fehlende Vorjahresquartale (`vendorGap`, PR #116, 07.11. und 12.11.2026)
 
 Bei Guotai Haitong (601211.SS) und 360 ONE (360ONE.NS) lässt der Anbieter das Quartal bis 30.09.2025 leer, bei Chennai Petroleum (CHENNPETRO.NS) fehlt es ganz. Eine Zeile mit `vendorGap: true` trägt dafür den gemeldeten Umsatz ein: in die leere Zelle oder, bei Chennai, als eingefügtes Quartal zwischen den beiden Nachbarquartalen. Bruttogewinn, Betriebsergebnis, Nettoergebnis und Berichtszeiträume bekommen an derselben Stelle eine leere Zelle.
