@@ -82,7 +82,7 @@ test('overviewMetric(biotech) -> runway-badge (Quartale)', () => {
   const s = { annual: { annualBalance: [{ totalCash: 800 }], annualFCF: [{ value: -400 }] } };
   const r = ov.overviewMetric(s, { specialTrack: 'biotech' });
   assert.equal(r.kind, 'runway-badge');
-  assert.ok(Math.abs(r.value - 8) < 1e-9); // 800 / (400/4=100) = 8 Quartale
+  assert.deepEqual([r.value, r.runwayBasis], [null, 'unproven']); // interim until PR #302: tests/runway-withheld.test.js
 });
 
 // --- cashRunway: cash-generierend -> endlicher Sentinel (nicht Infinity) ----
