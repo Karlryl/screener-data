@@ -121,13 +121,13 @@ const change = (s, fn) => { const c = structuredClone(s); fn(c); return c; };
     const at = (price) => boundProof(change(AMD, (s) => { const b = s.marketCapLowerBound; b.classes[0].count = 1e8; b.classes[0].countLow = 9.5e7; b.classes[0].price = price; b.value = 9.5e7 * price; }));
     assert.deepEqual([at(8.1), at(8.5)], ['not-proven', 'proven']);
   });
-  check('two listings of one firm: a market value before a bound, two bounds by the ticker, never by the amount', () => {
+  check('two classes of one firm: the ticker decides, never a market value, a bound or its amount (third round, B)', () => {
     const leg = (s, ticker, usd) => change(s, (c) => { c.meta.ticker = ticker; c.identifier.value = ticker; c.meta.name = 'Advanced Example Inc'; if (usd) c.marketCapLowerBound.value = usd; });
     const won = (...snaps) => score(snaps).find((r) => r.reason !== 'dup-issuer').ticker, key = (a, b) => S.issuerDedupDecision({ ticker: a.meta.ticker, snapshot: a }, { ticker: b.meta.ticker, snapshot: b }).key;
     const a = leg(AMD, 'AMDA', 1e12), b = leg(AMD, 'AMDB', 9e12), c = leg(full, 'AMDC');
     assert.equal(won(a, b), 'AMDA'); assert.equal(won(b, a), 'AMDA'); assert.equal(key(a, b), 'ticker');
-    assert.equal(won(a, c), 'AMDC'); assert.equal(won(c, b, a), 'AMDC'); assert.equal(key(a, c), 'nurMindestwert');
-    assert.equal(key(c, leg(full, 'AMDD')), 'marketCap');
+    assert.equal(won(a, c), 'AMDA'); assert.equal(won(c, b, a), 'AMDA'); assert.equal(key(a, c), 'ticker');
+    assert.equal(key(c, leg(full, 'AMDD')), 'ticker'); assert.equal(won(leg(full, 'AMDB'), a), 'AMDA'); assert.equal(won(leg(full, 'AMDA'), b), 'AMDA');
   });
 
   // The other readers of the P2-6 table.

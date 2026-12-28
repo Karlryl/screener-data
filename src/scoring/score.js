@@ -31,7 +31,7 @@ const { officialOnly } = require('../../lib/official-only.js');
 const { cycleYears, CYCLE_YEARS } = require('../../lib/cycle-window.js');
 const { newestWithoutGrowth } = require('../../lib/stale-period.js');
 const { revGrowthLeg } = require('../../lib/rev-growth-basis.js');
-const { compareShownClass } = require('../../lib/share-class-shown.js');
+const { compareShownClass, isTrackingShare } = require('../../lib/share-class-shown.js');
 const { isOfficialRecord, boundProof, provenCashSide } = require('../../lib/official-record.js'); // W17: rules that act on official records only
 
 const tickerOf = (s) => (s && s.meta && s.meta.ticker) || (s && s.identifier && s.identifier.value) || '?';
@@ -378,8 +378,10 @@ const axesKey = (e) => { const c = dedupCoverage(e); return c && c.m > 0 ? c.n /
  * 2. the newest period the board can show (G31: newest reported figures first), 3. more covered axes,
  * 4. the evidenced home listing (lib/home-listing.js). Share classes on one home exchange then go by a 10 % market-cap step,
  * other legs by market cap, last the ticker. Near-equal market caps cross daily and their statements agree.
- * W17: a leg whose size is only a lower bound comes after one with a market value (nurMindestwert), and between two such legs the
- * ticker decides. Before that, between two official records of one firm, the class shown today (gezeigteKlasse, configs/share-class-shown.json). The amount of a bound is never compared: it leaves out a share class and says nothing about which leg is larger.
+ * W17: between two official records of one firm the choice is fixed and stands before all these keys, so that no market value, not even an empty one, changes
+ * the class (method decision of 2026-12-28, third round, B): the class shown today (gezeigteKlasse, configs/share-class-shown.json), else the ASCII order of
+ * the tickers, then of the exchange codes. It says nothing about which share is better. A leg whose size is only a lower bound comes after one with a market
+ * value (nurMindestwert), and between two such legs the ticker decides. The amount of a bound is never compared: it leaves out a share class.
  */
 const DEDUP_KEYS = [
   ['keinRang', (a, b) => rankKey(b) - rankKey(a)],
@@ -394,14 +396,16 @@ const boundOnly = (s) => (boundProof(s) === 'none' ? 0 : 1);
 function issuerDedupDecision(a, b) {
   const first = issuerDedupFirstKeys(a, b);
   if (first) return { key: 'vorrangUsOderFx', d: first };
+  if (isOfficialRecord(a.snapshot) && isOfficialRecord(b.snapshot)) {
+    const shown = compareShownClass(a.ticker, b.ticker), exchange = (e) => String(e.snapshot.meta?.exchangeName || '');
+    return shown ? { key: 'gezeigteKlasse', d: shown } : { key: 'ticker', d: cmpTicker(a.ticker, b.ticker) || cmpTicker(exchange(a), exchange(b)) };
+  }
   for (const [key, cmp] of DEDUP_KEYS) {
     const d = cmp(a, b);
     if (d) return { key, d };
   }
   const bounds = boundOnly(a.snapshot) - boundOnly(b.snapshot);
   if (bounds) return { key: 'nurMindestwert', d: bounds };
-  const shown = isOfficialRecord(a.snapshot) && isOfficialRecord(b.snapshot) ? compareShownClass(a.ticker, b.ticker) : 0;
-  if (shown) return { key: 'gezeigteKlasse', d: shown };
   if (boundOnly(a.snapshot)) return { key: 'ticker', d: cmpTicker(a.ticker, b.ticker) };
   const home = homeListingRank(a.ticker, a.snapshot && a.snapshot.meta && a.snapshot.meta.country) < NOT_HOME;
   const d = home ? mcapStep(b.snapshot) - mcapStep(a.snapshot) : mcapOf(b.snapshot) - mcapOf(a.snapshot);
@@ -447,9 +451,12 @@ const DATA_SUSPECT_LAMPS = ['newestQtrSuspect', 'annualCurrencyLeak'];
 // W-B Anlauf-Schutz, W-C Anker am echten Board).
 const EINMALERTRAG_BLIND = ['revGrowthLevel', 'revAcceleration', 'gpGrowth', 'ruleOfX', 'capitalEfficiency'];
 
+const ofPartOnly = (s) => isOfficialRecord(s) && isTrackingShare(tickerOf(s));
 function isDataSuspect(s, lampsActive, action) {
   // A fingerprinted wrong-issuer packet is not a basis for a company score.
   if (s?.meta?.financialDataIssue) return true;
+  // W17: a tracking share follows only a part of its firm; its price must not stand for the whole (method decision of 2026-12-28, third round, B).
+  if (ofPartOnly(s)) return true;
   // Fabrikations-Lampen (erfundenes Quartal / annual-currency-Leak) gelten fuer ALLE Tracks.
   if (lampsActive.some((l) => DATA_SUSPECT_LAMPS.includes(l))) return true;
   // W17 (plan 4.3): an official record without a market value may prove the size floor by a lower bound. The amount is read nowhere
@@ -1008,9 +1015,9 @@ function routeEntry(s, formulas, classify = route) {
   // A4: Daten-Qualitaets-Gate VOR dem Scoring — data-suspect-Namen aus dem Ranking nehmen.
   if ((r.action === 'route' || r.action === 'survival') && isDataSuspect(s, lampsActive, r.action)) {
     // reason stays a stable code (bucket key in produceRankings); the German text rides separately.
-    const reasonText = s.meta?.financialDataIssue?.reason;
+    const partOnly = ofPartOnly(s), reasonText = partOnly ? 'Diese Aktie folgt nur einem Teil des Konzerns. Ihr Kurs steht nicht für die ganze Firma. Deshalb ohne Rang.' : s.meta?.financialDataIssue?.reason;
     return { ...base, action: 'exclude', formulaId: null, track: null, score: null,
-      reason: boundProof(s) === 'not-proven' ? 'size-not-proven' : 'data-suspect', ...(reasonText ? { reasonText } : {}) };
+      reason: partOnly ? 'tracking-share' : boundProof(s) === 'not-proven' ? 'size-not-proven' : 'data-suspect', ...(reasonText ? { reasonText } : {}) };
   }
   if (r.action !== 'route') return { ...base, action: r.action, formulaId: null, track: null, score: null, reason: r.reason || r.track };
   const formula = formulas[r.formulaId];

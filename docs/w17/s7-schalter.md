@@ -34,6 +34,12 @@ The formula of revenue acceleration takes quarters as soon as two of them can be
 ## Gross profit
 607 of 1,235 firms print no gross profit. The axis is then left out, the others weigh more and the score moves towards the middle: firms with weak gross profit growth today gain 3.8 points in the median (1.2 where the figure exists), firms with strong growth lose 5.7 (0.5).
 
+## Two share classes of one firm
+Method decision of 2026-12-28, third round, section B. Between two official records of one firm the choice is fixed and stands before every key that reads a market value: a listing on a US exchange first (as before), then the class shown today (`configs/share-class-shown.json`), and for a firm the table does not name the ASCII order of the tickers, then of the exchange codes. An empty market value, a mere bound or an axis that is missing for one class never changes it. It says nothing about which share is better.
+- A tracking share (`tracking` in the table) never stands for its firm, also not as the class shown today: excluded with the reason `tracking-share`. None is named today. Liberty Media (FWONK) had one until the split-off of Liberty Live on 2025-12-15; its 10-K says the remaining stock is no longer a tracking stock, and names Atlanta Braves Holdings and Liberty Live Holdings as separate publicly traded companies. Their own reports were not read for this, the other 31 firms of the table were not checked one by one.
+- Effect: none of the 247 groups of listings in the size evidence of 2026-12-19 changes its class; all classes of a firm carry the same size there (233 firms).
+- Open: the later rule by traded value (no volumes are stored). A firm outside the table keeps its class only as long as no class with an earlier ticker is listed, so a new firm belongs into the table once it has been shown. The table goes by ticker; a renamed ticker needs an edit there.
+
 ## Way back
 `W17_SWITCH: '0'`, one commit; the next run shows the figures of before. Without a commit: every failure of the steps above stops the job before the deploy. Today's hand tables act again at once. The official days in `board-history/` keep their mark. The change back is a second change of the source: the register `_massstab_brueche` needs a second entry, and the newcomer list and the rank arrows compare across it for one day (about 177 false entries and exits each way).
 
