@@ -227,6 +227,37 @@ const change = (s, fn) => { const c = structuredClone(s); fn(c); return c; };
     const newer = change(AAPL, (s) => { s.meta.reportNotRead = { form: '10-Q', filed: '2026-12-22' }; });
     assert.deepEqual([with_(newer).action, with_(newer).reason], ['exclude', 'report-not-read']); assert.equal(S.routeEntry(newer, formulas).action, 'route');
   });
+  // Method decision of 2026-12-28, points 7 and 9.
+  const switched = (fn) => { process.env.W17_OFFICIAL_ONLY = '1'; try { return fn(); } finally { delete process.env.W17_OFFICIAL_ONLY; } };
+  check('official figures only: no rank without any proven growth, and a proven zero keeps it', () => {
+    const AAPL = of('AAPL'), at = (s) => switched(() => { const e = S.routeEntry(s, formulas); return [e.action, e.reason ?? null]; });
+    const flat = (s) => { for (const [box, f] of [['timeseries', 'revenueQ'], ['annual', 'annualRev'], ['annual', 'annualGP']]) s[box][f] = s[box][f].map((r) => (r === null ? null : { ...r, value: f === 'annualGP' ? 4e10 : 9e10 })); };
+    const noPair = (s) => { for (const [box, f] of [['timeseries', 'revenueQ'], ['annual', 'annualRev']]) s[box][f] = s[box][f].map((r, i) => (i ? null : r)); };
+    const noProfitPair = (s) => { s.annual.annualGP = s.annual.annualGP.map((r, i) => (i ? null : r)); };
+    const zero = change(AAPL, flat), none = change(AAPL, (s) => { noPair(s); noProfitPair(s); }), profitOnly = change(AAPL, noPair);
+    assert.equal(S.rawAxisValue(zero, 'revGrowthLevel', software, 'profitable', null, null), 0); assert.deepEqual(at(zero), ['route', null], 'proven zero growth is a value');
+    assert.equal(S.rawAxisValue(none, 'revGrowthLevel', software, 'profitable', null, null), null);
+    assert.deepEqual(at(none), ['exclude', 'no-proven-growth']);
+    assert.equal(S.routeEntry(none, formulas).action, 'route', 'switch off: unchanged');
+    // The other axes of the firm are there; their weights must not be spread to a score.
+    const e = switched(() => rowOf([none, ...all.filter((s) => s !== AAPL)], 'AAPL')); assert.deepEqual([e.action, e.score], ['exclude', null]);
+    assert.ok(Number.isFinite(S.rawAxisValue(none, 'capitalEfficiency', software, 'profitable', null, null)));
+    assert.deepEqual(at(profitOnly), ['route', null], 'gross profit growth of the newest year is a proven growth figure');
+    // The newest report has no growth at all and only gross profit of an older year grows: that is older data.
+    const old = change(profitOnly, (s) => { s.annual.annualRevEnds[0] = '2026-03-28'; });
+    assert.deepEqual(at(old), ['exclude', 'no-proven-growth']);
+  });
+  check('official figures only: no current acceleration from older years when the newest year has no revenue (Clorox)', () => {
+    const R = require('../src/scoring/axes.js').revAcceleration;
+    const firm = (rev, ends, more = {}) => ({ officialRecord: STAMP, meta: { ticker: 'CLX', statementPeriods: { revenueQ: [{ basis: 'official-statement' }], annualRev: rev.map((v) => (v === null ? null : { basis: 'official-statement', duration: '12M', days: 365 })) } }, metrics: {}, timeseries: {}, ...more,
+      annual: { annualRev: rev.map((v) => (v === null ? null : { value: v })), annualRevEnds: ends } });
+    const Y = ['2026-06-30', '2025-06-30', '2024-06-30', '2023-06-30'], known = firm([6720, 7104, 7093, 7389], Y), without = firm([null, 7104, 7093, 7389], [null, ...Y.slice(1)]);
+    assert.ok(Math.abs(switched(() => R(known)) + 0.0556049) < 1e-6); assert.equal(switched(() => R(without)), null);
+    assert.ok(Math.abs(R(without) - 0.0416104) < 1e-6, 'switch off: unchanged');
+    // The year is not even in the list, but a quarter a year later proves that it has ended.
+    const later = (end) => firm([7104, 7093, 7389], Y.slice(1), { timeseries: { revenueQ: [{ value: 1700 }], revenueQEnds: [end] } });
+    assert.equal(switched(() => R(later('2026-09-30'))), null); assert.ok(switched(() => R(later('2026-03-31'))) > 0.04);
+  });
   check('every series of the list: the newest period decides under the stamp, and only there', () => {
     assert.deepEqual([...NEWEST_YEAR_DECIDES].sort(), ['annualBalance.accountsReceivable', 'annualBalance.totalCash', 'annualFCF', 'annualGP', 'annualNetIncome', 'annualOCF', 'annualOpInc', 'annualSBC', 'opIncQ']);
     for (const name of NEWEST_YEAR_DECIDES) {

@@ -909,6 +909,18 @@ function quintileBounds(samples) {
 }
 
 /**
+ * Why the growth of a firm carries no rank in a run on official figures. An empty growth is neither zero nor average, and the weights of
+ * the other axes make no rank out of it (method decision of 2026-12-28, point 7); a proven zero is a value.
+ * @param {object} s Prepared snapshot. @returns {string|null} Reason code, or null when the newest report has a growth figure.
+ */
+function growthHold(s) {
+  const older = newestWithoutGrowth(s);
+  if (axesFns.revGrowthLevel(s) === null) return older || axesFns.gpGrowth(s) === null ? 'no-proven-growth' : null;
+  // Growth of an older period than the newest report gets no rank (Hecla: 53 % for 2025, 24.9 % in the newest quarter).
+  return older ? 'newest-report-without-growth' : null;
+}
+
+/**
  * Step 1 of scoreUniverse for one snapshot: routing, lamps, the A4 data-suspect gate, formula and track. Codex R1 on #89 (P1):
  * the class-sum writer and the Rule-of-40 reader build their dedup entries here, so the listing choice reads the same
  * coverage and rank capability (dedupCoverage) as the scoring instead of treating a missing formula as full coverage.
@@ -931,8 +943,8 @@ function routeEntry(s, formulas, classify = route) {
   if (!formula) return { ...base, action: 'unrouted', formulaId: r.formulaId, track: null, score: null };
   const track = trackOf(s, formula);
   if (track === 'undecided') return { ...base, action: 'exclude', formulaId: null, track: null, score: null, reason: 'track-undecided' };
-  // Official figures only: growth of an older period than the newest report gets no rank (Hecla: 53 % for 2025, 24.9 % in the newest quarter).
-  if (officialOnly() && newestWithoutGrowth(s) && Number.isFinite(axesFns.revGrowthLevel(s))) return { ...base, action: 'exclude', formulaId: null, track: null, score: null, reason: 'newest-report-without-growth' };
+  const held = officialOnly() ? growthHold(s) : null;
+  if (held) return { ...base, action: 'exclude', formulaId: null, track: null, score: null, reason: held };
   if (officialOnly() && s.meta?.reportNotRead) return { ...base, action: 'exclude', formulaId: null, track: null, score: null, reason: 'report-not-read' };
   return { ...base, action: 'route', formulaId: r.formulaId, gpClass: r.gpClass, track, formula, score: null };
 }
