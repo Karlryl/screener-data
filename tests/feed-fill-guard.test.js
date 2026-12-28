@@ -313,7 +313,9 @@ assert.deepEqual(ROW_KEYS.filter(key => !(key in floors)), []);
   const full = Object.fromEntries(ROW_KEYS.map((k) => [k, 1])), feed = (n, more = {}) => ({ figuresSource: 'official', generated_at: new Date().toISOString(), rows: [...Array.from({ length: n }, () => ({ ...full, aus: [], ...more })), ...Array(9000).fill(other)] });
   const part = officialPart(feed(rule.minRows), rule); assert.equal(part.feed.rows.length, rule.minRows);
   assert.deepEqual(checkFill(part.feed, part.floors).problems, []);
-  assert.ok(checkFill(officialPart(feed(rule.minRows, { ps: null }), rule).feed, rule.floors).problems.some((p) => p.includes('Das Feld ps ')));
+  assert.ok(checkFill(officialPart(feed(rule.minRows, { mc: null }), rule).feed, rule.floors).problems.some((p) => p.includes('Das Feld mc ')));
+  // No firm has a proven full value of the equity (28.12.2026), so an empty P/S is no fault of an official feed; in a feed of the vendor it still is one.
+  assert.deepEqual(checkFill(officialPart(feed(rule.minRows, { ps: null }), rule).feed, rule.floors).problems, []); assert.ok(floors.ps > 90);
   const gaps = officialPart(feed(rule.minRows, { pe: null, aus: ['P/E wird nicht gezeigt, weil der Gewinn je Aktie nicht belegt ist.'] }), rule).feed;
   assert.deepEqual(checkFill(gaps, rule.floors).problems.map((p) => p.slice(0, 11)), ['Das Feld pe'], 'below its floor, but not as an old quote'); assert.equal(checkFill(gaps, rule.floors).explainedShares.pe, 0);
   // The command itself: 1,000 of 10,000 rows with figures pass as official ones and fail as a feed of the vendor.

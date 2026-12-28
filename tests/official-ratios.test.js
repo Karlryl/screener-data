@@ -1,7 +1,7 @@
 'use strict';
 // Run standalone: node tests/official-ratios.test.js (exit 0 green, 1 red). P/S, P/E, EV/sales and dividend yield from official figures, lib/official-ratios.js.
 const assert = require('node:assert/strict');
-const { epsTwelveMonths, otherClaims, toPriceOfDay, priceSales, priceEarnings, evSales, dividendYield, setRatios } = require('../lib/official-ratios.js');
+const { epsTwelveMonths, otherClaims, claimsProof, equityValue, toPriceOfDay, priceSales, priceEarnings, evSales, dividendYield, setRatios } = require('../lib/official-ratios.js');
 
 let failed = 0;
 const check = (name, fn) => { try { fn(); console.log('ok   ' + name); } catch (e) { failed++; console.log('FAIL ' + name + '\n     ' + String(e.message).slice(0, 500)); } };
@@ -55,10 +55,10 @@ check('earnings per share of continuing operations count only when nothing is so
 
 const record = (more = {}) => ({ meta: { ticker: 'MRVL', tradingCurrency: 'USD', mostRecentQuarter: AT.end + 'T00:00:00.000Z' }, price: { regularMarketPrice: 175.2, currencyUnit: 'USD' }, marketCap: { value: 175.2 * 878e6, asOf: '2026-12-18' }, metrics: { revenueTTM: { value: 10.53e9 } }, ...more });
 const eps = epsTwelveMonths(facts(), AT);
-check('both ratios of a clean record', () => {
+check('P/E of a clean record, and P/S once the full value is proven', () => {
   const s = record(); setRatios(s, eps);
-  assert.ok(Math.abs(s.metrics.pe.value - 109.5) < 1e-9); assert.ok(Math.abs(s.metrics.priceSales.value - 14.608) < 0.001);
-  assert.equal(s.metrics.pe.periodEnd, AT.end); assert.equal(s.metrics.priceSales.periodEnd, AT.end);
+  assert.ok(Math.abs(s.metrics.pe.value - 109.5) < 1e-9); assert.equal(s.metrics.pe.periodEnd, AT.end);
+  s.equityValue = { value: s.marketCap.value }; assert.ok(Math.abs(priceSales(s).value - 14.608) < 0.001, 'the full value over the revenue');
   assert.equal(s.metrics.pe.asOf, '2026-12-18'); assert.match(s.metrics.pe.source, /^SEC/);
 });
 check('a loss has no P/E and no sentence, an unproven figure has a sentence', () => {
@@ -166,7 +166,7 @@ const sheet = (more = {}) => ({ facts: { 'us-gaap': Object.fromEntries(Object.en
 const firm = () => { const s = record(); s.meta.mostRecentQuarter = DAY.end; return s; };
 const cash = (more = {}) => ({ netDebt: { value: 20 * B, unit: 'USD', end: DAY.end }, shares: { everyClassPriced: true }, dividends: { regularTtm: { value: 0.24, unit: 'USD/shares', end: DAY.end } }, ...more });
 check('claims of others: each group once, only the day of the sheet, nothing filed later', () => {
-  assert.deepEqual(otherClaims(sheet(), DAY), { value: 105 * B, gap: 0, end: DAY.end, concepts: ['MinorityInterest', 'RedeemableNoncontrollingInterestEquityCarryingAmount', 'PreferredStockValue'] });
+  assert.deepEqual(otherClaims(sheet(), DAY), { value: 105 * B, gap: 0, end: DAY.end, concepts: ['MinorityInterest', 'RedeemableNoncontrollingInterestEquityCarryingAmount', 'PreferredStockValue'], alone: false });
   assert.equal(otherClaims(sheet({ PreferredStockValueOutstanding: 40, OtherMinorityInterests: 60 }), DAY).value, 105 * B);
   assert.equal(otherClaims(sheet({ MinorityInterest: null }), DAY).gap, 60 * B);
   assert.equal(otherClaims({ facts: {} }, DAY).value, 0);
@@ -188,6 +188,24 @@ check('claims between debt and equity: every name counts once, and the sum of th
   assert.equal(otherClaims(sheet({ MinorityInterest: null, MinorityInterestInJointVentures: 60 }), DAY).gap, 0);
   const s = firm(), hidden = otherClaims(sheet({ [NCI]: null, RedeemableNoncontrollingInterestEquityFairValue: 40 }), DAY);
   assert.equal(evSales(s, cash(), hidden).reason, 'other-owners-unproven');
+});
+check('the full value of the equity: empty with its reason until every claim is proven, never a copy of the listed value', () => {
+  const alone = { StockholdersEquity: 200, StockholdersEquityIncludingPortionAttributableToNoncontrollingInterest: null, MinorityInterest: null, RedeemableNoncontrollingInterestEquityCarryingAmount: null, PreferredStockValue: null, Liabilities: 100, LiabilitiesAndStockholdersEquity: 300 }, of = (more) => otherClaims(sheet({ ...alone, ...more }), DAY);
+  // Settled 28.12.2026: silence proves nothing. A sheet that adds up with the owners' equity alone has a name of its own, but is not accepted as proof.
+  assert.equal(claimsProof(of({})), 'sheet-adds-up');
+  for (const [more, want] of [[{ PreferredStockValue: 40 }, 'other-claims-shown'], [{ MinorityInterest: 1, StockholdersEquityIncludingPortionAttributableToNoncontrollingInterest: 201, LiabilitiesAndStockholdersEquity: 301 }, 'other-claims-shown'],
+    [{ MinorityInterest: -5, PreferredStockValue: 5 }, 'not-proven'], [{ Liabilities: null }, 'not-proven'], [{ LiabilitiesAndStockholdersEquity: null }, 'not-proven'], [{ LiabilitiesAndStockholdersEquity: 301 }, 'not-proven'],
+    [{ StockholdersEquity: null, StockholdersEquityIncludingPortionAttributableToNoncontrollingInterest: 200 }, 'not-proven']]) assert.equal(claimsProof(of(more)), want, JSON.stringify(more));
+  for (const none of [null, undefined, otherClaims({ facts: {} }, DAY), { value: 0, gap: 0, end: DAY.end, concepts: [] }]) assert.equal(claimsProof(none), 'not-proven');
+  for (const [claims, why] of [[of({}), 'claims-not-proven'], [null, 'claims-not-proven'], [of({ PreferredStockValue: 40 }), 'other-claims-shown']]) {
+    const s = firm(), cap = s.marketCap.value; setRatios(s, { ...eps, claims }, cash());
+    assert.deepEqual([s.equityValue.value, s.equityValue.reason, s.equityValue.label], [null, why, 'Vollständiger Eigenkapital-Vergleichswert']); assert.deepEqual([s.marketCap.value, s.marketCap.label], [cap, 'Börsenwert der notierten Stammaktien']);
+    assert.deepEqual([s.metrics.priceSales.value, s.metrics.priceSales.financialMissing.caseId], [null, 'official:' + why]); assert.match(s.metrics.priceSales.financialMissing.reason, /^P\/S wird nicht gezeigt, weil /);
+    assert.equal(s.metrics.enterpriseToRevenue.value > 0, claims !== null, 'EV/sales rests on the book values of the claims, not on the full value'); assert.ok(s.metrics.pe.value > 0);
+  }
+  const bare = firm(); bare.marketCap = { value: null }; setRatios(bare, { ...eps, claims: of({}) }, cash());
+  assert.deepEqual([bare.equityValue.value, bare.equityValue.reason, bare.marketCap.label], [null, 'no-market-value', undefined]);
+  assert.equal(priceSales(firm()).reason, 'claims-not-proven', 'a record without the field'); assert.equal(equityValue(firm(), { ...of({ PreferredStockValue: 40 }), end: '2026-07-31' }).reason, 'claims-not-proven', 'a balance sheet of another day');
 });
 check('EV/sales: market value, net debt and the claims of others over the revenue', () => {
   const s = firm(), value = s.marketCap.value;

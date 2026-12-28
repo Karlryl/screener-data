@@ -161,7 +161,7 @@ function main(argv) {
     report.newShares = { boardFirms: firmsOnBoard.length, states: count(firmsOnBoard, (cik) => issued.get(cik).result), emptied: [...emptied.values()] };
     for (const row of emptied.values()) row.boundAfter = listings.find((l) => l.ticker === row.ticker).evidence.marketCapLowerBound?.value ?? null;
   }
-  report.unitsBeside = [...new Map(board.filter((row) => CLAIMS[row.cik]?.unitsBeside).map((row) => [row.cik, { ticker: row.ticker, listedSharesValue: row.evidence.listedSharesValue?.value ?? null }])).values()];
+  report.unitsBeside = [...new Map(board.filter((row) => CLAIMS[row.cik]?.unitsBeside).map((row) => [row.cik, { ticker: row.ticker, listedSharesValue: row.evidence.listedSharesValue?.value ?? row.evidence.marketCap.value }])).values()];
   if (gaps) {
     const firmsOnBoard = [...new Map(board.filter((row) => gaps.has(row.cik)).map((row) => [row.cik, row])).values()];
     const held = firmsOnBoard.filter((row) => ['count-gap-unexplained', 'count-below-the-average'].includes(row.evidence.marketCap.reason));

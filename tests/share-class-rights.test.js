@@ -172,11 +172,13 @@ test('Newmark: units that no share on the cover stands for leave the value empty
   assert.equal(out.value, null); assert.equal(out.reason, 'class-not-listed'); assert.equal(out.byRight, undefined);
   assert.equal(out.rightsReason, 'units-outside-the-cover-page');
 });
-test('claims beside the cover: the full value goes, the listed class keeps the floor and a value under its own name', () => {
+test('claims beside the cover: the value of the listed stock stays, and beside a class without a price it stands under a name of its own', () => {
   const { listedOnly, listedSharesOf } = require('../lib/share-class-rights.js'), { sizeEvidence } = require('../lib/official-size.js');
   const beside = { unitsBeside: { what: 'partnership units' } }, tied = (more = {}) => ({ ...row('', 1000, 'X'), classProof: 'one-title-and-no-class-printed', ...more });
-  const full = { ...record([tied()]), value: 10000, reason: null }, held = listedOnly(full, beside), of = (r) => listedSharesOf(sizeEvidence(r, { asOf: AS_OF }), r);
-  assert.deepEqual([held.value, held.reason], [null, 'units-beside-the-cover']);
+  const full = { ...record([tied()]), value: 10000, reason: null }, of = (r) => listedSharesOf(sizeEvidence(r, { asOf: AS_OF }), r), known = listedOnly(full, beside);
+  // The market value is that of the listed common stock (settled 28.12.2026), so units beside it take nothing from it; the full value of the equity is a field of lib/official-ratios.js.
+  assert.deepEqual([known.value, known.unitsBeside, of(known).marketCap.value, of(known).listedSharesValue], [10000, true, 10000, undefined]);
+  const held = listedOnly({ ...full, value: null, reason: 'class-not-listed' }, beside);
   assert.equal(of(held).marketCap.value, null); assert.ok(of(held).marketCapLowerBound.value > 9900);
   assert.deepEqual(of(held).listedSharesValue, { value: 10000, currency: 'USD', label: 'Wert der notierten Aktien', shares: 1000, priceDay: full.classes[0].priceDay, countDay: full.asOf });
   // Its own gap stays the reason where there is one, and a firm that is not in the table is left alone.
@@ -184,8 +186,8 @@ test('claims beside the cover: the full value goes, the listed class keeps the f
   for (const proofOf of [undefined, { classes: {} }]) { assert.equal(listedOnly(full, proofOf), full); assert.equal(of(full).listedSharesValue, undefined); }
   // A class without a price and no known claims beside the cover: a lower bound, and no value of that name.
   const gap = of({ ...record([tied({ class: A }), row(B, 100)]) }); assert.ok(gap.marketCapLowerBound); assert.equal(gap.listedSharesValue, undefined);
-  // Two listed classes: one value, but no single number of shares for the earnings per share.
-  const two = listedOnly({ ...record([tied({ class: A, symbols: ['X'] }), tied({ class: B, value: 100, price: 20, symbols: ['Y'] })]), value: 12000, reason: null }, beside);
+  // Two listed classes beside one without a price: one value, but no single number of shares for the earnings per share.
+  const two = listedOnly({ ...record([tied({ class: A, symbols: ['X'] }), tied({ class: B, value: 100, price: 20, symbols: ['Y'] })]), value: null, reason: 'class-not-listed' }, beside);
   assert.deepEqual([of(two).listedSharesValue.value, of(two).listedSharesValue.shares], [12000, null]);
   // A count that is known to be too low is a lower bound and no value of the listed shares; without a bound there is none either.
   for (const r of [{ ...held, oldCountIsLow: true, reason: 'corporate-action-after-count:split-in-8-K' }, { ...held, reason: 'new-shares-after-count' }, { ...held, reason: 'class-not-listed', newShares: { result: 'new-shares', issues: [] } }, { ...held, reason: 'new-shares-not-settled', newShares: { result: 'unclear', onlyMore: true, issues: [] } }]) { assert.ok(of(r).marketCapLowerBound); assert.equal(of(r).listedSharesValue, undefined); }
@@ -205,7 +207,7 @@ test('Blackstone and the 16 others stand in the table that the report always rea
     const r = spawnSync(process.execPath, [path.join(__dirname, '../scripts/official-size-report.js'), '--shares', shares, '--fsn', fsn, '--as-of', AS_OF, '--floor', '5000', '--out', path.join(dir, 'out'), '--cover', cover], { encoding: 'utf8' });
     assert.equal(r.status, 0, r.stderr);
     const by = Object.fromEntries(JSON.parse(fs.readFileSync(path.join(dir, 'out', 'listings.json'), 'utf8')).map((l) => [l.ticker, l])), report = JSON.parse(fs.readFileSync(path.join(dir, 'out', 'report.json'), 'utf8'));
-    assert.deepEqual([by.BX.evidence.marketCap.value, by.BX.evidence.marketCap.reason, by.BX.evidence.listedSharesValue.value, by.BX.proof.status], [null, 'units-beside-the-cover', 10000, 'proven-at-least-floor']);
+    assert.deepEqual([by.BX.evidence.marketCap.value, by.BX.evidence.listedSharesValue, by.BX.proof.status, by.BX.proof.basis], [10000, undefined, 'proven-at-least-floor', 'market-value']);
     assert.deepEqual([by.KEEPS.evidence.marketCap.value, by.KEEPS.evidence.listedSharesValue], [10000, undefined]);
     // --class-rights is off: a class without a price leaves the full value empty, and the listed class alone carries the floor.
     assert.deepEqual([by.NOPRICE.evidence.marketCap.value, by.NOPRICE.evidence.marketCap.reason, by.NOPRICE.proof.status, by.NOPRICE.proof.basis, by.NOPRICE.evidence.marketCapLowerBound.classes.map((c) => c.class)], [null, 'class-not-listed', 'proven-at-least-floor', 'lower-bound', [A]]);

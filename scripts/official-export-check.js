@@ -168,7 +168,7 @@ function sideErrors(dir) {
 /** The figures of filter/bewertung.json, calculated again from the newest year of the record. @returns {string[]} What differs. */
 function valuationDifferences(row, record, cap) {
   const a = record.annual || {}, sheet = a.annualBalance?.[0] || {}, cash = figure(a.annualOCF?.[0]), of = (v) => v / cap * 100;
-  const want = { ep: of(figure(a.annualNetIncome?.[0]) ?? NaN), cp: of(cash ?? NaN), bp: of(figure(sheet.totalEquity) ?? NaN), nd: ((figure(sheet.totalDebt) ?? NaN) - (figure(sheet.totalCash) ?? NaN)) / (cash ?? NaN) };
+  const want = { ep: of(figure(a.annualNetIncome?.[0]) ?? NaN), cp: (cash ?? NaN) / (figure(record.equityValue) ?? NaN) * 100, bp: of(figure(sheet.totalEquity) ?? NaN), nd: ((figure(sheet.totalDebt) ?? NaN) - (figure(sheet.totalCash) ?? NaN)) / (cash ?? NaN) };
   const out = Object.entries(want).filter(([k, v]) => Number.isFinite(row[k]) && !near(row[k], v, 0.006)).map(([k, v]) => `${k} ${row[k]}, from the record ${v}`);
   if (row.q4 !== undefined) out.push('q4, quarterly earnings per share without an official source');
   return out;
@@ -246,7 +246,7 @@ function differences(row, record) {
   if (Number.isFinite(shownMargin) && (margin === null || !near(shownMargin, margin, 0.06))) out.push(`free cash flow margin ${shownMargin}, in the record ${margin}`);
   const gross = figure(record.metrics?.grossMargin);
   if (Number.isFinite(row.gm) && (gross === null || !near(row.gm, gross, 0.06))) out.push(`gross margin ${row.gm}, in the record ${gross}`);
-  const sales = cap / figure(record.metrics?.revenueTTM), earnings = figure(record.metrics?.pe);
+  const sales = (figure(record.equityValue) ?? NaN) / figure(record.metrics?.revenueTTM), earnings = figure(record.metrics?.pe);
   if (Number.isFinite(row.ps) && !near(row.ps, sales, 0.006)) out.push(`P/S ${row.ps}, from the record ${sales}`);
   if (Number.isFinite(row.pe) && (earnings === null || !near(row.pe, earnings, 0.006))) out.push(`P/E ${row.pe}, in the record ${earnings}`);
   for (const [key, field] of [['evs', 'enterpriseToRevenue'], ['dy', 'dividendYield']]) {

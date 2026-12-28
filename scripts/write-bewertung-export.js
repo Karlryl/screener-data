@@ -8,7 +8,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const assert = require('node:assert/strict');
 const { writeJsonAtomic } = require('../lib/atomic-write.js');
-const { fileMark } = require('../lib/official-only.js');
+const { fileMark, officialOnly } = require('../lib/official-only.js');
 const { isMetadataSnapshot } = require('../lib/snapshot-fs.js');
 const { prepareSnapshot } = require('../lib/yahoo-q4-known-cases.js');
 const { reviewHold } = require('../lib/financial-known-cases.js');
@@ -104,7 +104,10 @@ function rowFor(snapshot) {
   // One period label (gj) serves ep, cp and bp, so a statement that provably belongs to another year is withheld.
   const clash = (a, b) => a !== null && b !== null && a !== b;
   const ep = priced && usable(income) ? round(income / mc * 100) : null;
-  const cp = priced && usable(ocf) && !clash(gj, ocfEnd) ? round(ocf / mc * 100) : null;
+  // The operating cash flow is that of the whole group. Official figures: only over the full value of the equity, which other owners and preferred stock
+  // belong to (lib/official-ratios.js), never over the value of the listed stock.
+  const whole = officialOnly() ? snapshot.equityValue?.value : mc;
+  const cp = priced && whole > 0 && usable(ocf) && !clash(gj, ocfEnd) ? round(ocf / whole * 100) : null;
   const bp = priced && usable(equity) && !clash(gj, balanceEnd) ? round(equity / mc * 100) : null;
   // Partial debt rows miss one debt leg (absence counted as zero upstream): net debt would be understated.
   const checked = finite(debt) && finite(cash) && finite(ocf) && ocf > 0

@@ -43,6 +43,13 @@ test('hand fixture arithmetic is exact: net income 100 on market cap 1000 gives 
   for (const r of feed.rows) assert.deepEqual(Object.keys(r), ROW_KEYS.filter(k => Object.hasOwn(r, k)));
 });
 
+test('official run: the cash flow of the whole group is divided by the full value only; switched off the row is the same byte for byte', () => {
+  const off = JSON.stringify(rowFor(clone('FULL'))), s = clone('FULL'), run = (x) => { process.env.W17_OFFICIAL_ONLY = '1'; try { return rowFor(x); } finally { delete process.env.W17_OFFICIAL_ONLY; } };
+  assert.equal(run(s).cp, undefined, 'no full value'); assert.equal(run(s).bp, 50); assert.equal(run(s).ep, 10);
+  s.equityValue = { value: null, reason: 'claims-not-proven' }; assert.equal(run(s).cp, undefined); assert.equal(JSON.stringify(rowFor(s)), off, 'the switch is off');
+  s.equityValue = { value: 2000 }; assert.equal(run(s).cp, 10, '200 of cash flow on 2000, not on the listed 1000');
+});
+
 test('failed currency evidence yields no ep, cp, bp or q4; figures without market cap stay', () => {
   const failing = [
     s => { s.meta.tradingCurrencyAssumed = true; },
