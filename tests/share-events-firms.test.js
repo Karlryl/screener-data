@@ -18,7 +18,10 @@ const kinds = (firm, more) => events(firm, more).map((e) => e.kind), low = (firm
 const later = (firm, days) => { const last = firm.covers.at(-1).counts[0], day = new Date(Date.parse(last.asOf) + days * 864e5).toISOString().slice(0, 10); return { ...firm, asOf: '2027-06-30', covers: [...firm.covers, cover(day, last.value)] }; };
 
 const FIRMS = {
-  META: { covers: [cover('2026-10-16', 2214472367)], notCarriedOut: NOT_CARRIED_OUT.filter((e) => e.name === 'META'), documents: [doc('2026-10-21', 'If the Additional Dividend Date has in fact occurred, the Company shall pay an Additional Dividend of one (1) share of Class C Common Stock for each share. After the payment date of the stock dividend, we expect the market price for our Class A common stock to reflect the effect of a two-for-one stock split.', '0001628280-26-066700')] },
+  META: { covers: [cover('2026-10-16', 2214472367)], notCarriedOut: NOT_CARRIED_OUT.filter((e) => e.name === 'META'), documents: [doc('2026-10-21', 'If the Additional Dividend Date has in fact occurred, the Company shall pay an Additional Dividend of one (1) share of Class C Common Stock for each share. After the payment date of the stock dividend, we expect the market price for our Class A common stock to reflect the effect of a two-for-one stock split.', '0001628280-26-066700'),
+    // The certificate of the new preferred stock and the filing of the proof speak of the same dividend.
+    doc('2026-10-29', 'Notwithstanding the foregoing, following the occurrence of the Class C Trigger Event, all references to "Class A Common Stock" in this definition shall be deemed to be references to "Class C Common Stock." "Declared Class C Dividend" means the dividend of one share of Class C Common Stock for each outstanding share of Class A Common Stock and Class B Common Stock declared by the Board of Directors on October 19, 2026, contingent on the filing and effectiveness of the Restated Charter.', '0001193125-26-438017'),
+    doc('2026-11-23', 'Zuckerberg, that the dividend of Class C common stock previously declared by the Company\'s Board of Directors (the "Stock Dividend") be paid by no later than the fifth business day following the effectiveness of the Company\'s amended and restated certificate of incorporation. Such waiver will expire on the earlier of (i) the Company\'s failure to pay the Stock Dividend within a reasonable period following resolution of the Shareholder Litigation that does not prohibit or enjoin the payment of the Stock Dividend; (ii) a final, non-appealable resolution of the Shareholder Litigation that prohibits or enjoins the payment of the Stock Dividend; and (iii) June 30, 2027, if the Stock Dividend has not been paid on or prior to such date.', '0001628280-26-075541')] },
   SNDK: { covers: [cover('2026-08-07', 146419001), cover('2026-10-26', 142289365, [{ where: 'SubsequentEventType=SubsequentEvent;', value: 8, day: '2026-10-29' }, { where: 'Scenario=ScenarioForecast;', value: 7, day: '2026-11-19' }])], documents: [
     doc('2026-10-29', 'On October 29, 2026, Sandisk Corporation (the "Company") announced that its Board of Directors approved an eight-for-one forward stock split (the "Stock Split") of its common stock, par value $0.01 per share ("Common Stock"). In connection with the Stock Split, each of the Company\'s stockholders of record as of the close of business on November 9, 2026 will receive seven additional shares for each share held, which will be issued after market close on Thursday, November 19, 2026.'),
     doc('2026-11-19', 'On November 19, 2026, Sandisk Corporation (the "Company") filed a Certificate of Amendment (the "Amendment") to its Amended and Restated Certificate of Incorporation with the Secretary of State of Delaware to effect the previously announced 8-for-1 forward stock split of the Company\'s common stock and to proportionately increase the number of shares of the Company\'s authorized common stock from 450,000,000 to 3,600,000,000.')] },
@@ -139,6 +142,8 @@ test('Meta: open as long as the entry stands, a lower bound only as long as the 
   assert.equal(low(firm, { asOf: '2026-11-20' }), false, 'before the proof was filed');
   for (const asOf of ['2027-04-18', '2027-04-19']) assert.equal(low(firm, { asOf }), asOf < '2027-04-19', asOf);
   assert.ok(kinds(firm, { asOf: '2027-04-19' }).length > 0);
+  // Only the filings that were read as telling of this dividend are part of it.
+  const [first, ...told] = firm.documents; for (const d of told) assert.equal(low({ ...firm, documents: [first, { ...d, accn: 'another' }] }), false);
   // Another split of the firm is judged by itself.
   assert.equal(low({ ...firm, documents: [...firm.documents, doc('2026-12-01', 'The Board of Directors approved a 1-for-10 reverse stock split of the common stock.')] }), false);
   // The same words without the entry: a dividend in another class proves no bound.
@@ -146,7 +151,7 @@ test('Meta: open as long as the entry stands, a lower bound only as long as the 
 });
 test('every entry of the hand table names its event, its proof and the last day for which that speaks', () => {
   for (const e of NOT_CARRIED_OUT) {
-    for (const id of [e.accn, e.proof.accn]) assert.match(id, /^\d{10}-\d{2}-\d{6}$/);
+    for (const id of [e.accn, e.proof.accn, ...(e.toldIn || [])]) assert.match(id, /^\d{10}-\d{2}-\d{6}$/);
     for (const day of [e.filed, e.proof.filed, e.until]) assert.match(day, /^20\d\d-\d\d-\d\d$/);
     assert.match(e.cik, /^\d{10}$/); assert.ok(e.proof.filed > e.filed && e.until > e.proof.filed && e.what && e.proof.quote.length > 40);
     assert.ok(e.proof.url.startsWith('https://www.sec.gov/Archives/edgar/data/' + Number(e.cik) + '/' + e.proof.accn.replace(/-/g, '') + '/'));

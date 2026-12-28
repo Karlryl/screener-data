@@ -65,7 +65,8 @@ and the size step may use the old count for the lower bound, with a price from a
 
 `configs/share-events-not-carried-out.json` holds by hand what no rule can read: a declared dividend of which a later filing says that no share is issued for
 now. So far this is Meta's dividend in new Class C shares. The value stays empty as long as the entry stands; the counted class may carry the bound up to the last day
-for which the proof speaks (the trial begins on 19 April 2027).
+for which the proof speaks (the trial begins on 19 April 2027). Only the filings named there (`accn`, the proof, `toldIn`) are read as telling of this dividend; every
+other filing is judged by itself and ends the bound if it speaks of a split.
 
 Dates stay the net for what is not told as carried out. Which of several dates belongs to a split is not guessed: near the split words any date after the count
 empties the value, elsewhere in the same sentence any within a year, also abbreviated, in figures, or without its day or year, and in the two sentences that follow
