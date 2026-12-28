@@ -92,6 +92,36 @@ test('gross profit and operating income under a name of the firm, proven by the 
   const OI = (extra, total, last, label = 'Income from continuing operations') => own('income', [[':Revenues', 'Revenue', 1000], [':CostOfRevenue', 'Cost of goods sold', 600], [':GrossProfit', 'Gross profit', 400], [':SellingGeneralAndAdministrativeExpense', 'Selling, general and administrative expenses', 200], ...extra, [':OperatingExpenses', 'Total operating expenses', total], [':OperatingIncomeLoss', label, last]], 'operatingIncome');
   assert.deepEqual([OI([], 200, 200), OI([], 200, 190), OI([['x:I', 'Interest expense', 30]], 230, 170), OI([], 200, 200, 'Income from continuing operations before income taxes')], [200, NO, NO, NO], 'GFF; other items in the row; interest among the expenses');
 });
+test('operating income that the firm files as such under a name of another line: the total revenue less the printed total of the costs proves it (Clover); a name that says it is no other line (Tarsus)', () => {
+  const own = (kind, rows, line, ownNames = true) => { const a = printedLines([statement(kind, Y, rows, 0.5)], [], undefined, 0, ownNames)(line, Y); return a.rows ? a.rows[0].values[Y] : a.reason; };
+  const S = ':SellingGeneralAndAdministrativeExpense', OP = ':OperatingIncomeLoss', PRE = [':IncomeLossFromContinuingOperationsBeforeIncomeTaxesExtraordinaryItemsNoncontrollingInterest', 'Earnings before income taxes', 482.3];
+  const clover = (total, on) => own('income', [[':Revenues', 'Total revenues', 1924.3], [':PolicyholderBenefitsAndClaimsIncurredNet', 'Net medical claims incurred', 1568.4], [':LaborAndRelatedExpense', 'Salaries and benefits', 225.5], [':GeneralAndAdministrativeExpense', 'General and administrative expenses', 214.3],
+    [':DepreciationAndAmortization', 'Depreciation and amortization', 1.6], [':OperatingExpenses', 'Total operating expenses', total], [OP, 'Loss from continuing operations', -85.5], [':InterestExpenseNonoperating', 'Interest expense', 0], [':ProfitLoss', 'Net loss', -85.5]], 'operatingIncome', on);
+  assert.deepEqual([clover(2009.8), clover(2009.8, false)], [-85.5, 'label-names-another-line']);
+  assert.equal(clover(1990), 'label-names-another-line');
+  // Equity LifeStyle files a result after interest as operating income.
+  assert.equal(own('income', [[':Revenues', 'Total revenues', 1531.4], ['x:P', 'Property operating and maintenance', 1009], [':InterestExpenseDebt', 'Interest and related amortization', 131], [':CostsAndExpenses', 'Total operating expenses', 1140], [OP, 'Income and other items', 391.4], PRE], 'operatingIncome'), 'label-names-another-line');
+  const tarsus = (label, on) => own('income', [[':Revenues', 'Total revenues', 451.4], [':ResearchAndDevelopmentExpense', 'Research and development', 64.3], [S, 'Selling, general and administrative', 427.3], [':CostsAndExpenses', 'Total operating expenses', 522.3], [OP, label, -71], [':NonoperatingIncomeExpense', 'Total other income, net', 6.6], PRE], 'operatingIncome', on);
+  assert.equal(tarsus('Loss from operations before other income (expense)'), -71);
+  assert.equal(tarsus('Loss from operations before other income (expense)', false), 'label-names-another-line', 'the files of the daily run stay as they are without the switch');
+  assert.equal(tarsus('Loss from operations before income taxes'), 'label-names-another-line');
+  assert.equal(tarsus('Operating income before other items'), -71, 'Simon Property');
+  assert.equal(tarsus('Income before taxes and other items'), 'label-names-another-line', 'Equity LifeStyle');
+  assert.equal(tarsus('Loss from operations before other income and before income taxes'), 'label-names-another-line');
+  // Digital Turbine 2020: the printed total holds the costs of revenue and the operating expenses.
+  const turbine = (label, total) => own('income', [[':RevenueFromContractWithCustomerExcludingAssessedTax', 'Net revenue', 138.7], [':CostOfGoodsAndServicesSold', 'License fees and revenue share', 85.1], [S, 'Selling, general and administrative', 40.4], [':CostsAndExpenses', label, total], [OP, 'Income from continuing operations', 13.2], PRE], 'operatingIncome');
+  assert.deepEqual([turbine('Total costs of revenue and operating expenses', 125.5), turbine('Total costs of revenue and operating expenses', 120), turbine('Total costs of revenue and interest expense', 125.5)], [13.2, 'label-names-another-line', 'label-names-another-line']);
+});
+
+test('a profit under a name that speaks of a loss: only the rows above it can prove that it is one (ACM Research 2025)', () => {
+  const facts = (expenses, on = true) => { const rows = [[':RevenueFromContractWithCustomerExcludingAssessedTax', 'Revenue', 901.3], [':CostOfRevenue', 'Cost of revenue', 501.2], [':GrossProfit', 'Gross profit', 400.1], [':SellingAndMarketingExpense', 'Sales and marketing', 76.9], [':ResearchAndDevelopmentExpense', 'Research and development', 145],
+    [':GeneralAndAdministrativeExpense', 'General and administrative', 68.8], [':OperatingExpenses', 'Total operating expenses', expenses], [':OperatingIncomeLoss', 'Loss from operations', 109.4]];
+    const by = new Map(rows.map(([c, , v]) => [c.slice(1), [{ start: '2025-01-01', end: '2025-12-31', val: v }]]));
+    const got = lineFacts({ accn: 'a', form: '10-K', filed: '2026-03-02' }, [statement('income', Y, rows, 0.05)], by, [], 'USD', 0, on); return got.facts.operatingIncome?.[0].val ?? got.why('operatingIncome', Y).reason; };
+  assert.deepEqual([facts(290.7), facts(290.7, false)], [109.4, 'printed-and-filed-sign-differ']);
+  assert.equal(facts(509.5), 'printed-and-filed-sign-differ');
+});
+
 test('net income: before minorities only with proof (plan 7a, i); equity likewise', () => {
   const files = (values) => (concept) => values[concept] ?? null;
   assert.deepEqual([read('SHAK income', 'netIncome'), read('SHAK income', 'netIncome', [], files({ NetIncomeLoss: 45725000 }))], [45.725, 45.725], 'the statement proves it, with or without the filed amount');
