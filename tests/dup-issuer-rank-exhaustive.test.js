@@ -20,10 +20,13 @@ const { test, after } = require('node:test');
 
 const emptyStore = fs.mkdtempSync(path.join(os.tmpdir(), 'rank-exhaustive-'));
 after(() => fs.rmSync(emptyStore, { recursive: true, force: true }));
-// Hermetic: no snapshot or price file of the clone is read.
+// No snapshot, price or all-time-high file of the clone is read. outputs/calibration.json is, if a local run left one:
+// it feeds display bounds only, never a rank or a coverage.
 process.env.FINDASH_SNAPSHOTS_DIR = emptyStore;
 process.env.FINDASH_SMALLCAP_SNAPSHOTS_DIR = emptyStore;
 process.env.FINDASH_PRICES_DIR = emptyStore;
+process.env.FINDASH_ATH_STATE = path.join(emptyStore, 'ath-state.json');
+fs.writeFileSync(process.env.FINDASH_ATH_STATE, JSON.stringify({ entries: {} }));
 const file = require.resolve('../scripts/write-findash-export.js');
 const writer = new (require('node:module').Module)(file, module);
 writer.filename = file; writer.paths = module.paths;

@@ -19,6 +19,7 @@ const { safeSnapshotFilename } = require('../lib/snapshot-fs.js');
 const { prepareSnapshot } = require('../lib/yahoo-q4-known-cases.js');
 const { quarterDurations, currenciesMatch } = require('../lib/g31-recency.js');
 const { smallcapSplitOn, istSmallcap, splitKopf } = require('../lib/smallcap-split.js'); // W21, off by default
+const { loadDupIssuerShadowTable, homeListingIndex, dupIssuerRankGrund } = require('../lib/dup-issuer-shadow-table.js');
 
 const ROOT = path.resolve(__dirname, '..');
 const V1_DIR = path.join(ROOT, 'outputs', 'findash-export', 'v1');
@@ -54,7 +55,7 @@ const ROW_KEYS = ['platz', 'ticker', 'name', 'country', 'track', 'marketCap', 'm
 const SPLIT_ROW_KEYS = ROW_KEYS.flatMap(k => k === 'hyperGrowthRang' ? [k, 'hyperGrowthListe', 'hyperGrowthRangGrund'] : [k]);
 const SPLIT_FIELDS = ['smallcapSplit', 'profitableSmallcap', 'unprofitableSmallcap'];
 const RANG_GRUENDE = ['nicht-ausgeliefert', 'ohne-rang'];
-const SPLIT_HINWEIS = 'Der HyperGrowth-Rang gilt für die daneben genannte Liste (Hauptliste oder Small Caps unter 2 Mrd. US-Dollar Börsenwert); Firmen mit und ohne Gewinn werden dort getrennt gereiht. Er bleibt leer, wenn die Firma auf dieser Liste nicht gezeigt wird oder keinen Rang bekommen hat.';
+const SPLIT_HINWEIS = 'Der HyperGrowth-Rang gilt für die daneben genannte Liste (Hauptliste oder Small Caps unter 2 Mrd. US-Dollar Börsenwert); Firmen mit und ohne Gewinn werden dort getrennt gereiht. Er bleibt leer, wenn die hier genannte Notierung auf dieser Liste nicht gezeigt wird oder keinen Rang bekommen hat.';
 const EXCLUSION_KEYS = ['zweitnotierung', 'keinQuartal', 'quartalZuAlt', 'vorjahrAbstand', 'umsatzNichtPositiv', 'unterBoersenwertGrenze'];
 
 const isDay = v => typeof v === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(v)
@@ -104,6 +105,28 @@ function exclusionOf(row, day, source) {
   if (!(q.current > 0 && Number.isFinite(q.prior) && q.prior > 0)) return 'umsatzNichtPositiv';
   if (!(Number.isFinite(row.marketCap) && row.marketCap >= FLOOR_USD)) return 'unterBoersenwertGrenze';
   return null;
+}
+
+let _homeListing = null; // a missing or malformed hand table throws: no list rather than one with a firm twice
+const homeListing = () => (_homeListing ??= homeListingIndex(loadDupIssuerShadowTable()));
+const issuerOf = ticker => homeListing().get(ticker) ?? ticker;
+
+/**
+ * One listing per issuer among the rows that passed the data rules. The rank reason cannot tell: a listing with too
+ * few covered axes carries that reason instead of 'dupIssuer', and a second listing that holds the rank carries none.
+ * The listing with the board rank stays; without one the home listing, then the hand table's order. Issuers and order
+ * are those of the board rank (lib/dup-issuer-shadow-table.js), so an issuer with an open home listing is not grouped.
+ * @param {object[]} pool Admissible rows of one board, both tracks.
+ * @returns {object[]} The rows that stay; every issuer of the pool keeps exactly one.
+ */
+function oneListingPerIssuer(pool) {
+  const all = new Set(pool.map(r => r.ticker));
+  const ranked = new Set(pool.filter(r => Number.isInteger(r.rank)).map(r => r.ticker));
+  const issuersWithRank = new Set([...ranked].map(issuerOf));
+  return pool.filter(({ ticker }) => {
+    const candidates = issuersWithRank.has(issuerOf(ticker)) ? ranked : all;
+    return candidates.has(ticker) && dupIssuerRankGrund(ticker, homeListing(), candidates) === null;
+  });
 }
 
 const caveatKey = key => /note|hint|hinweis|reason|flag|warning|lamp/i.test(key);
@@ -268,7 +291,7 @@ function listReference(row, ranks) {
 }
 
 /**
- * Builds the comparison list from the finished v1 export. Pure: reads nothing but its arguments.
+ * Builds the comparison list from the finished v1 export. Reads nothing but its arguments and the issuer hand table.
  * @param {object} input Parsed inputs.
  * @param {object} input.index Parsed v1/index.json.
  * @param {Object<string, object>} input.fullBoards Parsed v1/full/<branch>.json by branch id.
@@ -294,7 +317,7 @@ function buildFeed({ index, fullBoards, quarterBoards, watcher, splitBoards = nu
     const full = fullBoards[branch];
     const cohort = [...full.profitable, ...full.unprofitable];
     const ausgeschlossen = Object.fromEntries(EXCLUSION_KEYS.map(k => [k, 0]));
-    const pool = [];
+    const admissible = [];
     const ranks = splitBoards ? listRanks(splitBoards[branch], full, branch) : null;
     for (const row of cohort) {
       const source = quarterBoards?.[branch]?.[row.ticker];
@@ -305,15 +328,17 @@ function buildFeed({ index, fullBoards, quarterBoards, watcher, splitBoards = nu
         const q = newestQuarter(source);
         const growth = (q.current / q.prior - 1) * 100;
         if (!Number.isFinite(growth)) throw new Error('[umsatz-vergleich] non-finite growth: ' + row.ticker);
-        pool.push({ ...row, revGrowthYoYPct: growth, revGrowthPeriodEnd: q.end,
+        admissible.push({ ...row, revGrowthYoYPct: growth, revGrowthPeriodEnd: q.end,
           revGrowthPriorPeriodEnd: q.priorEnd, sourceRow: row });
       }
     }
     const seen = new Set();
-    for (const row of pool) {
+    for (const row of admissible) {
       if (seen.has(row.ticker)) throw new Error(`[umsatz-vergleich] ${branch}: ticker ${row.ticker} twice in the cohort`);
       seen.add(row.ticker);
     }
+    const pool = oneListingPerIssuer(admissible);
+    ausgeschlossen.zweitnotierung += admissible.length - pool.length;
     pool.sort((a, b) => b.revGrowthYoYPct - a.revGrowthYoYPct || (a.ticker < b.ticker ? -1 : a.ticker > b.ticker ? 1 : 0));
     const zuKlein = pool.length < MIN_POOL;
     const rows = zuKlein ? [] : pool.slice(0, LIST_SIZE).map((row, i) => ({
@@ -364,7 +389,7 @@ function buildFeed({ index, fullBoards, quarterBoards, watcher, splitBoards = nu
 
 /**
  * Checks a feed against its own rules: shape, quarter basis, age against the data day, year-ago distance, positive
- * revenues, floor, sort order, list size, labels, the empty-with-note case, and the byte limit.
+ * revenues, floor, one listing per issuer, sort order, list size, labels, the empty-with-note case, and the byte limit.
  * @param {object} feed Parsed feed.
  * @param {number} bytes Serialized size.
  * @returns {string[]} Problems, empty when valid.
@@ -390,14 +415,16 @@ function validate(feed, bytes) {
     }
     if (b.hinweis !== null) err(at + ': note on a full list');
     if (b.rows.length !== Math.min(LIST_SIZE, b.poolZeilen)) err(at + `: ${b.rows.length} rows, expected ${Math.min(LIST_SIZE, b.poolZeilen)}`);
-    const tickers = new Set();
+    const tickers = new Set(), issuers = new Set();
     b.rows.forEach((r, i) => {
       const w = `${at} row ${i + 1} ${r?.ticker}`;
       const keys = Object.keys(r || {});
       if (keys.join() !== rowKeys) err(w + ': keys ' + keys.join());
       if (r.platz !== i + 1) err(w + ': platz');
       if (tickers.has(r.ticker)) err(w + ': duplicate ticker');
+      else if (issuers.has(issuerOf(r.ticker))) err(w + ': second listing of an issuer already on the list');
       tickers.add(r.ticker);
+      issuers.add(issuerOf(r.ticker));
       if (!['profitable', 'unprofitable'].includes(r.track)) err(w + ': track');
       if (!(Number.isFinite(r.revGrowthYoYPct) && r.revGrowthYoYPct > -100)) err(w + ': growth not finite or revenue not positive');
       if (!(Number.isFinite(r.marketCap) && r.marketCap >= FLOOR_USD)) err(w + ': market cap below floor');
