@@ -80,8 +80,8 @@ async function check(name, fn) { await fn(); passed++; console.log('PASS ' + nam
 async function main() {
   await check('accepted reload retains four annual dates', accepted);
   // W17 (22.12.2026) replaces the former rule "no netIncomeQEnds at all": the pull now writes them from the same source row.
-  // What the rule protected stays: no scoring file reads quarterly net income, so the new dates open no scoring lane.
-  await check('net income carries its own row dates; no scoring file reads the series', async () => {
+  // What the rule protected stays: no score reads quarterly net income, so the new dates open no scoring lane.
+  await check('net income carries its own row dates; no score reads the series', async () => {
     const f = await accepted(), s = f.stored('OLD');
     assert.equal(s.timeseries.netIncomeQEnds.length, s.timeseries.netIncomeQ.length);
     assert(s.timeseries.netIncomeQEnds.every(end => /^\d{4}-\d{2}-\d{2}$/.test(end)));
@@ -89,7 +89,19 @@ async function main() {
     const walk = dir => fs.readdirSync(dir, { withFileTypes: true }).flatMap(e => e.isDirectory() ? walk(path.join(dir, e.name)) : [path.join(dir, e.name)]);
     const uses = walk(path.join(root, 'src/scoring')).filter(p => p.endsWith('.js')).flatMap(p => fs.readFileSync(p, 'utf8').split('\n')
       .filter(l => /netIncomeQ/.test(l) && !/^\s*(\/\/|\*)/.test(l)).map(l => path.basename(p) + ': ' + l.trim()));
-    assert.deepEqual(uses, ["snapshot.js: netIncomeQ:         ['timeseries', 'value'],"]);
+    // One reader since 28.12.2026: profitState() names the newest quarter beside the loss of a year. A label for official figures, never a figure of the score.
+    assert.deepEqual(uses, ["profit-tier.js: const DEFINITIONS = { operatingIncome: { year: 'annualOpInc', quarters: 'opIncQ', text: 'das operative Ergebnis' }, netIncome: { year: 'annualNetIncome', quarters: 'netIncomeQ', text: 'der Jahresüberschuss' } };",
+      "snapshot.js: netIncomeQ:         ['timeseries', 'value'],"]);
+    const { profitTierOf, profitState } = require('../src/scoring/profit-tier.js'), was = process.env.W17_OFFICIAL_ONLY;
+    const lossYear = (timeseries) => ({ meta: { ticker: 'LOSS' }, annual: { annualNetIncome: [{ value: -5 }, { value: 3 }] }, timeseries });
+    try {
+      delete process.env.W17_OFFICIAL_ONLY; // today's records: the series is not even touched
+      const untouched = lossYear(Object.defineProperty({}, 'netIncomeQ', { enumerable: true, get() { throw new Error('netIncomeQ read with the switch off'); } }));
+      assert.equal(profitState(untouched), null);
+      assert.equal(profitTierOf(untouched), 'nicht-profitabel');
+      process.env.W17_OFFICIAL_ONLY = '1'; // official figures: no quarter lifts a loss year into a tier the quality boards admit
+      for (const q of [[9], [-9], [0], [null, 9], []]) assert(!['seit-kurzem-profitabel', 'langfristig-profitabel'].includes(profitTierOf(lossYear({ netIncomeQ: q.map(value => ({ value })) }))), String(q));
+    } finally { if (was === undefined) delete process.env.W17_OFFICIAL_ONLY; else process.env.W17_OFFICIAL_ONLY = was; }
   });
   await check('pull end to end: net income of a quarter without revenue keeps its own date (reload, full pull, cache)', async () => {
     const quarterlyRows = [
