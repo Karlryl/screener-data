@@ -24,13 +24,13 @@ const STILL = { name: 'clock stands still', depth: 4, clock: () => '2026-09-29T0
 // Step 1 runs on 29.09. d29a and d29b lie ahead of it and behind step 2; d30 lies ahead of step 1 and is exactly the clock of step 2.
 const MOVING = { name: 'clock moves a day per answer', depth: 3, short: true, clock: step => `2026-${step > 2 ? '10-0' + (step - 2) : '09-' + (28 + step)}T02:17:00.000Z`,
   times: { d28: '2026-09-28T20:00:00.000Z', d29a: '2026-09-29T19:00:00.000Z', d29b: '2026-09-29T20:00:00.000Z',
-    d30: '2026-09-30T02:17:00.000Z', missing: NEVER.missing, future: NEVER.future } };
+    d30: '2026-09-30T02:17:00.000Z', ...NEVER } };
 const known = (time, clock) => time !== undefined && time !== 'invalid' && time <= clock ? time : null;
 
 function kindsOf(times, short) {
   const kinds = [];
   for (const time of Object.keys(times)) for (const price of [true, false]) for (const high of ['ok', 'missing', 'invalid']) {
-    if (short && (high === 'invalid' || (!price && high !== 'ok'))) continue; // an invalid high or time reads as a missing one, shown by the other walk
+    if (short && (high === 'invalid' || (!price && high !== 'ok'))) continue; // an invalid high reads as a missing one, shown by the other walk
     kinds.push({ pull: 'daily', time, price, high, cap: true });
     // Without a market cap in both answers of the run nothing else of them is read, so one kind per time is enough.
     if (price && high === 'ok') kinds.push({ pull: 'daily', time, price, high, cap: false });
