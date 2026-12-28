@@ -348,8 +348,8 @@ Every filled cell names its rule in `proof`, its rows in `label`, and in `beside
 | --- | --- | --- | --- |
 | 1. Aircraft | Aircraft, flight equipment and the deposits on them reduce free cash flow; a whole airline bought does not | `with-aircraft-rental-equipment-or-building-work` | a printed total does not fit the rows above it |
 | 2. Equipment for rent | Equipment bought for rent or operating lease reduces it. Vehicles for rent are undecided: Avis, Ryder, U-Haul (industry codes 7510 to 7519), the leased cars of GM and Ally, the leased trucks of Paccar. Loans, securities and shares in ventures do not | as rule 1 | the row also holds things for sale or receivables, or sales are taken off ("net change in operating leases"); `purchases-of-vehicles-for-rent-undecided` |
-| 3. Real estate | Construction, renovation and improvement reduce it. Finished properties and property companies are the line `propertyPurchases` and do not. "Additions to real estate" are work only where the statement has a row of its own for purchases | as rule 1; `finished-properties-named-apart` | `real-estate-row-cannot-be-split`: one row for both, or "investments in real estate" |
-| 4. Mixed rows | Never estimated. A mixed row that is the printed sum of rows beside it is passed over | | `investment-row-cannot-be-split` |
+| 3. Real estate | Construction, renovation, improvement and, since 2026-12-28, finished properties reduce it, with the deposits on them. `propertyPurchases` names the finished ones once more | `with-finished-properties` | in `propertyPurchases` alone: `real-estate-row-cannot-be-split` |
+| 4. Mixed rows | Never estimated. A mixed row that is the printed sum of rows beside it is passed over | | `investment-row-cannot-be-split`; since 2026-12-28 also `acquisition-content-unclear`, `collective-row-other`, `row-sets-receipts-off` (section "Second round") |
 | 5. Excise tax | Sales after the tax, when both totals and the tax are printed and fit | `after-excise-tax` | `sales-before-and-after-excise-tax` |
 | 6. Interest expense | Banks, lenders and brokers (industry codes 6000 to 6299): total after it. All others: before it. Both totals must be printed and the interest row must be the difference | `after-interest-expense`, `before-interest-expense` | `two-revenue-totals-on-the-statement` |
 | 7. Other income | The printed rows of operating revenue with hedging results; they and the rows left out must add up to the total | `operating-revenue-rows` | `total-includes-other-income`: one row may be both |
@@ -394,6 +394,25 @@ Still without a free cash flow because of these rules, all firms, quarters / yea
 purchase or work 248 / 148, payments for leases 224 / 127, vehicles for rent 65 / 34
 (GM, Ally, Paccar, Ryder, U-Haul, Avis).
 
+## Second round: what a purchase row holds (method decision of 2026-12-28, points 3 and 4)
+
+One rule for the amount and for its sign; it replaces rule 3 as far as finished properties go, and the counts above are those of the older rules.
+
+- **Net rows (`row-sets-receipts-off`).** A purchase printed less the sales is no amount of the purchases. Capital expenditures, free cash flow, its margin and everything made of
+  them are empty. The net figure was paid at least, so it still gives an upper end: where that is negative, the loss is proven. Where more came in than went out it gives none.
+  - It counts as net by its name ("net of sales", a bare "net") or by a tag that counts both ways. What a row is net of decides, not the word: "net intangible assets", "net of cash
+    acquired", "net of payables", of deposits, loans, refunds or grants for the thing itself are payments.
+  - A bare "net" is a payment in full where the same section prints the sales of the same kind of thing in a row of its own (Analog Devices, Green Plains). A row that says "net of
+    sales" is one only together with the sales the filing files for the period (American Express).
+- **Rows "and other" (`collective-row-other`).** Collective by the tag (`...AndOther...`, other investing) and by the name. They prove neither what they hold nor an end, unless they are pure
+  payments: then they bound the purchases in them. "Purchases of property and equipment and other" under the tag of property alone keeps counting.
+- **Acquisitions (`acquisition-content-unclear`).** "Net of cash acquired" proves no takeover. A row is one when its name or tag says business, company, merger or business combination and
+  neither speaks of a single asset. It is a purchase when it names rights or research projects and nothing else, in whatever shell they came. Every other row is unclear: no amount, and
+  no lower end either where cash that came along was taken off.
+- **Readings.** `configs/sec-line-readings.json`, line `acquisition`: what the note of the named filing says the row bought (`holds`: purchase, business, unclear), for this firm, tag, exact
+  name and the months `from` to `until`. **A new report needs a new look: past `until` the row is unclear again.** Biogen's entry proves in addition that a page lost a minus.
+- **Nothing paid for plant (Harmony).** A bound, no zero: the rounding of the section stays in the lower end, and one more row that nobody can place destroys the proof. A net row beside it gives no lower end by itself.
+
 ## Questions about rules (the fields stay empty until decided)
 
 1. Leasing commissions, prepaid leases and purchases of rights of use (`payments-for-leases-undecided`): do they reduce free cash flow? Rules 1 to 3
@@ -418,7 +437,7 @@ purchase or work 248 / 148, payments for leases 224 / 127, vehicles for rent 65 
    (`several-revenue-rows-without-a-total`).
 4. Purchases of oil and gas fields count as plant at every driller, also under the name "Property acquisitions". Diamondback's free cash flow of 2025
    is so -703 million (8,758 less 3,523 of drilling and 5,938 of acquisitions). It stays as built unless decided otherwise.
-5. A manufacturer's "purchase of real estate" goes to `propertyPurchases` like a landlord's, "purchase of a building" is plant as before.
+5. A manufacturer's "purchase of real estate" goes to `propertyPurchases` like a landlord's, "purchase of a building" is plant as before. Both reduce free cash flow since 2026-12-28.
 6. Debt rows that include finance leases empty the debt of 60 firms (AAL ACI DAL KNX KR LRCX NUE TSLA UPS VLO and others). Do leases belong to debt?
 7. 37 firms add back only depreciation in the newest year (GOOGL MRTN PAG UNP and others): is that the line, or is the amortisation missing?
    50 more print it in one row with other items.
