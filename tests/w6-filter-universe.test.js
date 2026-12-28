@@ -16,6 +16,13 @@ const boards = new Map([['PAY', { branch: 'software-comm-services', row: { score
 const excluded = new Map([['MIX', ['dup-issuer']], ['BANK', ['balance-sheet-bank']], ['DUP', ['dup-issuer']], ['BAD', ['data-suspect']]]);
 const make = (list = snapshots) => buildUniverse({ snapshots: list, boards, excluded, generatedAt });
 
+test('a quarantined packet shows no growth over three years, whatever its annual rows say', () => {
+  const list = JSON.parse(JSON.stringify(snapshots)), payer = list.find(s => s.meta.ticker === 'PAY');
+  assert.equal(make(list).rows.find(r => r.t === 'PAY').g3, 10);
+  payer.meta.financialDataIssue = { reason: 'test' };
+  assert.equal(make(list).rows.find(r => r.t === 'PAY').g3, undefined);
+});
+
 test('all snapshots survive, official score/rank are exact, and flags survive', () => {
   const before = JSON.stringify(snapshots), feed = make();
   assert.equal(feed.rows.length, snapshots.length);
