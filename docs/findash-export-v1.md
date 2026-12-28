@@ -1701,6 +1701,12 @@ yield 0%. Missing or invalid price/high leaves `d52` absent without this reason.
 The validator retains the [-100, 0] range check and rejects a present `d52`
 together with `d52-implausible`.
 
+**Contradicted 52-week high (interim, 28.12.2026, `lib/high52-check.js`):** the high dates from the last full pull. `d52` is withheld with a
+German sentence in `aus` when two neighbouring trading days since that pull closed so far above the stored high, both in the listing's own
+currency, that the shown distance is at least 3 points too small. The rule is silent when the currency rate of the pull day is unknown, the
+price series is old, a step between two closes is large or the read fails. It does not detect a split or a high that has left the 52 weeks. The validator
+rejects a present `d52` beside this sentence.
+
 **Stale-price hold (PR #79, 04.11.2026):** while the market cap is withheld because Yahoo's quote message is older than 7 weekdays
 (`lib/market-cap-guard.js`), `pe`, `fpe`, `dy` and `d52` are absent: they are Yahoo values on the same quote message. Each
 value that would have been shown adds its own German sentence to `aus`, naming the field and the quote day; `peSt` then reads
