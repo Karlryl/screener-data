@@ -4,9 +4,7 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
 const { cashRunwayQuarters, overviewMetric } = require('../src/scoring/overview.js');
-const { cashRunway } = require('../src/scoring/snapshot.js');
-// The conservative verdict; the lamp itself takes it over in a later step.
-const shortRunway = s => cashRunway(s, 8).shortRunway;
+const { shortRunway } = require('../src/scoring/lamps.js');
 const { produceRankings, scoreUniverse } = require('../src/scoring/score.js');
 const formulas = require('../src/scoring/formulas/index.js');
 const { onDay } = require('./helpers/comparison-day.js');

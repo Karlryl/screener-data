@@ -1257,6 +1257,7 @@ function mapBoardRow(r, i, snapshotStore, marketCapFloor) {
     ...(Object.hasOwn(r, 'scoreCycleLegacy') ? { scoreCycleLegacy: gedeckelt(r.scoreCycleLegacy) } : {}),
     track: r.track,        // 'profitable' | 'unprofitable'
     lamps: r.lamps || [],
+    ...(r.lampsUnjudged?.length ? { lampsUnjudged: r.lampsUnjudged } : {}), // lamps.js unjudgedLamps(); absent = nothing open
     overview: r.overview == null ? null : {
       kind: r.overview.kind,           // 'gp'|'revenue-badge'|'ffo-badge'|'runway-badge'
       value: r.overview.value,         // number|null, CAN be negative (YoY shrink)
@@ -1290,6 +1291,7 @@ function mapOverviewRow(r, i, snapshotStore, marketCapFloor) {
     overviewValue: r.overviewValue,         // number|null, CAN be negative
     overviewCompanion: r.overviewCompanion, // number|null
     lamps: r.lamps || [],
+    ...(r.lampsUnjudged?.length ? { lampsUnjudged: r.lampsUnjudged } : {}), // lamps.js unjudgedLamps(); absent = nothing open
     overviewPeriod: r.overviewPeriod ?? null, // P267: label of exactly this value (trailing key)
   };
   for (const k of ROW_FIELDS) out[k] = k === 'name' ? normalizeName(r[k]) : (r[k] === undefined ? null : r[k]);
@@ -1313,6 +1315,7 @@ function mapSurvivalRow(r, i) {
     runwayBasis: r.runwayBasis ?? null,
     runwayQuartersCashOnly: r.runwayQuartersCashOnly != null && comparisonShown('runwayCashOnly') ? r.runwayQuartersCashOnly : null,
     lamps: r.lamps || [],
+    ...(r.lampsUnjudged?.length ? { lampsUnjudged: r.lampsUnjudged } : {}), // lamps.js unjudgedLamps(); absent = nothing open
   };
   for (const k of ROW_FIELDS) out[k] = k === 'name' ? normalizeName(r[k]) : (r[k] === undefined ? null : r[k]);
   out.ath = athFor(r.ticker); // 2.2
@@ -2513,6 +2516,7 @@ function validateBoardRow(r, where, errs, ranking) {
   checkRangGate(r, where, errs, ranking); // 18.08.: rank ist gate-abhaengig (int>=1 ODER null+Grund)
   if (!VALID_TRACK.includes(r.track)) errs.push(`${where}: track=${JSON.stringify(r.track)}`);
   if (!Array.isArray(r.lamps)) errs.push(`${where}: lamps not array`);
+  checkLampsUnjudged(r, where, errs);
   // overview: Pflicht (nullable). Key must be present. If object, kind/value/companion checked.
   if (!('overview' in r)) errs.push(`${where}: overview missing`);
   else if (r.overview !== null) {
@@ -2543,10 +2547,19 @@ function validateOverviewRow(r, where, errs, ranking) {
   checkNumOrNull(r, 'overviewValue', where, errs);
   checkNumOrNull(r, 'overviewCompanion', where, errs);
   if (!Array.isArray(r.lamps)) errs.push(`${where}: lamps not array`);
+  checkLampsUnjudged(r, where, errs);
   validateGeo(r, where, errs);
   checkCohortScored(r, where, errs); // 2.10: cohortN finite + cohortFallback boolean (Pflicht)
   checkScoreBreakdown(r, where, errs);
   checkTextGruende(r, where, errs);
+}
+
+// Lamps with an open verdict: only a non-empty list of known names, none of them lit on the same row.
+const UNJUDGED_LAMPS = Object.freeze(['shortRunway']);
+function checkLampsUnjudged(r, where, errs) {
+  if (!Object.hasOwn(r, 'lampsUnjudged')) return;
+  const u = r.lampsUnjudged;
+  if (!Array.isArray(u) || !u.length || new Set(u).size !== u.length || u.some(l => !UNJUDGED_LAMPS.includes(l) || (Array.isArray(r.lamps) && r.lamps.includes(l)))) errs.push(`${where}: lampsUnjudged=${JSON.stringify(u)}`);
 }
 
 // What a SURVIVAL figure counts. 'unproven' stands exactly beside a withheld figure: the cash outflow is known, but the
@@ -2578,6 +2591,7 @@ function validateSurvivalRow(r, where, errs) {
   if ('runwayBasis' in r) checkRunwayBasis(r, where, errs);
   if ('runwayQuartersCashOnly' in r) checkNumOrNull(r, 'runwayQuartersCashOnly', where, errs);
   if (!Array.isArray(r.lamps)) errs.push(`${where}: lamps not array`);
+  checkLampsUnjudged(r, where, errs);
   validateGeo(r, where, errs);
   // 2.10: survival-Zeilen sind NIE gescort -> cohortN/cohortFallback nullable (present + null|Typ).
   checkNumOrNull(r, 'cohortN', where, errs);
@@ -3145,6 +3159,8 @@ function selftest() {
   trip(validateSurvivalRow, { ...s0, phase: 'zombie' }, 'survival phase bad enum');
   trip(validateSurvivalRow, { ...s0, runwayBasis: 'current-assets' }, 'survival runway basis');
   trip(validateSurvivalRow, { ...s0, runwayBasis: 'unproven' }, 'survival figure beside unproven');
+  trip(validateSurvivalRow, { ...s0, lampsUnjudged: [] }, 'survival lampsUnjudged empty');
+  trip(validateSurvivalRow, { ...s0, lamps: ['shortRunway'], lampsUnjudged: ['shortRunway'] }, 'survival lamp lit and unjudged');
   trip(validateSurvivalRow, { ...s0, runwayQuarters: null, runwayBasis: 'cash-only' }, 'survival basis without figure');
   trip(validateSurvivalRow, { ...s0, runwayQuartersCashOnly: '8' }, 'survival runway comparison');
   // M8 (Nacht-Sweep 29.08.): eine survival-Zeile MIT Belegpunkten passierte den --check

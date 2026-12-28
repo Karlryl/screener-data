@@ -30,13 +30,6 @@ test('unproven names that one reason only: no outflow and missing inputs keep nu
   for (const s of [snap(5), snap(null, { totalCash: 10 }), snap(-400), snap(-400, { liquidFunds: 10, currentAssets: 10 }), { annual: {} }]) assert.deepEqual(runway(s), [null, null, null]);
 });
 
-test('the lamp follows the best line on the balance: bare cash as before, the combined line once stored', () => {
-  const lamp = (cash, liquidFunds) => shortRunway(snap(-400, { totalCash: cash, currentAssets: 3000, ...(liquidFunds ? { liquidFunds } : {}) }));
-  assert.deepEqual([lamp(510), lamp(799), lamp(800)], [true, true, false]);
-  assert.deepEqual([lamp(510, 2600), lamp(510, 799), lamp(510, 99)], [false, true, true]);
-  assert.deepEqual([shortRunway(snap(5)), shortRunway(snap(-400)), shortRunway(snap(null, { totalCash: 1 }))], [false, null, null]);
-});
-
 test('SURVIVAL: withheld rows stand behind every figure; a withheld figure can stand beside a proven lamp', () => {
   const s = { NOBURN: snap(5, { totalCash: 10 }), FUNDED: snap(-400, { totalCash: 510, liquidFunds: 2600 }), PROVEN: snap(-400, { totalCash: 200, currentAssets: 210 }),
     AOPEN: snap(-400, { totalCash: 200, currentAssets: 600 }), HOLLOW: snap(-400) };

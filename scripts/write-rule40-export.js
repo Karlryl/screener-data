@@ -886,6 +886,7 @@ function baueZeilen(kandidaten, valueFlags = new Map(), measurement = {}, mcapBo
         overviewValue: istZahl(ov.value) ? ov.value : null,
         overviewCompanion: istZahl(ov.companion) ? ov.companion : null,
         lamps: Array.isArray(row.lamps) ? row.lamps : [],
+        ...(row.lampsUnjudged?.length ? { lampsUnjudged: row.lampsUnjudged } : {}),
       };
       for (const f of PASSTHROUGH_FIELDS) zeile[f] = (f in row) ? row[f] : null;
       // Card data contract 23.11.2026: ATH from the state for every row (off-board rows had none only for lack of a

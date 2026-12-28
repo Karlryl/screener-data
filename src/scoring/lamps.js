@@ -78,11 +78,7 @@ function burning(s) {
 
 // 3. Kurzer Cash-Runway (nur relevant wenn brennend) -------------------------
 function shortRunway(s) {
-  // Interim: the lamp follows the best line the balance carries, so it never contradicts the figure shown beside it.
-  // Without the combined line that is bare cash, as before; the conservative verdict is ready in cashRunway().
-  const r = cashRunway(s, TH.SHORT_RUNWAY_Q);
-  if (r.runwayBasis === null) return r.shortRunway; // no outflow, or an input is missing
-  return (r.runwayBasis === 'cash-and-short-term-investments' ? r.quarters : r.runwayQuartersCashOnly) < TH.SHORT_RUNWAY_Q;
+  return cashRunway(s, TH.SHORT_RUNWAY_Q).shortRunway;
 }
 
 // 4. Hohe/steigende Verwaesserung (SBC/Rev) ----------------------------------
@@ -863,7 +859,20 @@ const LAMPS = {
 };
 
 /**
- * evaluateLamps(s, ctx) -> { flags: {name:bool|null}, active: [names mit true] }
+ * Lamps whose verdict is open for a reason the reader must know: a dark lamp would read like an all-clear.
+ * Only shortRunway today, and only where cash flows out after investments, the verdict is open and a balance it reads has
+ * no usable line for short-term investments, also if another input is missing there as well. The only place that decides
+ * the content of the exported field lampsUnjudged.
+ * @param {object} s Prepared snapshot.
+ * @param {object} flags Verdicts of evaluateLamps for the same snapshot.
+ * @returns {string[]} Lamp names, never one that is lit.
+ */
+function unjudgedLamps(s, flags) {
+  return flags.burning === true && flags.shortRunway === null && cashRunway(s, TH.SHORT_RUNWAY_Q).fundsUnknown ? ['shortRunway'] : [];
+}
+
+/**
+ * evaluateLamps(s, ctx) -> { flags: {name:bool|null}, active: [names mit true], unjudged: unjudgedLamps() }
  * Reine Anzeige — fliesst NIE in den Score ein. ctx ist optional (Kohorten-Kontext fuer Lampen wie
  * shareCountDilution) — die Lampen 1-14 haben Stellenzahl 1 und ignorieren ctx (byte-identisch).
  */
@@ -875,7 +884,7 @@ function evaluateLamps(s, ctx) {
     flags[name] = v;
     if (v === true) active.push(name);
   }
-  return { flags, active };
+  return { flags, active, unjudged: unjudgedLamps(s, flags) };
 }
 
 module.exports = {

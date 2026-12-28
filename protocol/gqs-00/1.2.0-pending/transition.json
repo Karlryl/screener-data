@@ -75,10 +75,10 @@
   "sourceFiles": {
     "src/scoring/snapshot.js": "831c6eb4684389475d12e441c5574867238b4350a10c43da3b6e083495734155",
     "src/scoring/axes.js": "dfcb3111a4b76e472265803e5c43a7d2e56487636da18f40396ab07568f3ad28",
-    "src/scoring/score.js": "63cb1298ea7c62b7bf16cb5729c574fffe9f93eb3fe473d245e81d6324f4b81e",
+    "src/scoring/score.js": "2516267885ad61e9e6fc38ad58557377eecc42290e8a2e0b81c4e6c16efcea8d",
     "src/scoring/smallcap-route.js": "24cddc2d1a070bcc4fba4ef36e9d4ee372cdf50c780300681819119dab1307a4",
     "src/scoring/calibrate.js": "0b3ac3116274c80f885ec1228a6ddc7836bc6c16abd99c3f838a90d4b27eb3ff",
-    "src/scoring/lamps.js": "e1155b135e32ef06c8fbd6d09b99c651309064ab067695d7aee282e3ee9ac597",
+    "src/scoring/lamps.js": "af5a0da865c2e6b66ec9cdfc75858d40b4034dcd53326b7e451b6bb45a66361d",
     "src/scoring/profit-tier.js": "c7e8aa7f9841fe35a49dcf70ff757799687ef975f14c3479edefe8f5c14e46c7",
     "src/scoring/run-screener.js": "a8ea20771c8eb31d6938eaff327cfcedacab108b1328b8fc9de777fd04c04771",
     "src/scoring/overview.js": "086aa9766ca23c207d06d886fde63c6953d00433f0a0ba70e2b731b31aa54a60",
@@ -885,6 +885,26 @@
       "src/scoring/lamps.js": "43f2db7073c125bd24ee966b7e147145b8cab02e64725281fa3301b436274298"
     },
     "evidence": "tests/runway-unproven.test.js, tests/liquid-funds-runway.test.js, tests/scoring/lamps.test.js.",
+    "goldenImpact": "See tests/scoring/gqs00-freeze.test.js: no goldenTraces entry changes.",
+    "rollback": "Revert this commit and its registration together."
+  },
+  "runwayLampUnjudged20261228": {
+    "date": "2026-12-28",
+    "authority": "Addition to PR #302; draft for the independent blind review by the other AI. No release claimed.",
+    "scope": "Lamp only: shortRunway takes the conservative verdict of liquidFundsRunway20261227; lampsUnjudged names a dark lamp whose verdict is open while a balance it reads has no usable combined line. No score, threshold, weight, route or rank changes.",
+    "files": [
+      "src/scoring/lamps.js",
+      "src/scoring/score.js"
+    ],
+    "sourceSha256LF": {
+      "src/scoring/lamps.js": "af5a0da865c2e6b66ec9cdfc75858d40b4034dcd53326b7e451b6bb45a66361d",
+      "src/scoring/score.js": "2516267885ad61e9e6fc38ad58557377eecc42290e8a2e0b81c4e6c16efcea8d"
+    },
+    "previousPendingSha256LF": {
+      "src/scoring/lamps.js": "e1155b135e32ef06c8fbd6d09b99c651309064ab067695d7aee282e3ee9ac597",
+      "src/scoring/score.js": "63cb1298ea7c62b7bf16cb5729c574fffe9f93eb3fe473d245e81d6324f4b81e"
+    },
+    "evidence": "tests/runway-lamp-unjudged.test.js, tests/liquid-funds-runway.test.js, tests/scoring/lamps.test.js.",
     "goldenImpact": "See tests/scoring/gqs00-freeze.test.js: no goldenTraces entry changes.",
     "rollback": "Revert this commit and its registration together."
   }

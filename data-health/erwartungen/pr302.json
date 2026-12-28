@@ -48,5 +48,45 @@
     "min": 1,
     "max": 110,
     "grund": "Nach den ersten vollständigen Abrufen trägt mindestens eine Firma in SURVIVAL die Reichweite mit kurzfristigen Geldanlagen; am 26.12.2026 waren es null, weil der Wert noch nie gespeichert war."
+  },
+  {
+    "id": "pr302-lampen-industrials",
+    "pr": 302,
+    "gueltigAb": "2026-12-29",
+    "gueltigBis": "2027-01-02",
+    "zaehle": "shortRunway",
+    "board": "full/industrials",
+    "feld": "lamps",
+    "op": "between",
+    "min": 43,
+    "max": 115,
+    "grund": "Die Lampe für kurze Reichweite leuchtet nur noch, wo sie bewiesen ist: 54 statt 231 Zeilen, gemessen am 26.12.2026. Nach oben ist mehr Platz, weil jede neu vollständig abgerufene Firma wieder ein Urteil bekommt."
+  },
+  {
+    "id": "pr302-lampen-health-care",
+    "pr": 302,
+    "gueltigAb": "2026-12-29",
+    "gueltigBis": "2027-01-02",
+    "zaehle": "shortRunway",
+    "board": "full/health-care",
+    "feld": "lamps",
+    "op": "between",
+    "min": 36,
+    "max": 90,
+    "grund": "Die Lampe für kurze Reichweite leuchtet nur noch, wo sie bewiesen ist: 45 statt 148 Zeilen, gemessen am 26.12.2026. Nach oben ist mehr Platz, weil jede neu vollständig abgerufene Firma wieder ein Urteil bekommt."
+  },
+  {
+    "id": "pr302-lampen-offen-industrials",
+    "pr": 302,
+    "gueltigAb": "2026-12-29",
+    "gueltigBis": "2027-01-02",
+    "zaehle": "shortRunway",
+    "board": "full/industrials",
+    "feld": "lampsUnjudged",
+    "op": "between",
+    "min": 116,
+    "max": 211,
+    "grund": "Jede Zeile, deren Lampe wegen fehlender Angabe zu kurzfristigen Geldanlagen erlischt, sagt es: 176 Zeilen am 26.12.2026. Nach unten ist mehr Platz, weil neu abgerufene Firmen ein Urteil bekommen.",
+    "optional": true
   }
 ]
