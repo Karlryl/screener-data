@@ -1386,6 +1386,36 @@ Die FCF-Marge von 601456.SS (minus 145,4 Prozent, zwölf Monate bis 30.06.2026) 
 
 Der Begleitwert 427,8 war schon vorher nur das Wachstum (2,3 mal 186,0), denn das Bewertungsmodell verwendet keine Marge, wenn der Mittelfluss der letzten zwei Jahre zusammen negativ ist. Aus demselben Grund stand die Marge nie im Filter; dort kommt nur der Satz hinzu. Prüfdatum ist der 30.04.2027. `seenValue` fehlt in dieser Zeile, weil die Tabelle dort nur positive Werte annimmt; eine Änderung beim Anbieter meldet sich hier also nicht von selbst.
 
+## 28.12.2026: vier FCF-Margen auf einem widerlegten Zwölfmonatsumsatz
+
+Bei diesen Firmen nennen die Berichte für dieselben zwölf Monate bis 30.09.2026, in derselben Währung und Abgrenzung, einen anderen Umsatz als den, durch den die Marge geteilt wurde. Die Marge bleibt leer, bis eine Person die Zeile in `reviewHolds` entfernt. Ein eigener Wert wird nicht eingetragen. Beträge in Mio.
+
+| Firma | Umsatz in der Marge | Umsatz nach den Berichten | Marge bis dahin | Marge nach den Berichten | Ursache |
+|---|---|---|---|---|---|
+| PARADEEP.NS, PARADEEP.BO | 123.037,8 INR | 239.389,5 INR | -34,1 % | -17,5 % | Yahoo führt für das Geschäftsjahr bis 31.03.2026 nur 101.911,7 statt 218.263,4 Mio. INR |
+| AAUC, AAUC.TO | 944,9 USD | 1.546,3 USD | +17,2 % | rund -16 % | Yahoo vertauscht 2025 und 2024; dazu nur 28,0 statt 438,6 Mio. USD Investitionen (Ursache nicht bekannt) |
+| JAN | 1.008,0 USD | 840,9 USD | 15,2 % | 18,3 % | Yahoo beginnt mit dem Pro-forma-Umsatz 2025 aus dem Börsenprospekt (771,2 statt 604,0) |
+| HL, HL.SW, 1HL.MI, HCL.DE, HLMI.VI | 1.822,8 USD | 1.503,7 USD ohne, 1.658,5 USD mit Casa Berardi | 29,2 % | 35,3 % ohne, rund 34 % mit Casa Berardi | Jahr 2025 wie zuerst gemeldet (mit der Mine), abgezogen aber die neu ausgewiesenen neun Monate 2025 (ohne sie) |
+
+Der Mittelfluss aus dem Geschäft stimmt in allen vier Fällen mit den Berichten überein, die Investitionen bei PARADEEP und JAN. Bei HL teilen auch P/S (4,32) und EV/Sales (3,89) durch denselben Umsatz und bleiben deshalb mit leer. Bei den drei anderen ist der Umsatz in den Kursdaten von Yahoo richtig, P/S und EV/Sales bleiben stehen.
+
+**Der Fall HL betrifft auch unsere eigene Rechnung.** `scripts/fcf-ttm-overlay.js` bildet die Marge aus SEC-Daten als letztes Geschäftsjahr plus laufende Monate minus Vorjahresmonate. Weist eine Firma nach einem Verkauf die Vorjahresmonate neu aus, steht das alte Geschäftsjahr auf einer anderen Grundlage als der Abzug. Erkennbar ist das daran, dass die SEC-Daten für dieselben Vorjahresmonate zwei verschiedene Umsätze führen (bei Hecla 974,9 und 740,3). Eine Prüfung im Programm gibt es dafür noch nicht.
+
+Gemessen an den Paketen vom 26.12.2026, vorher (Stand badcb0cc) und nachher:
+
+| Firma | Score | Rang volle Liste | Rang Kurzliste | Rule of X |
+|---|---|---|---|---|
+| AAUC | 73,5 auf 73,1 | Materials 79 auf 86 | 61 auf 66 | 121,5 auf 104,3 |
+| HL | 71,2 auf 69,6 | Materials 104 auf 116 | 78 auf 82 | 86,5 auf 57,4 |
+| JAN | 66,3 auf 66,0 | Immobilien, ohne Rang | ohne Rang | 195,4 auf 180,1 |
+| PARADEEP.NS | 69,8 unverändert | Materials 113 auf 112 | Small Caps 32 unverändert | 48,7 auf 82,8 |
+
+In der Bewertung zählt ohne Marge das Wachstum allein, auf dem Board bleibt der Begleitwert leer. Bei AAUC kommt damit dasselbe heraus wie mit der richtigen Marge, denn eine negative Marge zählt dort nicht. Bei HL und JAN liegt die Marge nach den Berichten über der gezeigten, mit ihr stünde die Rule of X bei rund 92,7 und 198,4. Beide Scores sind deshalb zu niedrig, bis ein geprüfter Wert da ist.
+
+Zwölf weitere Firmen ändern ihren Score um 0,1, weil sich die Vergleichswerte ihrer Branche leicht verschieben (2245.HK, 010130.KS, CMOCTEZ.MX, LUN.TO, 688035.SS, JUBLINGREA.NS, 002648.SZ, 002064.SZ, 601609.SS, 002408.SZ in Materials; 8803.T und 5200.KL bei Immobilien). Um mehr als einen Rang bewegen sich außer AAUC und HL nur 001246.SZ (Materials 82 auf 80, Kurzliste 64 auf 62) und 8803.T (Übersicht der Small Caps 154 auf 152). AAUC verlässt die Liste Rule of 40 (Rang 270), 6505.TW kommt auf Rang 333 hinzu.
+
+Kein Fehler, sondern eine andere Abgrenzung: 1THC.MI. Yahoos 23.626 Mio. USD enthalten 1.472 Mio. USD aus einer Vertragsauflösung, die Tenet in einer eigenen Zeile führt (646, 413 und 413 in den drei Quartalen 2026). Ohne sie sind es 22.154 Mio. USD wie bei der Notierung in New York.
+
 ## Fehlende Vorjahresquartale (`vendorGap`, PR #116, 07.11. und 12.11.2026)
 
 Bei Guotai Haitong (601211.SS) und 360 ONE (360ONE.NS) lässt der Anbieter das Quartal bis 30.09.2025 leer, bei Chennai Petroleum (CHENNPETRO.NS) fehlt es ganz. Eine Zeile mit `vendorGap: true` trägt dafür den gemeldeten Umsatz ein: in die leere Zelle oder, bei Chennai, als eingefügtes Quartal zwischen den beiden Nachbarquartalen. Bruttogewinn, Betriebsergebnis, Nettoergebnis und Berichtszeiträume bekommen an derselben Stelle eine leere Zelle.

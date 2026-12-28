@@ -37190,6 +37190,290 @@
   ],
   "reviewHolds": [
     {
+      "caseId": "paradeep.ns-fcf-umsatz-20261228",
+      "ticker": "PARADEEP.NS",
+      "listingAliases": [
+        "PARADEEP.BO"
+      ],
+      "metrics": [
+        "fcfMarginTTM"
+      ],
+      "recheckBy": "2027-05-31",
+      "revision": "2026-12-28-fcfmarge",
+      "verifiedAt": "2026-12-28",
+      "reason": "FCF-Marge wird nicht gezeigt, weil Yahoo bei Paradeep Phosphates mit einem falschen Zwölfmonatsumsatz gerechnet hat und ein neuer Wert erst von Hand geprüft werden muss. Bei den Abrufen vom 18.11. und 05.12.2026 waren es für die zwölf Monate bis 30.09.2026 rund 123 Mrd. INR, die Berichte der Firma ergeben 239 Mrd. INR. Die Marge war mit minus 34,1 Prozent dadurch etwa doppelt so schlecht wie nach den Berichten (minus 17,5 Prozent). Rule of X und Rule of 40 bleiben deshalb auch leer.",
+      "vendorSeen": "Trailing row fetched 18.11.2026 (NS) and 05.12.2026 (BO), twelve months to 30.09.2026: operating cash flow -34,881,252,000 INR, outlay 7,069,304,000 INR, revenue 123,037,829,000 INR, margin -34.10 %. Reports, crore INR (1 crore = 10 million): revenue 21,826.34 - 11,375.70 + 13,488.31 = 23,938.95; operating cash flow -1,011.86 - 161.58 - 2,314.68 = -3,488.12; outlay 867.80 - 471.50 + 310.63 = 706.93; margin -17.52 %. Cash flow and outlay agree. The vendor starts from 101,911.7 m INR for the year to 31.03.2026 (replaced in this table since 30.10.2026) instead of 218,263.4: 101,911.7 - 113,757.0 + 134,883.1 = 123,037.8. Its own quote data has the right 239,389.5, so P/S and EV/Sales are not affected. seenValue is left out because the table accepts only positive ones.",
+      "reviewByReason": "Compare the trailing revenue of the vendor row (external-data/fcf-ttm-vendor.json) with the results for the year to 31.03.2027 (May 2027); remove the row once both agree.",
+      "sources": [
+        {
+          "url": "https://www.paradeepphosphates.com/uploads/content/outcomeofbm29102026mr.pdf",
+          "form": "Paradeep Phosphates, consolidated results, quarter and six months ended 30.09.2026 (columns: quarters to 30.09.2026, 30.06.2026, 30.09.2025; six months to 30.09.2026, 30.09.2025; year to 31.03.2026)",
+          "published": "2026-10-29",
+          "verifiedAt": "2026-12-28",
+          "unit": "INR crore",
+          "page": "PDF p.10 (scanned table)",
+          "quote": "Revenue from operations 7,364.06 6,124.25 6,872.20 13,488.31 11,375.70 21,826.34"
+        },
+        {
+          "url": "https://www.paradeepphosphates.com/uploads/content/outcomeofbm29102026mr.pdf",
+          "form": "Paradeep Phosphates, consolidated cash flows, six months ended 30.09.2026 and 2025",
+          "published": "2026-10-29",
+          "verifiedAt": "2026-12-28",
+          "unit": "INR crore",
+          "page": "PDF p.11 (scanned table)",
+          "quote": "Net cash (used)/generated from operating activities (A) (2,314.68) 161.58"
+        },
+        {
+          "url": "https://www.paradeepphosphates.com/uploads/content/outcomeofbm29102026mr.pdf",
+          "form": "Paradeep Phosphates, consolidated cash flows, six months ended 30.09.2026 and 2025",
+          "published": "2026-10-29",
+          "verifiedAt": "2026-12-28",
+          "unit": "INR crore",
+          "page": "PDF p.11 (scanned table)",
+          "quote": "Acquisition of property, plant and equipment, including capital work in progress (310.63) (471.50)"
+        },
+        {
+          "url": "https://www.paradeepphosphates.com/uploads/content/outcomeofbm11052026.pdf",
+          "form": "Paradeep Phosphates, consolidated cash flows, years ended 31.03.2026 and 2025",
+          "published": "2026-05-11",
+          "verifiedAt": "2026-12-28",
+          "unit": "INR crore",
+          "page": "PDF p.17 (scanned table)",
+          "quote": "Net cash generated from/(used in) operating activities (A) (1,011.86) 1,647.86"
+        },
+        {
+          "url": "https://www.paradeepphosphates.com/uploads/content/outcomeofbm11052026.pdf",
+          "form": "Paradeep Phosphates, consolidated cash flows, years ended 31.03.2026 and 2025",
+          "published": "2026-05-11",
+          "verifiedAt": "2026-12-28",
+          "unit": "INR crore",
+          "page": "PDF p.17 (scanned table)",
+          "quote": "Acquisition of property, plant and equipment, including capital work in progress (867.80) (457.64)"
+        }
+      ]
+    },
+    {
+      "caseId": "aauc-fcf-umsatz-20261228",
+      "ticker": "AAUC",
+      "listingAliases": [
+        "AAUC.TO"
+      ],
+      "metrics": [
+        "fcfMarginTTM"
+      ],
+      "recheckBy": "2027-04-30",
+      "revision": "2026-12-28-fcfmarge",
+      "verifiedAt": "2026-12-28",
+      "seenValue": 17.18,
+      "reason": "FCF-Marge wird nicht gezeigt, weil Yahoo bei Allied Gold Umsatz und Investitionen falsch angesetzt hat und ein neuer Wert erst von Hand geprüft werden muss. Beim Abruf vom 18.11.2026 waren es für die zwölf Monate bis 30.09.2026 945 Mio. USD Umsatz und 28 Mio. USD Investitionen. Die Berichte der Firma ergeben 1.546 und 439 Mio. USD. Der freie Mittelfluss war damit negativ, die gezeigten plus 17,2 Prozent hatten das falsche Vorzeichen. Rule of X und Rule of 40 bleiben deshalb auch leer.",
+      "vendorSeen": "Trailing row fetched 18.11.2026, twelve months to 30.09.2026: operating cash flow 190,328,000 USD, outlay 28,033,000 USD, revenue 944,858,000 USD, margin 17.18 %. Reports, USD thousands: revenue 1,331,824 - 904,004 + 1,118,480 = 1,546,300; operating cash flow 513,979 - 325,878 + 2,227 = 190,328; additions of mineral property, plant and equipment 408,136 - 316,515 + 346,935 = 438,556; margin -16.1 % (without capitalized borrowing costs and exploration, which would lower it further). The cash flow agrees. The vendor swapped the years 2025 and 2024: 730,382 - 904,004 + 1,118,480 = 944,858. Its outlay is not explained. Its quote data has the right 1,546,300, so P/S and EV/Sales are not affected.",
+      "reviewByReason": "Compare revenue and outlay of the vendor row (external-data/fcf-ttm-vendor.json) with the annual report 2026; remove the row once both agree.",
+      "sources": [
+        {
+          "url": "https://www.sec.gov/Archives/edgar/data/1993344/000162828026022512/aaue-20251231_d2.htm",
+          "form": "Allied Gold, annual report 2025 (40-F), consolidated statements of earnings, years 2025 and 2024",
+          "published": "2026-04-01",
+          "verifiedAt": "2026-12-28",
+          "unit": "USD thousands",
+          "page": "p.7",
+          "quote": "Revenue 7 $ 1,331,824 $ 730,382"
+        },
+        {
+          "url": "https://www.sec.gov/Archives/edgar/data/1993344/000162828026022512/aaue-20251231_d2.htm",
+          "form": "Allied Gold, annual report 2025 (40-F), consolidated statements of cash flows, years 2025 and 2024",
+          "published": "2026-04-01",
+          "verifiedAt": "2026-12-28",
+          "unit": "USD thousands",
+          "page": "p.10",
+          "quote": "Additions of mineral property, plant and equipment (408,136) (179,191)"
+        },
+        {
+          "url": "https://www.sec.gov/Archives/edgar/data/1993344/000162828026022512/aaue-20251231_d2.htm",
+          "form": "Allied Gold, annual report 2025 (40-F), consolidated statements of cash flows, years 2025 and 2024",
+          "published": "2026-04-01",
+          "verifiedAt": "2026-12-28",
+          "unit": "USD thousands",
+          "page": "p.10",
+          "quote": "Net cash generated from operating activities $ 513,979 $ 110,814"
+        },
+        {
+          "url": "https://www.sec.gov/Archives/edgar/data/0001993344/000162828026070295/alliedgoldfinancialstateme.htm",
+          "form": "Allied Gold, interim statements to 30.09.2026 (6-K), statements of earnings (three months 2026, 2025; nine months 2026, 2025)",
+          "published": "2026-11",
+          "verifiedAt": "2026-12-28",
+          "unit": "USD thousands",
+          "page": "p.4",
+          "quote": "Revenue $ 358,072 $ 305,618 $ 1,118,480 $ 904,004"
+        },
+        {
+          "url": "https://www.sec.gov/Archives/edgar/data/0001993344/000162828026070295/alliedgoldfinancialstateme.htm",
+          "form": "Allied Gold, interim statements to 30.09.2026 (6-K), statements of cash flows (three months 2026, 2025; nine months 2026, 2025)",
+          "published": "2026-11",
+          "verifiedAt": "2026-12-28",
+          "unit": "USD thousands",
+          "page": "p.7",
+          "quote": "Additions of mineral property, plant and equipment (93,668) (126,082) (346,935) (316,515)"
+        },
+        {
+          "url": "https://www.sec.gov/Archives/edgar/data/0001993344/000162828026070295/alliedgoldfinancialstateme.htm",
+          "form": "Allied Gold, interim statements to 30.09.2026 (6-K), statements of cash flows (three months 2026, 2025; nine months 2026, 2025)",
+          "published": "2026-11",
+          "verifiedAt": "2026-12-28",
+          "unit": "USD thousands",
+          "page": "p.7",
+          "quote": "Net cash generated from operating activities $ 12,294 $ 182,130 $ 2,227 $ 325,878"
+        }
+      ]
+    },
+    {
+      "caseId": "jan-fcf-umsatz-20261228",
+      "ticker": "JAN",
+      "listingAliases": [],
+      "metrics": [
+        "fcfMarginTTM"
+      ],
+      "recheckBy": "2027-04-30",
+      "revision": "2026-12-28-fcfmarge",
+      "verifiedAt": "2026-12-28",
+      "seenValue": 15.24,
+      "reason": "FCF-Marge wird nicht gezeigt, weil Yahoo bei Janus Living mit einem zu hohen Zwölfmonatsumsatz gerechnet hat und ein neuer Wert erst von Hand geprüft werden muss. Beim Abruf vom 04.12.2026 waren es für die zwölf Monate bis 30.09.2026 1.008 Mio. USD. Darin steckte für 2025 ein Umsatz aus dem Börsenprospekt, der die heutige Form der Firma schon für damals unterstellt. Die Berichte ergeben 841 Mio. USD und eine Marge von 18,3 statt 15,2 Prozent. Rule of X bleibt deshalb auch leer.",
+      "vendorSeen": "Trailing row fetched 04.12.2026, twelve months to 30.09.2026: operating cash flow 267,509,000 USD, outlay 113,921,000 USD, revenue 1,008,026,000 USD, margin 15.24 %. Filings, USD thousands: revenue 603,989 - 448,240 + 685,101 = 840,850; operating cash flow 136,816 - 94,025 + 224,718 = 267,509; outlay 123,921 - 92,746 + 82,746 = 113,921; margin 18.27 %. Cash flow and outlay agree. The vendor starts from the pro forma revenue 2025 of the prospectus: 771,165 - 448,240 + 685,101 = 1,008,026. Its quote data has the right 840,850, so P/S and EV/Sales are not affected.",
+      "reviewByReason": "Compare the trailing revenue of the vendor row (external-data/fcf-ttm-vendor.json) with the annual report 2026; remove the row once both agree.",
+      "sources": [
+        {
+          "url": "https://www.sec.gov/Archives/edgar/data/2100805/000110465926032901/tm2533329-13_424b4.htm",
+          "form": "Janus Living, prospectus 424B4 (pro forma 2025, reported 2025, reported 2024)",
+          "published": "2026-03-23",
+          "verifiedAt": "2026-10-30",
+          "unit": "USD thousands",
+          "page": "Summary historical and pro forma financial data",
+          "quote": "Resident fees and services $ 771,165 $ 603,989 $ 568,475"
+        },
+        {
+          "url": "https://www.sec.gov/Archives/edgar/data/0002100805/000162828026069530/jan-20260930.htm",
+          "form": "Janus Living, 10-Q to 30.09.2026, statements of operations (nine months 2026, 2025)",
+          "published": "2026-11-03",
+          "verifiedAt": "2026-12-28",
+          "unit": "USD thousands",
+          "page": "p.4",
+          "quote": "Total revenues 685,101 448,240"
+        },
+        {
+          "url": "https://www.sec.gov/Archives/edgar/data/0002100805/000162828026069530/jan-20260930.htm",
+          "form": "Janus Living, 10-Q to 30.09.2026, statements of cash flows (nine months 2026, 2025)",
+          "published": "2026-11-03",
+          "verifiedAt": "2026-12-28",
+          "unit": "USD thousands",
+          "page": "p.7",
+          "quote": "Net cash provided by (used in) operating activities 224,718 94,025"
+        },
+        {
+          "url": "https://www.sec.gov/Archives/edgar/data/0002100805/000162828026069530/jan-20260930.htm",
+          "form": "Janus Living, 10-Q to 30.09.2026, statements of cash flows (nine months 2026, 2025)",
+          "published": "2026-11-03",
+          "verifiedAt": "2026-12-28",
+          "unit": "USD thousands",
+          "page": "p.7",
+          "quote": "Capital expenditures (82,746) (92,746)"
+        },
+        {
+          "url": "https://data.sec.gov/api/xbrl/companyfacts/CIK0002100805.json",
+          "form": "Janus Living, S-11 of 04.11.2026 in the tagged data of the SEC (accession 0001104659-26-122669), year 2025",
+          "published": "2026-11-04",
+          "verifiedAt": "2026-12-28",
+          "unit": "USD",
+          "page": "tag us-gaap:NetCashProvidedByUsedInOperatingActivities, 2025-01-01 to 2025-12-31",
+          "quote": "136816000"
+        },
+        {
+          "url": "https://data.sec.gov/api/xbrl/companyfacts/CIK0002100805.json",
+          "form": "Janus Living, S-11 of 04.11.2026 in the tagged data of the SEC (accession 0001104659-26-122669), year 2025",
+          "published": "2026-11-04",
+          "verifiedAt": "2026-12-28",
+          "unit": "USD",
+          "page": "tag us-gaap:PaymentsToAcquireOtherPropertyPlantAndEquipment, 2025-01-01 to 2025-12-31",
+          "quote": "123921000"
+        },
+        {
+          "url": "https://data.sec.gov/api/xbrl/companyfacts/CIK0002100805.json",
+          "form": "Janus Living, S-11 of 04.11.2026 in the tagged data of the SEC (accession 0001104659-26-122669), year 2025",
+          "published": "2026-11-04",
+          "verifiedAt": "2026-12-28",
+          "unit": "USD",
+          "page": "tag us-gaap:RevenueFromContractWithCustomerExcludingAssessedTax, 2025-01-01 to 2025-12-31 (the 10-Q has 448240000 and 685101000 under the same tag)",
+          "quote": "603989000"
+        }
+      ]
+    },
+    {
+      "caseId": "hl-fcf-umsatz-20261228",
+      "ticker": "HL",
+      "listingAliases": [
+        "HL.SW",
+        "1HL.MI",
+        "HCL.DE",
+        "HLMI.VI"
+      ],
+      "metrics": [
+        "fcfMarginTTM",
+        "priceSales",
+        "enterpriseToRevenue"
+      ],
+      "recheckBy": "2027-04-30",
+      "revision": "2026-12-28-fcfmarge",
+      "verifiedAt": "2026-12-28",
+      "reason": "FCF-Marge, P/S und EV/Sales werden nicht gezeigt, weil der verwendete Zwölfmonatsumsatz von Hecla Mining zwei Abgrenzungen mischte und neue Werte erst von Hand geprüft werden müssen. Hecla hat im März 2026 die Mine Casa Berardi verkauft und rechnet sie seitdem rückwirkend heraus. Bei den Abrufen im November und Dezember 2026 waren es für die zwölf Monate bis 30.09.2026 1.823 Mio. USD, davon neun Monate mit der Mine. Die Berichte ergeben ohne die Mine 1.504 und mit ihr 1.658 Mio. USD. Rule of X und Rule of 40 bleiben deshalb auch leer.",
+      "vendorSeen": "Our own SEC row (external-data/fcf-ttm-sec.json, fetched 22.12.2026), the vendor rows of HL.SW, 1HL.MI, HCL.DE and HLMI.VI (fetched 18.11.2026) and the quote data of 15.12.2026 all have a revenue of 1,822,799,000 USD for the twelve months to 30.09.2026 (margin 29.16 %, P/S 4.32, EV/Sales 3.89). It is 1,423,019 (year 2025 as first filed, with Casa Berardi) - 740,324 (nine months 2025 recast, without it) + 1,140,104 (nine months 2026) thousand USD, so 234,584 of the mine stay in. The outlay is mixed the same way: 252,389 - 124,939 + 130,121 = 257,571; the operating cash flow is not: 562,638 - 345,583 + 572,116 = 789,171, all with the mine. One basis, continuing operations: revenue 363,578 + 1,140,104 = 1,503,682, free cash flow 99,916 + 430,671 = 530,587, margin 35.3 %. With the mine: revenue 1,423,019 - 974,908 + 1,140,104 + 70,284 = 1,658,499, operating cash flow 789,171, outlay about 221,270, margin about 34 %. With the market value and enterprise value behind the held ratios, P/S would be about 5.2 or 4.7 and EV/Sales about 4.7 or 4.3.",
+      "reviewByReason": "With the annual report 2026 (February 2027) the year and its comparison follow one basis; compare the trailing revenue then and remove the row once it fits.",
+      "sources": [
+        {
+          "url": "https://s29.q4cdn.com/244919359/files/doc_financials/2025/q4/2025-and-Q4-Earnings-Release_FINAL.pdf",
+          "form": "Hecla Mining, results 2025 as first reported (fourth quarters 2025, 2024; years 2025, 2024)",
+          "published": "2026-02-17",
+          "verifiedAt": "2026-12-28",
+          "unit": "USD thousands",
+          "page": "PDF p.13",
+          "quote": "Sales $ 448,111 $ 409,542 $ 1,423,019 $ 929,925"
+        },
+        {
+          "url": "https://s29.q4cdn.com/244919359/files/doc_financials/2026/q3/3Q26-Earnings-Release_FINAL.pdf",
+          "form": "Hecla Mining, results third quarter 2026 (quarters 3Q26, 2Q26; nine months 2026, 2025)",
+          "published": "2026-11-03",
+          "verifiedAt": "2026-12-28",
+          "unit": "USD thousands",
+          "page": "PDF p.17",
+          "quote": "Sales $ 394,820 $ 333,851 $ 1,140,104 $ 740,324"
+        },
+        {
+          "url": "https://s29.q4cdn.com/244919359/files/doc_financials/2026/q3/3Q26-Earnings-Release_FINAL.pdf",
+          "form": "Hecla Mining, results third quarter 2026",
+          "published": "2026-11-03",
+          "verifiedAt": "2026-12-28",
+          "unit": "text",
+          "page": "PDF p.1",
+          "quote": "Prior period financial information has been recast to reflect Casa Berardi as a discontinued operation."
+        },
+        {
+          "url": "https://s29.q4cdn.com/244919359/files/doc_financials/2026/q3/3Q26-Earnings-Release_FINAL.pdf",
+          "form": "Hecla Mining, results third quarter 2026, continuing operations (3Q26, 2Q26, 1Q26, 4Q25, 3Q25; nine months 2026, 2025)",
+          "published": "2026-11-03",
+          "verifiedAt": "2026-12-28",
+          "unit": "USD thousands",
+          "page": "PDF p.3",
+          "quote": "Sales $394,820 $333,851 $411,433 $363,578 $315,998 $1,140,104 $740,324"
+        },
+        {
+          "url": "https://s29.q4cdn.com/244919359/files/doc_financials/2026/q3/3Q26-Earnings-Release_FINAL.pdf",
+          "form": "Hecla Mining, results third quarter 2026, continuing operations (3Q26, 2Q26, 1Q26, 4Q25, 3Q25; nine months 2026, 2025)",
+          "published": "2026-11-03",
+          "verifiedAt": "2026-12-28",
+          "unit": "USD thousands",
+          "page": "PDF p.3",
+          "quote": "$151,237 $135,777 $143,657 $99,916 $57,131 $430,671 $112,648"
+        }
+      ]
+    },
+    {
       "caseId": "601456-ss-fcf-marge-20261228",
       "ticker": "601456.SS",
       "listingAliases": [
