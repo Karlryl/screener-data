@@ -1324,6 +1324,7 @@ function mapBoardRow(r, i, snapshotStore, marketCapFloor) {
   };
   for (const k of ROW_FIELDS) out[k] = k === 'name' ? normalizeName(r[k]) : (r[k] === undefined ? null : r[k]);
   if (r.profitState) out.profitState = r.profitState; // W17: loss of the year and newest quarter, only in a run on official figures
+  if (r.quarterJump) out.quarterJump = r.quarterJump; // W17: the newest quarter jumps and is proven; its words stand here, not in lamps
   out.ath = athFor(r.ticker); // 2.2: ATH-Anzeige (null wenn nicht geseedet/Split-Wächter)
   if (typeof kartenFelder === 'function') Object.assign(out, kartenFelder(r.ticker, snapshotStore)); // card contract 23.11.
   refuseMeasured(r);
@@ -1358,6 +1359,7 @@ function mapOverviewRow(r, i, snapshotStore, marketCapFloor) {
   };
   for (const k of ROW_FIELDS) out[k] = k === 'name' ? normalizeName(r[k]) : (r[k] === undefined ? null : r[k]);
   if (r.profitState) out.profitState = r.profitState; // W17: loss of the year and newest quarter, only in a run on official figures
+  if (r.quarterJump) out.quarterJump = r.quarterJump; // W17: the newest quarter jumps and is proven; its words stand here, not in lamps
   out.ath = athFor(r.ticker); // 2.2
   if (typeof kartenFelder === 'function') Object.assign(out, kartenFelder(r.ticker, snapshotStore)); // card contract 23.11.
   refuseMeasured(r);
@@ -1383,6 +1385,7 @@ function mapSurvivalRow(r, i) {
   };
   for (const k of ROW_FIELDS) out[k] = k === 'name' ? normalizeName(r[k]) : (r[k] === undefined ? null : r[k]);
   if (r.profitState) out.profitState = r.profitState; // W17: loss of the year and newest quarter, only in a run on official figures
+  if (r.quarterJump) out.quarterJump = r.quarterJump; // W17: the newest quarter jumps and is proven; its words stand here, not in lamps
   out.ath = athFor(r.ticker); // 2.2
   if (typeof kartenFelder === 'function') Object.assign(out, kartenFelder(r.ticker, 'main')); // card contract 23.11.
   return ergaenzeMarketCapClassesShadow(ergaenzeWachstumsBasis(ergaenzeWaehrungsbeleg(out), 'main')); // P88 additive shadow, last keys.

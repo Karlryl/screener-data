@@ -28,7 +28,7 @@
 const fs = require('node:fs');
 const path = require('node:path');
 const { isMetadataSnapshot } = require('../lib/snapshot-fs.js');
-const { isOfficialRecord, BASIS } = require('../lib/official-record.js');
+const { isOfficialRecord, provenNewestQuarter, BASIS } = require('../lib/official-record.js');
 
 const ROOT = path.join(__dirname, '..');
 const BRANCH = 'consumer-discretionary|consumer-staples|energy|financials|health-care|industrials|it-services|materials|real-estate|semiconductors|software-comm-services|tech-hardware|utilities';
@@ -271,6 +271,7 @@ function differences(row, record) {
   }
   if (Number.isFinite(row.g) && !isGrowthOf(record, row.g)) out.push(`growth ${row.g}, which no two figures of the record give`);
   if (row.profitState !== undefined && !lossYearFits(row.profitState, record)) out.push(`profitState ${JSON.stringify(row.profitState)}, not what the record says`);
+  if (row.quarterJump !== undefined && !(row.quarterJump?.end && row.quarterJump.end === provenNewestQuarter(record)?.end)) out.push(`quarterJump ${JSON.stringify(row.quarterJump)}, without evidence for that quarter in the record`);
   const years = record.annual?.annualRev || [], three = (Math.cbrt((figure(years[0]) ?? NaN) / (figure(years[3]) ?? NaN)) - 1) * 100;
   if (Number.isFinite(row.g3) && !near(row.g3, three, 0.006)) out.push(`three-year growth ${row.g3}, from the record ${three}`);
   return out.concat(valuationDifferences(row, record, cap), derivedDifferences(row, record), unknownNumbers(row).map((k) => `${k}, a number nobody has classed`));

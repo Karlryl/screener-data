@@ -2027,6 +2027,13 @@ Optionales Feld jeder Board-, Overview- und Survival-Zeile, nur bei amtlichen Za
 Jahr und Quartal folgen derselben Gewinndefinition, `text` nennt sie. `quarter` ist `null`, wenn das neueste Quartal nicht belegt ist; ein älteres Quartal steht nie an seiner Stelle.
 `profitTier` nennt eine solche Firma nie `kurz-vor-profitabel`; ist das neueste Quartal unbekannt und nur ein älteres positiv, ist `profitTier` leer. Kein Einfluss auf Score und Rang.
 
+## Auffälliges, aber belegtes Quartal (`quarterJump`, W17, 28.12.2026)
+
+Optionales Feld jeder Board-, Overview-, Survival- und Rule-of-40-Zeile, nur bei amtlichen Zahlen: `{end, text}`.
+Es steht nur, wenn das neueste Quartal nach der Regel `newestQtrSuspect` auffällt und seine Beträge mit der Seite des Berichts verglichen sind. Dann fehlt `newestQtrSuspect` in `lamps`, weil dessen Text einen Datenfehler behauptet.
+`text` ist der fertige Hinweis auf Deutsch. Er nennt den Sprung weder Datenfehler noch dauerhaftes Wachstum. Kein Einfluss auf Score und Rang.
+Ohne diesen Vergleich bleibt die Firma mit dem Grund `data-suspect` in `excluded.json`.
+
 ## Notierungsabgaenge in `excluded.json` (PR 66, 30.10.2026)
 
 `listingExits` enthaelt protokollierte Bestandsabgaenge durch das Notierungsregister und Kuerzelkorrekturen.
