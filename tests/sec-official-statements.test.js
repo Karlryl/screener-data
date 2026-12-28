@@ -203,6 +203,21 @@ test('twelve months never join a quarter of the newest filing with older quarter
   assert.equal(flows(170, 250).reason, 'quarter-2:later-filing-gives-another-sum');
   assert.equal(flows(250, 170).reason, 'quarter-2:later-filing-gives-another-sum');
 });
+test('a fiscal year that ends with the newest report is the twelve months: its free cash flow stands where only a quarter cannot be told (Analog Devices, EZCORP)', () => {
+  const Y = [['2025-01-01', '2025-03-31', '2025-05-02', 'q1'], ['2025-01-01', '2025-06-30', '2025-08-01', 'q2'], ['2025-01-01', '2025-09-30', '2025-11-03', 'q3'], ['2025-01-01', '2025-12-31', '2026-02-20', 'k25', '10-K']];
+  const flows = (paid, more = {}) => ({ [OCF]: Y.map(([a, b, d, n, form], i) => f(a, b, (i + 1) * 100 * M, d, n, form)), [CAPEX]: Y.flatMap(([a, b, d, n, form], i) => (paid[i] === null ? [] : [f(a, b, paid[i] * M, d, n, form)])), ...more });
+  const ttm = (...args) => filedStatements(firm(flows(...args)), { asOf: DAY }).derived.ttm, whole = ttm([10, 20, 30, 40]).freeCashFlow, open = ttm([10, null, 30, 40]);
+  assert.deepEqual([mio(whole), whole.derivation], [360, 'printed-year']);
+  assert.deepEqual([mio(open.freeCashFlow), open.freeCashFlow.derivation, open.freeCashFlow.end, open.freeCashFlow.accns], [360, 'printed-year', '2025-12-31', ['k25']]);
+  assert.equal(open.capex.reason, 'quarter-2:quarter-not-derivable', 'the other lines keep their gap');
+  const later = flows([10, null, 30, 40]);
+  later[OCF].push(f('2026-01-01', '2026-03-31', 100 * M, '2026-05-02', 'q126')); later[CAPEX].push(f('2026-01-01', '2026-03-31', 10 * M, '2026-05-02', 'q126'));
+  assert.equal(filedStatements(firm(later), { asOf: DAY }).derived.ttm.freeCashFlow.reason, 'quarter-3:capex:quarter-not-derivable', 'a year that ended before the newest report never stands in');
+  assert.equal(ttm([10, null, 30, null]).freeCashFlow.value, null, 'no amount in the year either');
+  assert.match(String(ttm([10, 20, 45, 40]).freeCashFlow.reason), /^quarter-1:capex.*negative/, 'nine months above the year contradict it');
+  const against = flows([10, 20, 30, 40]); against[CAPEX].push(f('2025-04-01', '2025-06-30', 90 * M, '2025-08-01', 'q2'));
+  assert.equal(filedStatements(firm(against), { asOf: DAY }).derived.ttm.freeCashFlow.reason, 'quarter-1:capex:quarters-do-not-add-up-to-the-year', 'two versions of one quarter are a contradiction, not a gap');
+});
 test('twelve months never reach over a missing quarter', () => {
   const months = [['2024-04-01', '2024-06-30'], ['2024-07-01', '2024-09-30'], ['2025-01-01', '2025-03-31'], ['2025-04-01', '2025-06-30']].map(([a, b], i) => f(a, b, (100 + i) * M, b.slice(0, 8).replace(/-(\d\d)-$/, (x, m) => '-' + String(Number(m) + 2).padStart(2, '0') + '-') + '04', 'q' + i));
   assert.equal(filedStatements(firm({ NetIncomeLoss: months }), { asOf: DAY }).derived.ttm.netIncome.reason, 'quarters-do-not-adjoin');
