@@ -12,6 +12,8 @@ const os = require('node:os');
 const path = require('node:path');
 
 const FIRMS = ['301031.SZ', '688625.SS', 'OPA.JO', 'HEGAM.NS', 'HEGAM.BO', 'VEDL.NS', 'VEDL.BO', '301219.SZ', '002831.SZ', '688489.SS', '302132.SZ'], OTHER = 'KBH';
+// 27.12.2026: Yahoo's own 52-week high lies below earlier closes and a second source; only the distance to it is held.
+const WRONG_HIGH = ['0501.HK', '0668.HK', '0699.HK', 'PSTEY'];
 // Only the 12-month change is wrong: the 52-week high is later than the split.
 const ONLY_12M = ['301607.SZ'];
 // Only the all-time high rests on a wrong close; their rows hold no metric.
@@ -24,7 +26,7 @@ const HIGH = { ath: 143.545, athDate: '2026-12-21', lastClose: 120, lastDate: ne
 fs.writeFileSync(process.env.FINDASH_ATH_STATE, JSON.stringify({ entries: { KBH: HIGH, 'CORD.L': HIGH, 'OCI.L': HIGH } }));
 
 const F = require('../lib/financial-known-cases.js');
-if (process.argv.includes('--prove-red-rows')) F.table.reviewHolds = F.table.reviewHolds.filter((h) => ![...FIRMS, ...ONLY_12M, ...ONLY_ATH, '6870.TWO'].includes(h.ticker));
+if (process.argv.includes('--prove-red-rows')) F.table.reviewHolds = F.table.reviewHolds.filter((h) => ![...FIRMS, ...WRONG_HIGH, ...ONLY_12M, ...ONLY_ATH, '6870.TWO'].includes(h.ticker));
 if (process.argv.includes('--prove-red-store')) for (const h of F.table.reviewHolds) delete h.storeFields;
 const { prepareSnapshot } = require('../lib/yahoo-q4-known-cases.js');
 const { buildUniverse, validateUniverse } = require('../scripts/write-filter-universe.js');
@@ -47,6 +49,15 @@ test('filter: no distance to the 52-week high, one German sentence says why; ano
     const r = row(t);
     assert.equal(r.d52, undefined, t);
     assert.equal(r.aus.filter((a) => /^(Der |P\/E, |Dividendenrendite, Ausschüttungsquote, )Abstand zum 52-Wochen-Hoch und (die )?Kursänderung über 12 Monate werden nicht gezeigt, weil /.test(a)).length, 1, t);
+  }
+});
+
+test('filter: a 52-week high of Yahoo below earlier closes shows no distance, with its sentence (27.12.2026)', () => {
+  for (const t of WRONG_HIGH) {
+    const r = row(t);
+    assert.equal(r.d52, undefined, t);
+    assert.equal(r.aus.filter((a) => /^Der Abstand zum 52-Wochen-Hoch wird nicht gezeigt, weil Yahoo bei .* unter früheren Schlusskursen liegt\. Eine zweite Quelle nennt /.test(a)).length, 1, t);
+    assert.equal(r.pe, row(OTHER).pe, t + ': nothing else is held');
   }
 });
 

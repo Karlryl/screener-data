@@ -229,7 +229,7 @@ async function check(name, fn) { await fn(); passed++; console.log('PASS ' + nam
   const ftsRev = { 2026: 1260, 2025: 1200, 2024: 1100, 2023: 1000, 2022: 900, 2021: 800 };
   const fin = (ys, withTotal) => ys.slice().reverse().map(y => ({ date: y + '-12-31', operatingRevenue: ftsRev[y],
     ...(withTotal ? { totalRevenue: ftsRev[y] } : {}), operatingIncome: ftsRev[y] / 10, grossProfit: ftsRev[y] / 2, netIncome: ftsRev[y] / 20 }));
-  const qs = ys => ({ price: { currency: 'USD', regularMarketPrice: 100, marketCap: 1e12 }, financialData: { financialCurrency: 'USD' },
+  const qs = ys => ({ price: { currency: 'USD', regularMarketPrice: 100, marketCap: 1e12 }, summaryDetail: { fiftyTwoWeekHigh: 130 }, financialData: { financialCurrency: 'USD' },
     quoteType: { quoteType: 'EQUITY' }, summaryProfile: { sector: 'Financial Services', industry: 'Banks' },
     incomeStatementHistory: { incomeStatementHistory: ys.map(y => ({ endDate: y + '-12-31', totalRevenue: ftsRev[y] * 0.9, operatingIncome: ftsRev[y] / 12 })) } });
   const cachePath = path.join(__dirname, '..', 'fundamentals-cache/OLD.json');
@@ -314,6 +314,7 @@ async function check(name, fn) { await fn(); passed++; console.log('PASS ' + nam
     const first = fixture({ summaryResponse: c.qs, annualResponses: { financials: c.normal, 'cash-flow': [], 'balance-sheet': [] } });
     await first.run(); const s = first.stored('OLD');
     s.meta.fundamentalsTimeseriesFetchedAt = s.meta.fundamentalsAsOf = '2026-09-20T02:17:00Z';
+    s.metrics.fiftyTwoWeekHigh.value = 99; // the answer of the day says 130
     const next = fixture({ snapshots: [s], summaryResponse: c.qsOutage || c.qs, annualResponses: { financials: c.outage, 'cash-flow': [], 'balance-sheet': [] },
       manual: ['OLD'], now: NOW + 86400000, pullSource });
     next.files.delete(cachePath);
@@ -332,7 +333,7 @@ async function check(name, fn) { await fn(); passed++; console.log('PASS ' + nam
       assert.equal(status, 'price-only');
       assert.deepEqual(out.annual.annualRev.map(v), s.annual.annualRev.map(v));
       assert.equal(out.meta.fundamentalsRetainedReason, m.results[0].fundamentalsRetainedReason);
-      assert.match(out.meta.fundamentalsRetainedReason, /totalRevenue/);
+      assert.match(out.meta.fundamentalsRetainedReason, /totalRevenue/); assert.deepEqual(out.metrics.fiftyTwoWeekHigh, { value: 130, source: 'yahoo_quoteSummary', confidence: 0.9, asOf: out.meta.asOf, regularMarketTime: null });
       assert.equal(m._silentErrors.revenueOutageGuardRetained, 1);
       assert(logs.some(l => l.includes('1 tickers retained by the revenue guard')));
     });
@@ -343,6 +344,35 @@ async function check(name, fn) { await fn(); passed++; console.log('PASS ' + nam
       assert.deepEqual(out.annual.annualRev.map(v), flipCases[kind].moved);
     });
   }
+
+  // Review 28.12.2026: the accounts arrive after the price answer. A message time ahead of the clock on arrival is unknown, also when it
+  // is past before this path stores the high; else the next valid message (15 s older) could not replace that high.
+  async function highOverHold(pullSource = source) {
+    const c = flipCases.a, plus = s => new Date(NOW + 86400000 + s * 1000).toISOString();
+    const first = fixture({ summaryResponse: c.qs, annualResponses: { financials: c.normal, 'cash-flow': [], 'balance-sheet': [] } });
+    await first.run(); const s = first.stored('OLD');
+    s.meta.fundamentalsTimeseriesFetchedAt = s.meta.fundamentalsAsOf = '2026-09-20T02:17:00Z';
+    const answer = structuredClone(c.qs); answer.price.regularMarketPrice = 120;
+    let end = 0; const accounts = { 'cash-flow': [], 'balance-sheet': [], get financials() { next.setNow(end); return c.outage; } };
+    const next = fixture({ snapshots: [s], summaryResponse: answer, annualResponses: accounts, manual: ['OLD'], now: NOW + 86400000, pullSource });
+    next.files.delete(cachePath);
+    const pull = async (high, sent, from, to) => {
+      answer.summaryDetail.fiftyTwoWeekHigh = high; answer.price.regularMarketTime = sent; next.setNow(Date.parse(from)); end = Date.parse(to);
+      const m = await next.run(), out = next.stored('OLD');
+      assert.equal(m.results[0].status, 'price-only'); assert.equal(m._silentErrors.revenueOutageGuardRetained, 1);
+      assert.equal(out.meta.asOf, to, 'the clock moved inside the pull');
+      return [out.metrics.fiftyTwoWeekHigh.value, out.metrics.fiftyTwoWeekHigh.regularMarketTime, out.marketCap.regularMarketTime];
+    };
+    return [await pull(125, plus(30), plus(0), plus(60)), await pull(150, plus(15), plus(120), plus(180))];
+  }
+  await check('pullAll (review 28.12.): a price answer kept by the revenue guard is judged by the clock at which it arrived', async () => {
+    const at = s => new Date(NOW + 86400000 + s * 1000).toISOString();
+    assert.deepEqual(await highOverHold(), [[125, null, at(30)], [150, at(15), at(15)]]);
+    const line = '0.9, newAsOf, q.quoteTimes);';
+    assert.equal(source.split(line).length, 2, 'anchor must hit the one writer');
+    const again = await highOverHold(source.replace(line, '0.9, newAsOf, { high: _usableQuoteTime(q.quoteTimes?.marketCap, newAsOf) });'));
+    assert.deepEqual(again.map(r => r.slice(0, 2)), [[125, at(30)], [125, at(30)]], 'break-once: a second verdict keeps the lower high');
+  });
 
   // Review r1 M1: totalRevenue returns for the newest year only; the older rows still answer operatingRevenue only.
   async function partialPull(pullSource = source) {
