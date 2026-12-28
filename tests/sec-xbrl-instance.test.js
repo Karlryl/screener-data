@@ -75,6 +75,7 @@ test('a quarterly report that tags its cover page only is read, and empty (funds
   assert.match(cover, /us-gaap/, 'the share class on the cover brings the namespace');
   assert.equal(readInstance(cover, FILING).facts, 0);
   assert.throws(() => readInstance(cover.replace(/<dei:EntityCentral.*?Key>/, ''), FILING), /no fact of CIK 1/, 'a file without its cover is an error');
+  assert.throws(() => readInstance(cover.replace('</xbrl>', fact('Revenues', 'other', 'usd', '1') + '</xbrl>'), FILING), /no fact of CIK 1/, 'and so is one with figures of somebody else only');
 });
 test('an amendment whose file has no figure of the filer itself is read, and empty', () => {
   assert.equal(readInstance(doc(fact('Revenues', 'other', 'usd', '1')), { ...FILING, form: '10-K/A' }).facts, 0);

@@ -238,7 +238,12 @@ const unpack = (dir, pointer) => { const to = fresh('store'); const r = spawnSyn
   await check('an older report that the facts lack or hold in part is read although the newest one is there, and its file stays', async () => {
     for (const fault of [{ lacks: [accn(4, 1)] }, { partly: [accn(4, 1)] }]) {
       const dir = fresh('older'), file = path.join(dir, 'instances', pad(4), accn(4, 1) + '.xml.gz'); await input(dir, '2026-12-22', { source: sec({ day: '2026-12-23', ...fault }) });
+      const book = path.join(dir, 'manifest.json'), read = JSON.parse(fs.readFileSync(book));
+      assert.deepEqual(read.firms[pad(4)].notInFacts?.map((x) => x.accn), [accn(4, 1)], 'the store names it, also when the facts know its number');
       assert.deepEqual([fs.existsSync(file), list(path.join(dir, 'instances'))], [true, [pad(4)]], JSON.stringify(fault));
+      // a folder of an earlier state: without the list of own files and without the file
+      delete read.firms[pad(4)].ownFiles; delete read.steps.instances; fs.writeFileSync(book, JSON.stringify(read)); fs.rmSync(path.dirname(file), { recursive: true });
+      await input(dir, '2026-12-22', { source: sec({ day: '2026-12-23', ...fault }) }); assert.ok(fs.existsSync(file), 'the list is made up for');
       const before = sha(fs.readFileSync(file)); FIRMS[4].filings.push(['8-K', '2026-12-23', '2026-12-23']);
       try { await input(dir, '2026-12-23', { source: sec({ day: '2026-12-24' }) }); } finally { FIRMS[4].filings.pop(); }
       assert.equal(sha(fs.readFileSync(file)), before, 'an original that was read is not deleted when the facts bring the report later');
