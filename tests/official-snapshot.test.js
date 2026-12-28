@@ -446,6 +446,13 @@ check('the market value of the real size record passes; without one of its four 
   assert.deepEqual([sources['marketCap.value'].accns, sources['marketCap.value'].end], [[PARTS.share.accn], PARTS.share.asOf]);
   assert.deepEqual(at({ size: change(SIZE, s => { s.marketCap.currency = 'CAD'; }), listing: LISTING }, 'marketCap.value'), [null, 'refused:currency-is-not-usd']);
 });
+check('a market value by class rights names both filings; without a value the reason of the rights stands beside the first one', () => {
+  const byRight = { accn: '0000000001-26-000001', period: '2025-12-31', classes: [] }, { snapshot, sources } = officialSnapshot(RAW.AIR, { size: change(SIZE, s => { s.marketCap.byRight = byRight; }), listing: LISTING });
+  assert.equal(snapshot.marketCap.value, PARTS.size.full.marketCap.value);
+  assert.deepEqual([sources['marketCap.value'].accns, sources['marketCap.value'].derivation], [[PARTS.share.accn, byRight.accn], 'sum-over-classes-by-right']);
+  const none = change({ ...PARTS.size.bound, cik: LISTING.cik }, s => { s.marketCap.rightsReason = 'units-outside-the-cover-page'; });
+  assert.deepEqual(at({ size: none, listing: LISTING }, 'marketCap.value'), [null, 'size:' + none.marketCap.reason + ':units-outside-the-cover-page']);
+});
 check('a price whose quote currency was only assumed stays empty: the mapper with no quote currency and statements in CNY', () => {
   const { log, warn } = console;
   console.log = console.warn = () => {}; // pull-yahoo.js prints its FX table on load
