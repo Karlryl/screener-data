@@ -9,7 +9,7 @@ const PROOFS = require('../configs/share-count-gaps.json').firms;
 const AS_OF = '2026-12-19', A = 'ClassOfStock=CommonClassA;', B = 'ClassOfStock=CommonClassB;';
 const fact = (start, end, val, filed, form = '10-Q') => ({ start, end, val, filed, form, accn: 'x-' + filed });
 const facts = (average, sheet) => ({ facts: { 'us-gaap': { WeightedAverageNumberOfDilutedSharesOutstanding: { units: { shares: average } }, ...(sheet && { CommonStockSharesOutstanding: { units: { shares: sheet } } }) } } });
-const row = (name, value, symbol) => ({ class: name, value, asOf: '2026-11-04', symbols: symbol ? [symbol] : [], price: symbol ? 10 : null, currency: symbol ? 'USD' : null, priceDay: symbol ? '2026-12-18' : null, decimals: 0 });
+const row = (name, value, symbol) => ({ class: name, value, asOf: '2026-11-04', symbols: symbol ? [symbol] : [], ...(symbol && { classProof: 'invented' }), price: symbol ? 10 : null, currency: symbol ? 'USD' : null, priceDay: symbol ? '2026-12-18' : null, decimals: 0 });
 const record = (classes, extra = {}) => ({ cik: '1', accn: 'q3', form: '10-Q', asOf: '2026-11-04', classes, value: classes.reduce((n, c) => n + c.value * (c.price || 0), 0), reason: null, ...extra });
 const avg = (value, onSheet = null) => ({ value, end: '2026-09-30', onSheet });
 

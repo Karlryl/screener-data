@@ -8,8 +8,8 @@ const fs = require('node:fs');
 const path = require('node:path');
 const zlib = require('node:zlib');
 const { coversOf } = require('../lib/sec-official-shares.js');
-const { sizeEvidence, sizeProof } = require('../lib/official-size.js');
-const { ownSharesOf, applyOwnShares } = require('../lib/sec-cover-own-shares.js');
+const { boundPossible, sizeEvidence, sizeProof } = require('../lib/official-size.js');
+const { ownSharesOf, applyOwnShares, proveClasses } = require('../lib/sec-cover-own-shares.js');
 const { applyNewShares } = require('../lib/sec-new-shares.js');
 const { inStartList } = require('../lib/us-start-list.js');
 const { averageShares, shareCountGap, applyShareCountGap } = require('../lib/share-count-check.js');
@@ -18,7 +18,6 @@ const GAP_PROOFS = require('../configs/share-count-gaps.json').firms;
 
 const count = (rows, key) => rows.reduce((out, row) => { const name = key(row); out[name] = (out[name] || 0) + 1; return out; }, {});
 const amount = (evidence) => evidence.marketCap.value ?? evidence.marketCapLowerBound?.value ?? null;
-const BOUND_REASONS = new Set(['class-not-listed', 'class-missing-on-cover']);
 const STATES = ['not-found', 'unclear', 'included', 'excluded', 'none'];   // a firm takes the first that one of its classes has
 
 /** Reads the passages of sec-cover-text-fetch.js and judges every firm whose amount depends on its cover count. */
@@ -26,7 +25,7 @@ function coverCheck(file, records) {
   const entries = new Map(fs.readFileSync(file, 'utf8').split('\n').filter(Boolean).map((line) => JSON.parse(line)).map((entry) => [entry.cik, entry]));
   const checked = new Map();
   for (const [cik, record] of records) {
-    if (record.value === null && !BOUND_REASONS.has(record.reason)) continue;
+    if (record.value === null && !boundPossible(record)) continue;
     const entry = entries.get(cik);
     if (!entry) { checked.set(cik, { record: { ...record, value: null, reason: 'cover-not-read' }, state: 'not-read', own: [] }); continue; }
     const own = (record.classes || []).map((row) => {
@@ -34,7 +33,7 @@ function coverCheck(file, records) {
       return read ? ownSharesOf(read.passage, entry.classes).find((o) => o.class === row.class) : { class: row.class, state: 'not-found' };
     });
     const state = STATES.find((name) => own.some((o) => o.state === name)) || 'not-found';
-    checked.set(cik, { record: applyOwnShares(record, own), state, own, url: entry.url, before: record });
+    checked.set(cik, { record: applyOwnShares(proveClasses(record, entry.classes), own), state, own, url: entry.url, before: record });
   }
   return checked;
 }
@@ -105,10 +104,10 @@ function main(argv) {
     const firm = firmByCik.get(row.cik);
     if (row.cik && !firm) throw new Error('Firm missing from shares input: ' + row.ticker);
     // Whitelist the official result: today, shares, impliedShares and listing price are never decision inputs (today only as the alarm of withRights).
-    const official = (input) => ({ cik: input.cik, value: input.value, reason: input.reason, classes: input.classes, accn: input.accn, form: input.form, filed: input.filed, asOf: input.asOf, unverifiedSince: input.unverifiedSince, ageDays: input.ageDays, issueSigns: input.issueSigns, ...(input.byRight && { byRight: input.byRight }) });
+    const official = (input) => ({ cik: input.cik, value: input.value, reason: input.reason, classes: input.classes, accn: input.accn, form: input.form, filed: input.filed, asOf: input.asOf, unverifiedSince: input.unverifiedSince, ageDays: input.ageDays, issueSigns: input.issueSigns, ...(input.against && { against: input.against }), ...(input.byRight && { byRight: input.byRight }) });
     const prior = sizeEvidence(official(row), { asOf: opt.asOf, decimalsByCount });
     if (prior.marketCap.value !== (row.value ?? null) || (prior.marketCap.value === null && prior.marketCap.reason !== row.reason)) throw new Error('Prior official value/reason changed: ' + row.ticker);
-    const checked = covered?.get(row.cik)?.record || firm || row;
+    const checked = covered?.get(row.cik)?.record || proveClasses(firm || row);
     const firmIssues = issued?.get(row.cik);
     const counted = firmIssues ? applyNewShares(checked, firmIssues) : checked;
     const settled = proofs && counted.cik ? withRights(firmIssues ? counted : { ...counted, newShares: { result: 'not-checked', issues: [] } }) : counted;

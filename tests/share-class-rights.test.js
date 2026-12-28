@@ -10,11 +10,12 @@ const assert = require('node:assert/strict');
 const { valueByRights, sumByRights, labelByRights } = require('../lib/share-class-rights.js');
 const { shareCountGap } = require('../lib/share-count-check.js');
 const { sizeEvidence } = require('../lib/official-size.js');
+const { proveClasses } = require('../lib/sec-cover-own-shares.js');
 const { officialMarketValue } = require('../lib/sec-official-shares.js');
 
 const AS_OF = '2026-12-19', ANNUAL = '0000000001-26-000001', Q3 = '0000000001-26-000009';
 const A = 'ClassOfStock=CommonClassA;', B = 'ClassOfStock=CommonClassB;', C = 'ClassOfStock=CommonClassC;';
-const row = (name, value, symbol, price = 10) => ({ class: name, value, asOf: '2026-10-20', symbols: symbol ? [symbol] : [], price: symbol ? price : null, currency: symbol ? 'USD' : null, priceDay: symbol ? '2026-12-18' : null, decimals: 0 });
+const row = (name, value, symbol, price = 10) => ({ class: name, value, asOf: '2026-10-20', symbols: symbol ? [symbol] : [], ...(symbol && { classProof: 'invented' }), price: symbol ? price : null, currency: symbol ? 'USD' : null, priceDay: symbol ? '2026-12-18' : null, decimals: 0 });
 const record = (classes, extra = {}) => ({ cik: '1', accn: Q3, form: '10-Q', filed: '2026-10-29', asOf: '2026-10-20', value: null, reason: 'class-not-listed', classes, ...extra });
 const proof = (classes) => ({ accn: ANNUAL, form: '10-K', period: '2025-12-31', classes });
 const same = { result: 'count-fixed', into: A, per: 1, claim: 'same' }, unit = { ...same, claim: 'unit' };
@@ -97,7 +98,11 @@ test('Restaurant Brands: the listing belongs to the common shares, not to the un
   const out = officialMarketValue({ covers: [cover], tickers: ['QSR'], prices: new Map([['QSR', { price: 78.68, currency: 'USD', day: '2026-12-18' }]]), asOf: AS_OF });
   assert.equal(out.reason, 'class-not-listed'); assert.deepEqual(out.unlisted, [units]);
   assert.deepEqual(out.classes.map((c) => c.symbols), [['QSR'], []]);
-  assert.ok(Math.abs(sizeEvidence(out, { asOf: AS_OF }).marketCapLowerBound.value - 348350730.5 * 78.68) < 1);
+  // The bound needs the printed cover: "common shares of the Registrant" beside this number, no class.
+  const passage = 'As of October 23, 2026, there were 348,350,731 common shares of the Registrant outstanding. In addition, as of October 23, 2026, there were 102,926,279 Class B exchangeable limited partnership units of Restaurant Brands International Limited Partnership which are exchangeable, on a one for one basis, into common shares of the Registrant.';
+  const read = proveClasses(out, [{ class: A, value: 348350731, passage }]);
+  assert.ok(Math.abs(sizeEvidence(read, { asOf: AS_OF }).marketCapLowerBound.value - 348350730.5 * 78.68) < 1);
+  assert.equal(sizeEvidence(proveClasses(out), { asOf: AS_OF }).lowerBoundReason, 'class-assignment-not-proven');
 });
 test('Kiniksa: the total of the classes on the cover is no class of its own', () => {
   const T = 'ClassOfStock=CommonStock;', p = proof({ [B]: same, [T]: { result: 'sum-of-classes' } });

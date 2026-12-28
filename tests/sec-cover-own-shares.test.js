@@ -88,7 +88,7 @@ test('unclear and not-found empty the value and allow no lower bound', () => {
   }
 });
 test('the bound takes the deduction after the rounding of the printed count and shows both', () => {
-  const out = applyOwnShares({ ...record, value: null, reason: 'class-not-listed', classes: [record.classes[0]] }, [{ class: 'A', state: 'included', number: 81174983 }]);
+  const out = applyOwnShares({ ...record, value: null, reason: 'class-not-listed', classes: [{ ...record.classes[0], classProof: 'invented' }] }, [{ class: 'A', state: 'included', number: 81174983 }]);
   const row = sizeEvidence(out, { asOf: '2026-12-19' }).marketCapLowerBound.classes[0];
   assert.deepEqual([row.printedCount, row.ownShares, row.count, row.countLow], [670964297, 81174983, 589789314, 589789313.5]);
 });
@@ -113,6 +113,26 @@ test('the report takes --cover, lists the deduction and leaves an unread firm em
     assert.equal(report.cover.offBoardNotRead, 1);
     assert.deepEqual(report.cover.deductions[0].classes, [{ class: '', printedCount: 5000000, ownShares: 1000000, result: 4000000 }]);
     assert.deepEqual([report.cover.deductions[0].valueAfter, report.board.fullUnder, report.board.withoutAmount], [800000000, 1, 1]);
+  } finally { fs.rmSync(dir, { recursive: true, force: true }); }
+});
+
+test('the report takes a lower bound only where the cover of the same filing ties the count to the listed class', () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'cover-proof-'));
+  try {
+    const shares = path.join(dir, 'shares'), fsn = path.join(dir, 'fsn'), passage = 'As of October 21, 2026, there were 50,000,000 shares of Class A common stock outstanding.';
+    fs.mkdirSync(shares); fs.mkdirSync(fsn);
+    const row = (ticker, cik, more) => ({ ticker, name: ticker, board: 'b', cik, accn: 'a-' + cik, asOf: '2026-10-21', value: null, reason: 'other-classes-not-excluded', classes: [{ class: '', value: 50000000, asOf: '2026-10-21', decimals: 0, title: 'Class A common stock', price: 20, currency: 'USD', priceDay: '2026-12-18', symbols: [ticker] }], ...more });
+    const rows = [row('PROVEN', '1'), row('OLDER', '2'), row('SPLIT', '3', { against: 'corporate-action-after-count:split-in-8-K' })];
+    fs.writeFileSync(path.join(shares, 'listings.json'), JSON.stringify(rows));
+    fs.writeFileSync(path.join(shares, 'report.json'), JSON.stringify({ asOf: '2026-12-19', board: { listings: 3 } }));
+    fs.writeFileSync(path.join(shares, 'shares.ndjson.gz'), zlib.gzipSync(rows.map((r) => JSON.stringify(r)).join('\n')));
+    fs.writeFileSync(path.join(fsn, '2026-11.json.gz'), zlib.gzipSync(JSON.stringify({ sub: [], num: [], txt: [], dim: [] })));
+    fs.writeFileSync(path.join(dir, 'cover.ndjson'), rows.map((r) => JSON.stringify({ cik: r.cik, accn: r.cik === '2' ? 'a-older' : r.accn, url: 'u', classes: [{ class: '', value: 50000000, passage }] })).join('\n') + '\n');
+    const out = path.join(dir, 'out');
+    const run = spawnSync(process.execPath, [path.join(__dirname, '../scripts/official-size-report.js'), '--shares', shares, '--fsn', fsn, '--as-of', '2026-12-19', '--floor', '800000000', '--out', out, '--cover', path.join(dir, 'cover.ndjson')], { encoding: 'utf8' });
+    assert.equal(run.status, 0, run.stderr);
+    const by = Object.fromEntries(JSON.parse(fs.readFileSync(path.join(out, 'listings.json'), 'utf8')).map((r) => [r.ticker, [r.evidence.marketCap.value, r.evidence.marketCapLowerBound && Math.round(r.evidence.marketCapLowerBound.value), r.evidence.lowerBoundReason ?? null]]));
+    assert.deepEqual(by, { PROVEN: [null, 999999990, null], OLDER: [null, null, 'cover-passage-not-found'], SPLIT: [null, null, 'corporate-action-after-count:split-in-8-K'] });
   } finally { fs.rmSync(dir, { recursive: true, force: true }); }
 });
 

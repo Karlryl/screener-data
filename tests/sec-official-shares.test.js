@@ -168,6 +168,33 @@ test('a second axis neither hides a class nor counts one twice (invented, review
   for (const extra of ['', PLAIN, 'RelatedParty=Founder;']) assert.equal(run([at(A)], [held(A, 5e7), held('ClassOfStock=CommonClassB;' + extra, 2e7)]), 'class-missing-on-cover', extra);
   assert.equal(run([at(A)], [held(A, 5e7), held('ClassOfStock=CommonClassB;LegalEntity=Target;', 2e7)]), 5e8, 'the class B of another firm');
 });
+test('where the sum of the classes is open, the listed one keeps count and price, and what speaks against the count goes with it', () => {
+  const A = 'ClassOfStock=CommonClassA;', at = (where, value) => ({ class: where, value, asOf: '2026-10-30' }), security = [{ class: '', symbols: ['ABC'], title: 'Class A common stock' }];
+  const cme = [cover({ counts: [at(A, 5e7), at('ClassOfStock=ClassBCommonStockClassB1;', 625), at('ClassOfStock=ClassBCommonStockClassB2;', 813)], securities: security })];
+  const ee = [cover({ counts: [at(A + 'Ownership=Firm;', 5e7), at('ClassOfStock=CommonClassB;Ownership=Firm;', 8e7)], securities: security })];
+  for (const [list, reason] of [[cme, 'class-counted-under-two-names'], [ee, 'count-with-a-second-axis']]) {
+    const r = one(list);
+    assert.deepEqual([r.value, r.reason, r.against], [null, reason, undefined]);
+    assert.deepEqual(r.classes.filter((c) => c.symbols.length).map((c) => [c.value, c.price, c.priceDay]), [[5e7, 10, '2026-12-18']]);
+    assert.equal(one(list, { events: [{ kind: 'split-in-8-K' }] }).against, 'corporate-action-after-count:split-in-8-K');
+    assert.equal(one(list, { unread: [{ what: 'text', accn: 'x' }] }).against, 'later-filing-not-read');
+  }
+  const doubled = one([cover({ counts: [at(A, 5e7), at('ClassOfStock=ClassAOrdinaryShares;', 5e7)], securities: security })]);
+  assert.deepEqual([doubled.reason, doubled.classes.filter((c) => c.symbols.length).length], ['class-counted-under-two-names', 0], 'the listed class itself stands there twice');
+  const mbly = value('0001910139', ['MBLY'], [['MBLY', 4.8]], { events: [{ kind: 'split-in-8-K' }] });
+  assert.deepEqual([mbly.reason, mbly.against, mbly.classes[0].price], ['class-missing-on-cover', 'corporate-action-after-count:split-in-8-K', 4.8]);
+  const open = one([titled({ counts: [at('', 5e7)], balance: [{ class: '', value: 4e7, day: '2026-09-30' }] })]);
+  assert.deepEqual([open.reason, open.against], [OPEN, 'count-contradicts-balance-sheet']);
+});
+test('receipts and preferred shares stay first, whatever the counts look like', () => {
+  const at = (where, value) => ({ class: where, value, asOf: '2026-10-30' }), counts = [at('ClassOfStock=CommonClassA;Ownership=Firm;', 5e7), at('ClassOfStock=CommonClassB;', 1)];
+  assert.equal(one([cover({ counts, securities: [{ class: '', symbols: ['ABC'], title: 'American Depositary Shares, each representing two Class A ordinary shares' }] })]).reason, 'receipts-ratio-not-proven');
+  assert.equal(one([cover({ counts, securities: [{ class: '', symbols: ['ABC'], title: '6 % Series A Preferred Stock' }] })]).reason, 'listing-is-not-common-stock');
+});
+test('a second title is seen, also one without a symbol', () => {
+  const list = (more) => one([cover({ securities: [{ class: '', symbols: ['ABC'], title: 'Common Stock' }, ...more] })]).classes[0].onlyTitle;
+  assert.deepEqual([list([]), list([{ class: 'ClassOfStock=CommonClassB;', symbols: [], title: 'Class B Common Stock' }]), list([{ class: '', symbols: ['ABCW'], title: 'Warrants to purchase common stock' }])], [true, undefined, true]);
+});
 test('what could change the count and was not read empties the value (invented, review round 1)', () => {
   const r = one([cover()], { unread: [{ what: 'text', accn: 'x' }], events: [{ kind: 'split-in-8-K' }] });
   assert.deepEqual([r.value, r.reason, r.unread.length], [null, 'later-filing-not-read', 1]);

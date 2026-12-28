@@ -5,10 +5,11 @@ const fs = require('node:fs');
 const path = require('node:path');
 const { coversOf } = require('../lib/sec-official-shares.js');
 const { sizeEvidence, sizeProof } = require('../lib/official-size.js');
+const { proveClasses } = require('../lib/sec-cover-own-shares.js');
 
 const AS_OF = '2026-12-19', FLOOR = 800e6;
 const records = JSON.parse(fs.readFileSync(path.join(__dirname, 'fixtures/official-size/listings.json'), 'utf8'));
-const byTicker = new Map(records.map((row) => [row.ticker, row]));
+const byTicker = new Map(records.map((row) => [row.ticker, proveClasses(row)]));
 const coverRows = JSON.parse(fs.readFileSync(path.join(__dirname, 'fixtures/sec-official-shares/covers.json'), 'utf8'));
 const decimalsByCount = new Map();
 for (const covers of coversOf(coverRows).values()) for (const cover of covers) for (const row of cover.counts) decimalsByCount.set([cover.accn, row.class, row.asOf, row.value].join('|'), row.decimals);
