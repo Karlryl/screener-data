@@ -1,14 +1,16 @@
-> **Auf einen Blick: Die Kassenreichweite und die Warnlampe zählen künftig auch kurzfristige Geldanlagen. Kein Score und kein Rang außerhalb der Liste SURVIVAL ändert sich.**
+> **Auf einen Blick: Kassenreichweite und Warnlampe zählen künftig auch kurzfristige Geldanlagen, und bis dieser Wert gespeichert ist, stehen sie nur noch dort, wo die gespeicherte Bilanz sie beweist. In SURVIVAL werden deshalb zunächst 89 von 108 Reichweiten leer.**
 >
-> Enliven reicht mit den kurzfristigen Anlagen 26,3 statt 5,6 Quartale, Joby 10,0 statt 1,7 und Ionis 32,9 statt 4,6.
-> Bis eine Firma beim nächsten vollständigen Abruf den neuen Wert bekommt, bleibt ihre gezeigte Reichweite die alte Zahl aus der reinen Kasse, und die Zeile ist so gekennzeichnet.
-> Die Lampe leuchtet bis dahin nur noch, wo die gespeicherten Zahlen eine kurze Reichweite beweisen. Entwurf zur blinden Prüfung, noch keine Freigabe.
+> * Mit den kurzfristigen Anlagen reicht Enliven 26,3 statt 5,6 Quartale, Joby 10,0 statt 1,7 und Ionis 32,9 statt 4,6. Diese Zahlen erscheinen erst, wenn die Firma das nächste Mal vollständig abgerufen wurde, das dauert bis zu etwa 30 Tage. Bis dahin ist das Feld leer und als „nicht belegt“ gekennzeichnet.
+> * In den vollständigen Branchenlisten geht die Lampe für kurze Reichweite bei 775 von 1.104 Zeilen aus. Jede dieser Zeilen trägt den Vermerk, dass die Lampe nicht beurteilbar ist.
+> * In SURVIVAL ändern 134 von 175 Zeilen ihren Platz. Kein Score und kein Rang außerhalb von SURVIVAL ändert sich.
+>
+> Stand 28.12.2026, Entwurf zur blinden Prüfung, noch keine Freigabe. Die erste Fassung dieses Dokuments vom 27.12. beschrieb noch, dass die alte Zahl stehen bleibt. Das gilt nicht mehr.
 
 ## Was falsch war
 
 Yahoo liefert neben der reinen Kasse eine eigene Zeile für Kasse samt kurzfristiger Geldanlagen. Der Screener hat nur die reine Kasse gelesen. Viele Biotechnologiefirmen halten den größten Teil ihres Geldes in kurzfristigen Anleihen und sahen deshalb fast mittellos aus.
 
-| Firma | Kasse | Kasse und kurzfristige Anlagen | Abfluss im Jahr | Reichweite alt | Reichweite neu |
+| Firma | Kasse | Kasse und kurzfristige Anlagen | Abfluss im Jahr | Reichweite alt | Reichweite mit dem neuen Wert |
 |---|---:|---:|---:|---:|---:|
 | Enliven (ELVN) | 98,9 Mio. | 462,6 Mio. | 70,5 Mio. | 5,6 Quartale | 26,3 Quartale |
 | Joby (JOBY) | 240,8 Mio. | 1.407,9 Mio. | 563,8 Mio. | 1,7 Quartale | 10,0 Quartale |
@@ -18,38 +20,53 @@ Alle Beträge in US-Dollar zum 31.12.2025, am 27.12.2026 bei Yahoo abgerufen.
 
 ## Die Regel
 
-* Die neue Zahl `liquidFunds` ist die Zeile des Anbieters, nichts wird selbst addiert. Sie gilt nur, wenn sie mindestens so groß ist wie die reine Kasse derselben Zeile.
-* Fehlt sie, ist die reine Kasse die Untergrenze. Die Obergrenze ist das Umlaufvermögen ohne Forderungen. Liegt schon die Untergrenze bei 8 Quartalen oder mehr, ist die Lampe aus. Liegt auch die Obergrenze unter 8 Quartalen, ist sie an. Dazwischen gibt es kein Urteil. Die Obergrenze wird nie gezeigt oder gespeichert.
-* Enden Bilanz und Geldfluss an verschiedenen Tagen (mehr als 7 Tage Abstand), müssen die neueste Bilanz und die Bilanz aus dem Jahr des Geldflusses dasselbe Urteil ergeben, sonst gibt es keines. Beispiel 4023.T mit 8,3 und 6,0 Quartalen.
+* **Neuer Wert:** `liquidFunds` ist die Zeile des Anbieters, nichts wird selbst addiert. Der vollständige Abruf speichert sie, wenn sie mindestens so groß ist wie die reine Kasse derselben Zeile. Ist sie gespeichert, rechnen Reichweite und Lampe damit.
+* **Reichweite ohne den neuen Wert:** Die reine Kasse ist die Untergrenze, das Umlaufvermögen ohne Forderungen die Obergrenze. Die Zahl steht nur, wenn beide dasselbe gerundete Quartal ergeben. Sonst ist das Feld leer, und `runwayBasis` steht auf `unproven` (nicht belegt). Die Obergrenze wird nie gezeigt oder gespeichert.
+* **Lampe ohne den neuen Wert:** Liegt schon die Untergrenze bei 8 Quartalen oder mehr, ist die Lampe aus. Liegt auch die Obergrenze unter 8 Quartalen, ist sie an. Dazwischen gibt es kein Urteil, die Lampe ist aus, und die Zeile nennt sie in `lampsUnjudged`. Eine leere Reichweite kann deshalb neben einer bewiesenen Lampe stehen.
+* **Widersprüchliche Bilanz:** Passen die Teile einer Bilanz nicht zusammen, beweist sie nichts. Das gilt für negative Beträge, für eine Zeile des Anbieters unter der Kasse, für Kasse und Forderungen über dem Umlaufvermögen und für eine fehlende Währung. Die Reichweite ist dann leer und die Lampe nicht beurteilbar. Am 26.12.2026 traf das eine von 4.015 gespeicherten Firmendateien mit Geldabfluss und Kasse (SOMA/21.MX), sie steht auf keinem Board.
+* **Verschiedene Stichtage:** Enden Bilanz und Geldfluss mehr als 7 Tage auseinander, müssen die neueste Bilanz und die Bilanz aus dem Jahr des Geldflusses dasselbe Urteil über die Lampe ergeben, sonst gibt es keines. Beispiel 4023.T mit 8,3 und 6,0 Quartalen.
+* **Unverändert:** Ohne Geldabfluss steht 9999 für unbegrenzt. Fehlt eine Angabe wie die Kasse, bleibt das Feld leer ohne den Vermerk „nicht belegt“. SURVIVAL ordnet zuerst 9999, dann die Zahlen absteigend, dann die leeren Zeilen nach Kürzel.
 
 ## Vorher und nachher am selben Datentag
 
-Grundlage sind die 16.101 gespeicherten Firmendateien des Datenlaufs vom 26.12.2026. Beide Stände liefen mit derselben Uhr über dieselben Eingaben, einmal `origin/main` f7a08d9a18 und einmal dieser Zweig. Verglichen wurden alle Zeilen und alle Felder von 128 Ausgabedateien. Der alte Stand trifft alle 175 veröffentlichten Zeilen der Liste SURVIVAL vom 26.12. bei Reichweite und Lampen genau.
+Grundlage sind die gespeicherten Firmendateien und die veröffentlichten Listen vom 26.12.2026. Der alte Stand trifft alle 175 veröffentlichten Zeilen von SURVIVAL und jede veröffentlichte Lampe genau. Der neue Stand wurde mit denselben Eingaben nachgerechnet.
 
-| Feld | Geänderte Zeilen | Gewollt |
-|---|---:|---|
-| `lamps`, nur `shortRunway`, in den vollständigen Branchenlisten | 774 von 1.102 Zeilen mit Lampe | ja, kein Urteil bis zum nächsten vollständigen Abruf |
-| `lamps`, nur `shortRunway`, in SURVIVAL | 42 von 68 Zeilen mit Lampe | ja |
-| `lamps`, nur `shortRunway`, bei den kleinen Firmen | 22 Zeilen | ja |
-| `runwayBasis` in SURVIVAL (neu) | 177 | ja |
-| `runwayQuartersCashOnly` in SURVIVAL (neu, bis 24.01.2027) | 177, jeweils gleich der alten Zahl | ja |
-| `runwayQuarters`, `rank`, `score` und jedes andere Feld auf allen Listen | 0 | ja |
+| SURVIVAL, 175 Zeilen | Vorher | Nachher |
+|---|---:|---:|
+| ohne Geldabfluss (9999) | 40 | 40 |
+| Reichweite als Zahl | 108 | 19 |
+| leer, nicht belegt (`unproven`) | 0 | 89 |
+| leer, weil eine Angabe fehlt | 27 | 27 |
+| Lampe an | 66 | 25 |
 
-Keine Zeile ist dazugekommen oder verschwunden, und keine Lampe wurde neu eingeschaltet. Die gekürzten Listen und die Übersichten zeigen dieselben Zeilen noch einmal und sind hier nicht doppelt gezählt.
+* Von den 89 geleerten Zahlen waren 63 nach der Stichprobe beim Anbieter im gerundeten Quartal falsch, 26 waren richtig, aber aus den gespeicherten Angaben nicht zu beweisen.
+* 134 Zeilen haben einen anderen Platz, 9 Firmen verlassen die ersten 50. Die Mitglieder der Liste sind dieselben.
 
-Die Dateien der kleinen Firmen stammen vom 19.12.2026. Ihre Kursdaten wurden für den Vergleich in beiden Ständen gleich auf den 26.12. gesetzt, sonst hätte die Kursprüfung ihre Listen geleert.
+| Liste | Lampe vorher an | geht aus, mit Vermerk |
+|---|---:|---:|
+| vollständige Branchenlisten | 1.104 | 775 |
+| Branchenlisten mit ihren Listen kleiner Firmen | 600 | 407 |
+| Übersicht | 80 | 53 |
+| Quality | 114 | 69 |
+| Rule of 40 | 66 | 47 |
+| kleine Firmen | 90 | 44 |
+| SURVIVAL | 66 | 41 |
 
-## Simulation mit dem neuen Wert, nicht veröffentlicht
+Das sind Listenzeilen, dieselbe Firma kann mehrfach vorkommen. Keine Lampe geht ohne Vermerk aus, und keine wurde neu eingeschaltet. Score, Zuordnung und jede andere Lampe sind bei allen 16.095 nachgerechneten Firmen gleich, und außerhalb von SURVIVAL bewegt sich kein Rang.
 
-Die gespeicherten Firmendateien tragen den neuen Wert noch nicht. Für 251 Firmen wurde er deshalb zum Test aus dem Abruf vom 27.12.2026 ergänzt, darunter die Firmen in SURVIVAL mit Geldabfluss.
+Ein vollständiger Neubau aller Listen vom selben Datentag, zusammen mit den übrigen Korrekturen vom 28.12., führt 177 statt der veröffentlichten 175 Zeilen in SURVIVAL. Dort werden 91 Reichweiten leer und 135 Zeilen wechseln den Platz. Dieser Vergleich lief getrennt von den Tabellen oben und mit einem Zwischenstand der Korrekturen.
 
-* In SURVIVAL steigt die Reichweite bei 70 Zeilen und sinkt bei keiner. 107 Zeilen haben einen anderen Rang, Enliven steht auf 59 statt 96.
-* Von 68 Lampen in SURVIVAL bleiben 37 an, 31 gehen aus.
-* Außerhalb von SURVIVAL ändert sich weiterhin nur die Lampe. Zwei Einträge der Plausibilitätsliste nennen einen neuen Rang, das sind Kopien der Ränge aus SURVIVAL.
-* Bei 16 von 265 geprüften Firmen liefert Yahoo die Zeile nicht, meist Banken und Beteiligungsgesellschaften. Dort bleibt es bei der reinen Kasse und meist bei keinem Urteil.
+## Wenn der neue Wert gespeichert ist
+
+Für diese Rechnung wurde der Wert aus der Stichprobe vom 27.12.2026 in die gespeicherten Firmendateien eingesetzt. Sie ist nicht veröffentlicht.
+
+* Alle 108 Reichweiten in SURVIVAL stehen wieder als Zahl da, keine ist mehr „nicht belegt“. Gegenüber heute haben 105 Zeilen einen anderen Platz.
+* Von 66 Lampen in SURVIVAL bleiben 36 an. 30 gehen ohne Vermerk aus, weil das Geld nachweislich mindestens 8 Quartale reicht.
+* Bei 15 von 292 geprüften Firmen liefert Yahoo die Zeile nicht, meist Banken und Beteiligungsgesellschaften. Von den 89 Firmen ist keine darunter.
 
 ## Grenzen
 
-* Bis zu etwa 30 Tage lang stehen in SURVIVAL Zeilen mit und ohne kurzfristige Anlagen nebeneinander. `runwayBasis` sagt je Zeile, welche Rechnung gilt.
-* Eine Lampe ohne Urteil sieht auf der Karte aus wie eine ausgeschaltete Lampe.
-* `board-history` schreibt die Reichweite ohne Kennzeichen weiter, dort gibt es ab dem Tag der Umstellung einen Sprung in der Reihe.
+* Bis zu etwa 30 Tage lang stehen in SURVIVAL gefüllte und leere Zeilen nebeneinander, denn der neue Wert kommt erst mit dem normalen vollständigen Abruf jeder Firma. Zusätzliche Abrufe für die 89 Firmen gehören nicht zu dieser Änderung.
+* `runwayQuartersCashOnly` führt die alte Rechnung aus der reinen Kasse bis zum Datentag 24.01.2027 als Vergleich im Export mit. Sie ist nicht die gezeigte Reichweite und bestimmt keinen Platz.
+* Eine Lampe bleibt ohne Vermerk offen, wenn der neue Wert in beiden Bilanzen steht und sie sich widersprechen. Nach der Stichprobe betrifft das nur 4023.T, und dort war die Lampe vorher nicht an.
+* `board-history` schreibt Reichweite und Lampen ohne Kennzeichen weiter, dort gibt es ab dem Tag der Umstellung einen Sprung in der Reihe.
