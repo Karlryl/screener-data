@@ -102,18 +102,19 @@ test('a day known only from a part of a sheet has no figure', () => {
   assert.deepEqual(lines(r, 'cash', 'assets', 'debtCurrent'), Array(3).fill('only-a-part-of-the-sheet-printed'));
 });
 
-test('a later amount in a coarser unit repeats the figure, one beyond the rounding does not (Franklin Electric)', () => {
-  const exact = (now, was = 500012e3) => {
+test('only the unit the later sheet is printed in makes an amount a rounding, never its zeros at the end (Franklin Electric, Ally Financial)', () => {
+  const exact = (now, was, tol) => {
     const c = firm(next({ assets: now, equity: 300 }));
-    for (const s of Object.values(c.prints).flat()) { s.tol = 500; s.rows.push({ concept: 'us-gaap:Goodwill', label: 'Goodwill', values: { '202412|0': 1001e3 } }); }   // printed in thousands
+    for (const [accn, half] of [['first', 500], ['next', tol]]) { c.prints[accn][0].tol = half; if (half === 500) c.prints[accn][0].rows.push({ concept: 'us-gaap:Goodwill', label: 'Goodwill', values: { '202412|0': 1001e3 } }); }
     for (const both of ['Assets', 'LiabilitiesAndStockholdersEquity']) {
       c.prints.first[0].rows.find((r) => r.concept === 'us-gaap:' + both).values['202506|0'] = was;
       for (const f of c.facts['us-gaap'][both].units.USD) if (f.accn === 'first') f.val = was;
     }
     return mio(day(c, D).assets);
   };
-  assert.deepEqual([exact(500), exact(500.1), exact(500, 500099e3), exact(500.1, 500099e3), exact(500, 503200e3)], [500.01, 'later-filing-prints-another-figure', 500.1, 500.1, 'later-filing-prints-another-figure'], 'round amounts excuse no more than a tenth of a percent');
-  assert.equal(exact(192800, 192877e6), 'later-filing-prints-another-figure', 'a restated amount can end in zeros by chance (Ally Financial): no more than half a unit is rounding');
+  const other = 'later-filing-prints-another-figure';
+  assert.equal(exact(500, 500012e3, 5e5), 500.01, 'the later sheet is printed in millions');
+  assert.deepEqual([exact(501, 500012e3, 5e5), exact(500, 500012e3, 500), exact(192800, 192877e6, 500), exact(192800, 192877e6, 5e5)], [other, other, other, other]);
 });
 
 test('the total of another day under this day is a wrong date, no restatement (General Dynamics, Commercial Metals)', () => {
