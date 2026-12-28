@@ -675,6 +675,12 @@ test('F4: firms that already file the new quarter are no shrinkage of the old on
   } finally { fs.rmSync(base, { recursive: true, force: true }); }
 });
 
+test('F4: moved on means held under the older quarter in the same form, and shown today under a newer one only', () => {
+  const held = (form) => ({ '2026Q4': { form, v: {} } }), store = { companies: { '1.TW': held('ci'), '2.TW': held('fh'), '3.TW': held('ci'), '4.TW': held('ci') } };
+  const now = [['1.TW', '2027Q1'], ['2.TW', '2027Q1'], ['3.TW', '2026Q3'], ['4.TW', '2027Q1'], ['4.TW', '2026Q4'], ['5.TW', '2027Q1']].map(([ticker, period]) => ({ ticker, period }));
+  assert.deepStrictEqual(T.movedOn(store, { form: 'ci' }, now), { '2026Q4': new Set(['1.TW']) });
+});
+
 test('F4: the share of a line in the quarter before is measured over all firms that filed it, moved on or not', () => {
   const ds = { exchange: 'twse', form: 'ci' }, store = { companies: Object.fromEntries(Array.from({ length: 200 }, (_, i) => [i + '.TW', { '2026Q4': { form: 'ci', v: { revenue: 1, netIncomeParent: 1 } } }])) };
   assert.strictEqual(T.blankFields(store, ds, Array.from({ length: 200 }, (_, i) => ({ ticker: i + '.TW', period: '2027Q1', v: { revenue: 1 } })), 0.9).length, 1);
