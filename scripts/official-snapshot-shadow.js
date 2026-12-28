@@ -175,6 +175,26 @@ function fieldCounts(records, readers) {
   }));
 }
 
+/** How many quarters of operating income the admitted firms with a newest margin keep for the margin trajectory, and what ended the window of the others. */
+function basisCounts(records) {
+  const mark = 'not-proven-on-one-basis-with-the-newest-quarter:', out = { noQuarters: 0, noNewestMargin: 0, keptAll: 0, keptQuarters: {}, lossYearOneQuarter: { newestPositive: 0, newestNegative: 0 }, shortened: {}, without: {} };
+  const { profitTierOf } = require('../src/scoring/profit-tier.js'), num = (x) => x?.value ?? x ?? null;
+  for (const r of records) {
+    const series = r.snapshot.timeseries?.opIncQ || [], kept = series.findLastIndex((x) => x !== null) + 1;
+    if (!series.length) { out.noQuarters++; continue; }
+    // Without a newest margin there is no trajectory, and nothing was cut.
+    if (series[0] === null || !(num(r.snapshot.timeseries.revenueQ?.[0]) > 0)) { out.noNewestMargin++; continue; }
+    add(out.keptQuarters, String(kept));
+    const cut = Object.entries(r.empty).find(([p, why]) => /^timeseries\.opIncQ\[\d+\]$/.test(p) && why.startsWith(mark));
+    // The cut left them one quarter, and src/scoring/profit-tier.js calls them not profitable for lack of a second one. An upper limit: some would be called so with all quarters.
+    if (cut && kept === 1 && profitTierOf(r.snapshot) === 'nicht-profitabel') out.lossYearOneQuarter[num(series[0]) >= 0 ? 'newestPositive' : 'newestNegative']++;
+    if (cut) add(kept > 1 ? out.shortened : out.without, cut[1].slice(mark.length));
+    else if (kept > 1) out.keptAll++;
+    else add(out.without, 'no-older-quarter-with-a-figure');
+  }
+  return { ...out, shortened: bySize(out.shortened), without: bySize(out.without) };
+}
+
 const RESULT = ['ticker', 'action', 'reason', 'formulaId', 'track', 'score', 'scoreBase', 'coverageAxes', 'coverageWeight', 'cohortN', 'cohortFallback', 'lamps', 'overview', 'phase'];
 /**
  * Scores the records with the scoring of the boards and writes its boards below out.
@@ -235,7 +255,7 @@ function reportOf({ records, input, outside }, scored) {
     admitted: admitted.length, heldBack: records.length - admitted.length, scored: scored.rows.filter((r) => r.action === 'route').length, boards,
     excludedByTheScoring: scored.excluded, survival: scored.survival, minCohort: scored.minCohort, cohorts: scored.cohorts, cohortsTooSmall: Object.fromEntries(small),
     quality: { counts: scored.quality.counts, excluded: scored.quality.excluded }, smallcap: { ...scored.smallcap, counts: scored.smallcapIndex.counts, excluded: scored.smallcapIndex.excluded },
-    growthFrozen: scored.growthFrozen, axes: scored.axes, fields: fieldCounts(admitted, scored.inputs), newestEmptyOlderFilled: bySize(newest), trackRestsOn: basis, warnings: scored.warned };
+    growthFrozen: scored.growthFrozen, axes: scored.axes, fields: fieldCounts(admitted, scored.inputs), marginTrajectoryBasis: basisCounts(admitted), newestEmptyOlderFilled: bySize(newest), trackRestsOn: basis, warnings: scored.warned };
 }
 
 /** Runs the whole step; returns the exit code. */
@@ -263,5 +283,5 @@ async function main(argv) {
   } catch (e) { console.error('[official-snapshot-shadow] ' + e.stack); return 1; }
 }
 
-module.exports = { assemble, score, atNoon, recorded, newestOf, reportOf, checkoutOf, main };
+module.exports = { assemble, score, basisCounts, atNoon, recorded, newestOf, reportOf, checkoutOf, main };
 if (require.main === module) main(process.argv.slice(2)).then((code) => { process.exitCode = code; });
