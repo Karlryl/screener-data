@@ -170,6 +170,14 @@ test('a figure repeated in whole or tenths of a million is the same figure (Fore
   assert.deepEqual([cut(50.254), cut(50.24)], [undefined, '2021-12-31']);
 });
 
+test('one amount with two signs: the filing that turned it proves nothing, the sign of more filings stands (Onto 2021: 156.4 in two 10-Ks, minus 156.4 in the third)', () => {
+  const turned = (by, from = 2024) => read({ OperatingIncomeLoss: (y, k) => (y === 2022 ? (k >= from ? -by : 7) : 5) * M });
+  assert.deepEqual(turned(7).pairs.map((p) => p.open?.operatingIncome || null), [null, null, 'sign-differs-between-filings', null, null, null]);
+  assert.deepEqual(turned(7, 2023).pairs.map((p) => p.open?.operatingIncome || null), Array(6).fill(null), 'two filings corrected the one before them');
+  assert.ok(turned(7).pairs.every((p) => p.revenue), 'the revenue of these years stands');
+  assert.deepEqual(turned(8).pairs.map((p) => p.open || null), Array(6).fill(null), 'another amount is a restatement');
+});
+
 test('two columns that do not stand in one row are no pair', () => {
   const r = read({}, { edit: ({ options }) => { const rows = options.prints[accnOf(2021)][0].rows, i = rows.findIndex((x) => x.label === 'Total revenues'), row = rows[i];
     rows.splice(i, 1, { ...row, label: 'Total revenues', values: { '202112|12': row.values['202112|12'], '202012|12': row.values['202012|12'] } }, { concept: 'us-gaap:Revenues', label: 'Total net revenues', values: { '201912|12': row.values['201912|12'] } }); } });
