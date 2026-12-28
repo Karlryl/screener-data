@@ -30,13 +30,22 @@ Every other empty-value reason also empties the bound. A later split, share-paid
 
 `oldCountIsLow` on a record says that nothing but a split into more shares is open after the count (`docs/w17/s5b-aktien.md`). The market value stays empty; the old count may carry the lower bound under the same class proof, with a price from after the day of the count (`price-basis-open` otherwise) and without an offer of the firm for its own shares (`count-can-have-fallen`).
 
+## Two values
+
+Settled on 2026-12-28. The market value of a record (`marketCap`) is the **value of the listed common stock** ("Börsenwert der notierten Stammaktien", `marketCap.label`): every class on the cover x its own price. What the **whole equity** is worth, with other owners, units and preferred stock and without debt, is a field of its own, `equityValue` ("Vollständiger Eigenkapital-Vergleichswert", `lib/official-ratios.js`). It is empty with its reason until every claim is proven, and it never repeats the listed value.
+
+- Figures of the whole group are divided by the full value only: P/S and `cp` in `filter/bewertung.json`. `scripts/official-export-check.js` refuses them over the listed value.
+- That no other claim is named proves nothing. A balance sheet that adds up with the holders' own equity alone is told apart (`claimsProof()`: `sheet-adds-up`) but not accepted; `PROVES_ALL` in `lib/official-ratios.js` is the one place to change once the method says so. Today no firm has a full value.
+- Size floor, size class (`mcapKlasse`), the small-cap list and the dedup of share classes use the listed value. This is a definition: a firm is as large as its listed common stock, whatever else belongs to the group. A bound proves the floor and gives no size class.
+- The records and `mc` / `marketCap` of the export keep their names; in a file with `figuresSource: "official"` they mean the listed value.
+
 ## Claims beside the listed classes
 
 Some firms have claims that no count on the cover stands for, mostly partnership units held by others. `configs/share-class-rights.json` names them with the sentence of the report (`unitsBeside`): Blackstone and the 16 firms of `s11-klassenrechte.csv`. For these firms, always and without `--class-rights`:
 
-- the market value is empty (`units-beside-the-cover`, unless the record has a gap of its own), and with it P/S, EV/sales and dividend yield;
+- the market value is that of the listed common stock, as for every other firm; the units are no part of it. Only Blackstone has one, the 16 others have a class without a price, which leaves it empty;
 - the lower bound may still prove the floor, under the class proof above;
-- `evidence.listedSharesValue` holds what the listed classes are worth, labelled "Wert der notierten Aktien", with price day, count day and the number of shares where one class is listed. It is missing while the count is known to be too low (an open split, new shares). In a record it stands as `listedSharesValue`; no size check, score or board row reads it;
+- beside an empty market value `evidence.listedSharesValue` holds what the listed classes are worth, labelled "Wert der notierten Aktien", with price day, count day and the number of shares where one class is listed. It is missing while the count is known to be too low (an open split, new shares). In a record it stands as `listedSharesValue`; no size check, score or board row reads it;
 - P/E stays where the listed shares are within 1.25 of the diluted shares behind the earnings per share, as for every other firm. On 2026-12-19 that holds for ACN, AMH, BROS, BX, EVR, LAMR, PBF and SPG; CVNA and NMRK are held for this reason, the others for want of earnings per share.
 
 An entry does not end by itself: a new report says nothing about units, so it goes only when a report shows that they are gone. Firms that are not in the table are not found by this rule.
