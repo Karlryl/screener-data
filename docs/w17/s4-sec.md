@@ -579,3 +579,40 @@ free cash flow, which follow from other rows): 1,313 filled, 1,202 corrected, 3,
 Known gaps: Fluor's common dividends of 2019 and 2020 (one row for preferred and common, the name says which year is which); Empire State's
 improvements since `part-of-the-purchases` applies; a year on a new basis beside one on the old basis gives a wrong growth rate for whoever
 divides older years (AppLovin 2023). The derived growth here compares the newest period with the year-ago one only.
+
+## Which balance sheet answers for a day (method question 9, decided by the second AI on 2026-12-28)
+
+Later reports repeat a few rows of an older day: opening amounts of the cash flow and equity statements, segment totals, tables of corrected figures.
+SEC's data sets put them into the balance sheet under the older day. Until now the newest filing with more than two such rows answered for the day, so
+Dow's 2025-06-30 and 2025-03-31 stood empty beside their complete sheets, and some figures were wrong. Now (`lib/sec-balance-days.js`):
+
+- **The newest whole sheet answers.** Whole is shown by the content, never by a number of rows: total assets and the other side (funds: liabilities and
+  net assets) are printed and equal, and either the rows of both sides add up, or no row is missing that the whole sheet before it prints. A row the
+  filing no longer uses for its own newest day is not missing, and share counts are no amounts. A sheet the issuer has withdrawn gives no figure, but
+  its replacement is measured against it. The first report that prints its own day needs no proof.
+- **Every later part is held against it row by row**; the newest part that prints a row decides. Another amount empties the row
+  (`later-filing-prints-another-figure`) and the sums that contain it, unless the part prints the sum again unchanged (`depends-on-a-restated-figure`).
+  Equal equity excuses nothing. A rounded repeat (up to 0.1 %) is no change. An amount that is the total of another day is a wrong date and is ignored.
+- A day known only from a part has no figure (`only-a-part-of-the-sheet-printed`).
+
+Wrong figures this takes out of the store, each looked up in both filings (total assets in USD million, the total of another day under this day):
+
+| Firm | Day | Before | Printed |
+| --- | --- | --- | --- |
+| Commercial Metals | 2023-11-30; 2024-02-29; 2024-05-31 | 6,817.839 | 6,695.169; 6,662.265; 6,710.231 |
+| Seaboard | 2024-06-29; 2024-09-28 | 7,665 | 7,698; 7,534 |
+| Levi Strauss | 2025-03-02 | 6,848.8 | 6,198.2 |
+| Watts Water | 2023-09-24 | 2,309.4 | 2,017.6 |
+| Tetra Technologies | 2024-03-31; 2024-06-30 | 605.195 | 491.325; 499.725 |
+| Darden | 2024-08-25; 2024-11-24 | 12,759.6; 12,940.2 | 11,355.5; 12,519.2 |
+| DiamondRock | 2024-03-31; 2024-06-30 | 3,172.251 | 3,238.797; 3,248.652 |
+| Mesa Laboratories | 2024-12-31 | 433.348 (a whole sheet with other amounts) | 437.148 |
+
+What this cannot see, and what it costs:
+- A move between two rows that no later part prints stays unseen; the older figure stands as the last one filed for its row.
+- About a fifth of the real sheets do not add up in the data sets, because rows printed per share class or subsidiary are left out there. Therefore the
+  second proof exists. A later sheet that adds up neither way counts as a part, and the older whole sheet stays.
+- Weis Markets and Century Aluminum withdrew sheets and corrected them in tables of the changed rows only. No whole valid sheet exists, so these days are
+  empty, although the issuer printed the corrected totals. Question for the second AI: may a corrected total stand alone there?
+- A later row under the same name can be a sub-item (Dominion 2024-09-30: 18 beside 65,422) or the issuer's own careless rounding (Primoris 1,534.5 for
+  1,534.559). Both empty a right figure; no exception was made.
