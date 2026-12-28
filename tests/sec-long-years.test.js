@@ -22,7 +22,7 @@ function read(lines = {}, { from = 2017, to = 2025, columns = 3, pageFrom = 2021
     for (const f of filings) for (let i = 0; i < columns; i++) {
       const k = Number(f.reportDate.slice(0, 4)), y = k - i, val = value(y, k);
       if (!Number.isFinite(val)) continue;
-      rows.push({ start: `${y}-01-01`, end: `${y}-12-31`, val, accn: f.accn, form: '10-K', filed: f.filed });
+      rows.push({ ...(concept !== 'Assets' && { start: `${y}-01-01` }), end: `${y}-12-31`, val, accn: f.accn, form: '10-K', filed: f.filed });
       if (k >= pageFrom && LABEL[concept]) {
         const page = (prints[f.accn] ||= [{ kind: 'income', tol: 0.01, rows: [] }])[0].rows, row = page.find((r) => r.concept === 'us-gaap:' + concept) || page[page.push({ concept: 'us-gaap:' + concept, label: LABEL[concept], values: {} }) - 1];
         row.values[`${y}12|12`] = val;
@@ -154,6 +154,20 @@ test('another business under the same number: its own filings are no history of 
   const r = read(Object.fromEntries(Object.entries(LINES).map(([c, f]) => [c, other(f)])));
   assert.deepEqual([r.ends.at(-1), r.cut.year], ['2020-12-31', '2021-12-31']);
   assert.deepEqual(filedFor(r), [2025, 2025, 2024, 2023, 2022]);
+});
+
+test('the same business whose figures were all restated keeps its history: its balance sheet total of that day hardly moved (Penske 2024: 17,121 after 16,721)', () => {
+  // Every flow of the years up to 2021 is another one in the filing for 2022, by a business that came in from the parent.
+  const moved = (by) => { const other = (f) => (y, k) => (k <= 2021 ? by * f(y) : f(y)); return Object.fromEntries(Object.entries(LINES).map(([c, f]) => [c, other(f)])); };
+  const last = (total) => { const r = read({ ...moved(0.955), Assets: (y, k) => (k <= 2021 ? total(y) : 9000 + y) * M }); return [r.ends.length, r.cut?.year]; };
+  assert.deepEqual(last((y) => (9000 + y) / 1.024), [7, undefined], 'Penske Automotive 1.02, Chewy 1.00, Travel & Leisure 1.00');
+  assert.deepEqual(last((y) => (9000 + y) / 1.07), [6, '2021-12-31'], 'Onto 1.11 after Nanometrics, USA Compression 1.15 after its predecessor: another business');
+});
+
+test('a figure repeated in whole or tenths of a million is the same figure (Forestar: 50.3 after 50.254)', () => {
+  const other = (f) => (y, k) => (k <= 2021 ? 7 * f(y) + 13 : f(y)), all = Object.fromEntries(Object.entries(LINES).map(([c, f]) => [c, other(f)]));
+  const cut = (own) => read({ ...all, NetIncomeLoss: (y, k) => (k <= 2021 ? own : 50.3) * M }).cut?.year;
+  assert.deepEqual([cut(50.254), cut(50.24)], [undefined, '2021-12-31']);
 });
 
 test('two columns that do not stand in one row are no pair', () => {
