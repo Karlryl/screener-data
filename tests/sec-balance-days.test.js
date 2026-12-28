@@ -103,8 +103,16 @@ test('a day known only from a part of a sheet has no figure', () => {
 });
 
 test('a later amount in a coarser unit repeats the figure, one beyond the rounding does not (Franklin Electric)', () => {
-  const exact = (now) => { const c = firm(next({ assets: now, equity: 300 })); c.prints.first[0].rows.find((r) => r.concept === 'us-gaap:Assets').values['202506|0'] = 500012e3; for (const f of c.facts['us-gaap'].Assets.units.USD) if (f.accn === 'first') f.val = 500012e3; return mio(day(c, D).assets); };
-  assert.deepEqual([exact(500), exact(500.1), exact(502)], [500.01, 500.01, 'later-filing-prints-another-figure']);
+  const exact = (now, was = 500012e3) => {
+    const c = firm(next({ assets: now, equity: 300 }));
+    for (const s of Object.values(c.prints).flat()) { s.tol = 500; s.rows.push({ concept: 'us-gaap:Goodwill', label: 'Goodwill', values: { '202412|0': 1001e3 } }); }   // printed in thousands
+    for (const both of ['Assets', 'LiabilitiesAndStockholdersEquity']) {
+      c.prints.first[0].rows.find((r) => r.concept === 'us-gaap:' + both).values['202506|0'] = was;
+      for (const f of c.facts['us-gaap'][both].units.USD) if (f.accn === 'first') f.val = was;
+    }
+    return mio(day(c, D).assets);
+  };
+  assert.deepEqual([exact(500), exact(500.1), exact(500, 500099e3), exact(500.1, 500099e3), exact(500, 503200e3)], [500.01, 'later-filing-prints-another-figure', 500.1, 500.1, 'later-filing-prints-another-figure'], 'round amounts excuse no more than a tenth of a percent');
 });
 
 test('the total of another day under this day is a wrong date, no restatement (General Dynamics, Commercial Metals)', () => {
@@ -118,4 +126,15 @@ test('the total of another day under this day is a wrong date, no restatement (G
 test('of several later parts the newest that prints a row decides (H&R Block)', () => {
   const two = (a, b) => mio(day(firm({ accn: 'autumn', filed: '2025-11-01', own: E, at: { equity: a, cash: 100 } }, next({ equity: b, cash: 100 })), D).equity);
   assert.deepEqual([two(280, 300), two(300, 280)], [300, 'later-filing-prints-another-figure']);
+});
+
+test('a table of sums alone adds up and is no sheet', () => {
+  const r = day(firm(next({ currentAssets: 230, plant: 270, assets: 500, liabilities: 200, equity: 300, total: 500 })), D);
+  assert.deepEqual(lines(r, ...ALL), FULL);
+});
+
+test('another equity alone leaves both sides of the sheet open; a part filed before the whole sheet leaves nothing open', () => {
+  assert.deepEqual(lines(day(firm(next({ equity: 280, cash: 100 })), D), 'equity', 'assets', 'liabilities', 'cash'), ['later-filing-prints-another-figure', 'depends-on-a-restated-figure', 'depends-on-a-restated-figure', 100]);
+  const r = day(firm({ accn: 'autumn', filed: '2025-11-01', own: '2025-09-30', at: { equity: 280, cash: 100 } }, next({ whole: true })), D);
+  assert.deepEqual([mio(r.equity), r.equity.accn], [300, 'next']);
 });
