@@ -20,7 +20,7 @@ const { Worker, isMainThread, parentPort, workerData } = require('node:worker_th
 const { officialStatements, filedStatements, newestReports, REVENUE_ORDER, OTHER_TOTALS } = require('../lib/sec-official-statements.js');
 const { longYears } = require('../lib/sec-long-years.js');
 const { statementPages, readPage } = require('../lib/sec-statement-page.js');
-const { statedAccuracy, withAccuracy } = require('../lib/sec-stated-accuracy.js');
+const { statedAccuracy, accuracyOf, withAccuracy } = require('../lib/sec-stated-accuracy.js');
 const { withRevenueBeforeHedging } = require('../lib/sec-hedge-revenue.js');
 const { fromPage, keyOf } = require('../lib/sec-printed-lines.js');
 const { registrantHistory } = require('../lib/sec-registrant-history.js');
@@ -190,7 +190,7 @@ function printedStatements(opt, cik, facts, withdrawn, oldCik) {
     const unlisted = found.income.length ? [] : [{ kind: 'income', rows: [], partsNotRead: { page: 'FilingSummary.xml', why: 'no income statement listed' } }];
     prints[doc.accn] = [...unlisted, ...['income', 'cash', 'balance'].flatMap(read)];
   }
-  return withAccuracy(prints, opt.accuracy?.get(Number(cik)));
+  return withAccuracy(prints, accuracyOf(opt.accuracy, cik));
 }
 
 const NOT_LINES = new Set(['end', 'yearEnd', 'check', 'ebitda']);
@@ -608,7 +608,11 @@ async function main(args) {
     if (!cik) { if (r.t.includes('.')) left.withSuffix++; else left.withoutCik.push(r.t); continue; }
     (firms.get(cik) || firms.set(cik, { cik, listings: [] }).get(cik)).listings.push({ ticker: r.t, board: r.b || null });
   }
-  if (precision) { const ours = new Set([...firms.keys()].map(Number)); opt.accuracy = await statedAccuracy(precision, (cik) => ours.has(cik)); }
+  if (precision) {
+    const ours = new Set([...firms.keys()].map(Number)), work = fs.mkdtempSync(path.join(os.tmpdir(), 'sec-accuracy-'));
+    process.once('exit', () => fs.rmSync(work, { recursive: true, force: true }));
+    opt.accuracy = await statedAccuracy(precision, path.join(work, 'kept'), (cik) => ours.has(cik));
+  }
   const list = [...firms.values()].sort((a, b) => (a.cik < b.cik ? -1 : 1)), n = Math.max(1, Number(opt.workers) || 1);
   const lines = new Map(), rows = [], errors = [], unread = [], off = [], broken = [];
   await Promise.all(Array.from({ length: n }, (_, k) => new Promise((resolve, reject) => {

@@ -3,6 +3,7 @@
 // Dow and CSX are cut from SEC's data sets and pages; the made-up firm prints a small sheet that adds up.
 const test = require('node:test'), assert = require('node:assert/strict'), fs = require('node:fs'), path = require('node:path');
 const { officialStatements } = require('../lib/sec-official-statements.js');
+const OTHER_MEASURES = require('../configs/sec-other-measures.json').entries;
 const real = (name) => JSON.parse(fs.readFileSync(path.join(__dirname, 'fixtures', 'sec-balance-days', name + '.json'), 'utf8'));
 const day = (c, end, asOf = '2026-12-19') => officialStatements({ cik: c.cik, facts: c.facts }, { asOf, prints: c.prints }).balance.find((r) => r.end === end);
 const mio = (c) => (c.value === null ? c.reason : Math.round(c.value / 1e4) / 100);
@@ -112,9 +113,9 @@ test('only the unit the later sheet is printed in makes an amount a rounding, ne
     }
     return mio(day(c, D).assets);
   };
-  const other = 'later-filing-prints-another-figure';
+  const other = 'later-filing-prints-another-figure', close = 'later-filing-prints-a-close-figure-rounding-not-proven';
   assert.equal(exact(500, 500012e3, 5e5), 500.01, 'the later sheet is printed in millions');
-  assert.deepEqual([exact(501, 500012e3, 5e5), exact(500, 500012e3, 500), exact(192800, 192877e6, 500), exact(192800, 192877e6, 5e5)], [other, other, other, other]);
+  assert.deepEqual([exact(501, 500012e3, 5e5), exact(500, 500012e3, 500), exact(192800, 192877e6, 500), exact(192800, 192877e6, 5e5), exact(3000, 2600e6, 500)], [close, close, other, other, other], 'close is one unit, or the right rounding of up to one percent; neither gives a figure');
 });
 
 test('the total of another day under this day is a wrong date, no restatement (General Dynamics, Commercial Metals)', () => {
@@ -190,4 +191,21 @@ test('a corrected total read in the final column of the correction stands alone,
   assert.deepEqual([...lines(whole, 'assets', 'cash'), whole.assets.accn], [500, 90, 'third'], 'a whole sheet filed later answers for the day');
   const group = firm(next({ ...at, equity: null, add: { minority: ['MinorityInterest', 'Noncontrolling interests', 5], group: ['StockholdersEquityIncludingPortionAttributableToNoncontrollingInterest', 'Total equity', 285] } }));
   assert.deepEqual(lines(read(group), 'equity', 'assets'), ['only-a-part-of-the-sheet-printed', 480], 'the equity of the group is not that of the shareholders (Century Aluminum)');
+});
+
+test('a figure lost for want of proof says so, a real change keeps its name, and what rests on both follows the change', () => {
+  const close = 'later-filing-prints-a-close-figure-rounding-not-proven', near = 'depends-on-a-figure-without-proof', other = 'later-filing-prints-another-figure', restated = 'depends-on-a-restated-figure';
+  const read = (at) => day(firm(next(at)), D);
+  assert.deepEqual(lines(read({ cash: 101.4 }), 'cash', 'currentAssets', 'assets', 'receivables'), [close, near, near, 80]);
+  assert.deepEqual(lines(read({ cash: 103 }), 'cash', 'currentAssets', 'assets', 'receivables'), [other, restated, restated, 80]);
+  assert.deepEqual(lines(read({ cash: 101.4, marketable: 70 }), 'cash', 'shortTermInvestments', 'currentAssets', 'assets'), [close, other, restated, restated]);
+  assert.deepEqual(lines(read({ assets: 501.4 }), 'assets', 'liabilities', 'equity'), [close, near, near]);
+});
+
+test('an amount of another measure is no change of the figure; it stays empty with that reason (Welltower: principal beside the carrying amount)', () => {
+  const at = (accn) => { const c = firm({ accn, filed: '2026-08-01', own: E, at: { debt: 135 } }); return lines(day(c, D), 'longTermDebtNoncurrent', 'totalDebt', 'assets'); };
+  assert.deepEqual(at('next'), ['later-filing-prints-another-figure', 'later-filing-prints-another-figure', 500]);
+  OTHER_MEASURES.push({ accn: 'gross', concept: 'us-gaap:LongTermDebtNoncurrent', day: D, value: 135e6 });
+  try { assert.deepEqual(at('gross'), ['later-filing-prints-another-measure', 'later-filing-prints-another-measure', 500]); } finally { OTHER_MEASURES.pop(); }
+  for (const x of OTHER_MEASURES) assert.ok(/^\d{10}-\d{2}-\d{6}$/.test(x.accn) && /^us-gaap:\w+$/.test(x.concept) && /^\d{4}-\d{2}-\d{2}$/.test(x.day) && Number.isInteger(x.value) && x.source.length > 40);
 });
