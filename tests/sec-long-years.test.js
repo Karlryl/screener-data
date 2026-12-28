@@ -38,6 +38,8 @@ test('seven years stay seven years: the depth is an option of the reader, and no
   assert.equal(seven.years.length, 7);
   assert.equal(filedStatements(facts, opt({ years: 20, lookbackDays: 7300 })).years.length, 16);
   assert.deepEqual(filedStatements(facts, opt({ years: 7, lookbackDays: 2900 })), seven);
+  assert.equal(filedStatements(facts, opt({ lookbackDays: 7300 })).years.length, 7, 'the number of years holds by itself');
+  assert.ok(filedStatements(facts, opt({ years: 20 })).years.length <= 8, 'and so does the look back');
 });
 
 test('the older years follow the printed ones without a gap, each figure with its filing', () => {
@@ -150,6 +152,10 @@ test('another business under the same number: the years before it are cut off', 
 test('a missing fiscal year or a changed year end stops the series', () => {
   const facts = firm({}, { skip: [2014, 2015, 2016] }); // the report for 2017 still prints 2015
   assert.equal(long(facts).years.at(-1).end, '2015-12-31');
+  // Years to September before 2016, calendar years since: the reports go on repeating each other, the fifteen months between do not count as a step.
+  const moved = firm();
+  for (const { units } of Object.values(moved.facts['us-gaap'])) for (const f of units.USD) if (f.end < '2016') Object.assign(f, f.start && { start: `${Number(f.start.slice(0, 4)) - 1}-10-01` }, { end: f.end.slice(0, 4) + '-09-30' });
+  assert.equal(long(moved).years.at(-1).end, '2016-12-31');
 });
 
 test('a year without an admissible figure stays empty with its reason, older ones follow', () => {

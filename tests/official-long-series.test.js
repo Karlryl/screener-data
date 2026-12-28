@@ -79,7 +79,7 @@ test('a series the vendor snapshot carries never passes', () => {
   assert.deepEqual(build(nrg, raw).snapshot, build(nrg).snapshot);
   const { snapshot, empty } = build(without(nrg), raw);
   assert.equal('secAnnual' in snapshot, false);
-  assert.ok(empty['secAnnual.annualOpInc[1]'] && empty['secAnnual.annualRev[0].value']);
+  assert.deepEqual([empty['secAnnual.annualOpInc[1]'], empty['secAnnual.annualRev[0].value']], ['no-official-row', 'no-official-row']);
 });
 
 test('the older years are turned into US dollars once, with the rate of the record', () => {
