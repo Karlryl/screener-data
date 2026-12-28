@@ -362,6 +362,13 @@ const reviewCases = {
       assert.deepEqual(m.metrics.fiftyTwoWeekHigh, { ...last.metrics.fiftyTwoWeekHigh, regularMarketTime: last.marketCap.regularMarketTime }, 'the high keeps the time of its own message');
       assert.equal(smallcapRoute(m).reason, 'smallcap-mcap-out-of-band');
     }
+    // A time ahead of the clock that received it is unknown for good, on both merges that keep the stored high.
+    const ahead = structuredClone(last); ahead.marketCap.asOf = iso(3); ahead.marketCap.regularMarketTime = iso(2);
+    for (const cap of [JSON.parse(files.get(inPath)).marketCap, { value: null, missing: true, asOf: iso(0) }]) {
+      files.set(storePath, JSON.stringify(ahead)); const row = JSON.parse(files.get(inPath)); files.set(inPath, JSON.stringify({ ...row, marketCap: cap }));
+      const done = mergeSmallcapSnapshots(incoming, merged); assert.equal(done.floorExits + done.missingMarketCaps, 1);
+      assert.deepEqual(read(storePath).metrics.fiftyTwoWeekHigh, { ...ahead.metrics.fiftyTwoWeekHigh, regularMarketTime: null }, 'a time ahead of its clock is stored as null');
+    }
     files.delete(storePath);
     mergeSmallcapSnapshots(incoming, merged);
     assert(!files.has(storePath), 'carrier must not create a store row');
@@ -471,7 +478,7 @@ async function run() {
   const NEWER = '2026-09-26T20:00:01.000Z';
   for (const [stored, sentTime, want] of [[NEWER, PRIOR_CLOSE, old.value], [PRIOR_CLOSE, PRIOR_CLOSE, 125], ['2027-09-26T20:00:01.000Z', PRIOR_CLOSE, 125], [NEWER, undefined, old.value],
     [NEWER, '2027-09-26T20:00:01.000Z', old.value], [undefined, undefined, 125]]) {
-    reset(); quoteHigh = 125; const x = read(snapPath); x.metrics.fiftyTwoWeekHigh = old; x.marketCap.regularMarketTime = stored; files.set(snapPath, JSON.stringify(x));
+    reset(); quoteHigh = 125; const x = read(snapPath); x.metrics.fiftyTwoWeekHigh = old; x.marketCap.regularMarketTime = stored; x.marketCap.asOf = iso(0); files.set(snapPath, JSON.stringify(x));
     for (const round of [1, 2]) {
       quoteTime = sentTime; await pullAll({ stocks: [stock] }, out, 0);
       assert.equal(read(snapPath).metrics.fiftyTwoWeekHigh.value, want, `stored quote of ${stored}, sent ${sentTime}, round ${round}`);

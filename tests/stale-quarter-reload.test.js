@@ -102,7 +102,7 @@ function fixture({ snapshots = [snapshot('OLD')], ranks = {}, cap = DEFAULT.maxP
   const Y = mod.exports; Y.__manual(manual);
   if (ftsFails) Y.__ftsFail();
   const stocks = snapshots.map(s => ({ ticker: s.meta.ticker, yahoo_symbol: s.meta.ticker, name: s.meta.ticker }));
-  return { Y, calls, files, logs, reads, out, io, config: { ...DEFAULT, maxPerRun: cap },
+  return { Y, calls, files, logs, reads, out, io, config: { ...DEFAULT, maxPerRun: cap }, setNow: ms => { now = ms; },
     stored: ticker => JSON.parse(files.get(key(path.join(out, ticker + '.json')))),
     run: () => Y.pullAll({ stocks: Y.shardStocks(stocks, shard), _pullShard: shard, _meta: { version: 'b6-fixture' } }, out, 0) };
 }

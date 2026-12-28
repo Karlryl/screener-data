@@ -1727,15 +1727,29 @@ function _quoteTime(v) {
   return Number.isFinite(ms) && ms > 0 ? new Date(ms).toISOString() : null;
 }
 
-// 28.12.2026: the 52-week high of a stored row carries the time of its own quote message. A file from before that, or one a
-// full pull just wrote, has it only at the market cap, so every writer that changes the market cap secures it here FIRST.
-// null means unknown (missing, invalid or in the future at the time of the run) and stays so: the later time of a message
-// without a usable high must never become the time of the old high.
+// A message time counts only when it was not in the future for the clock that received the message. Judged against a later
+// clock, a wrong future time would turn into a known one as soon as that moment has passed.
+function _usableQuoteTime(v, receivedAt) {
+  const iso = _quoteTime(v), received = _quoteTime(receivedAt);
+  return iso && received && iso <= received ? iso : null;
+}
+
+// The one builder of a 52-week high (full pull and daily quote): it always carries the time of its own quote message, and an
+// unusable one is stored as null (unknown) at once. A missing field therefore only means a file from before 28.12.2026.
+function _highMetric(value, source, confidence, asOf, quoteTime) {
+  const high = _metric(value, source, confidence, asOf);
+  return high && { ...high, regularMarketTime: _usableQuoteTime(quoteTime, asOf) };
+}
+
+// A file from before 28.12.2026 has the time only at the market cap, so every writer that changes the market cap secures it here
+// FIRST. That time is judged by the clock that received the market cap (its asOf; without one, the clock of this run), so the day on
+// which an old file is first touched changes nothing. null stays null: the later time of a message without a usable high must
+// never become the time of the old high.
 function _secureHighTime(snapshot, now) {
-  const high = snapshot?.metrics?.fiftyTwoWeekHigh;
+  const high = snapshot?.metrics?.fiftyTwoWeekHigh, cap = snapshot?.marketCap;
   if (!high) return null;
-  const iso = _quoteTime(high.regularMarketTime !== undefined ? high.regularMarketTime : snapshot.marketCap?.regularMarketTime);
-  return high.regularMarketTime = iso && iso <= now ? iso : null;
+  return high.regularMarketTime = high.regularMarketTime !== undefined ? _usableQuoteTime(high.regularMarketTime, now)
+    : _usableQuoteTime(cap?.regularMarketTime, _quoteTime(cap?.asOf) ?? now);
 }
 
 // Reference day of a stale-price hold: the workflow day when it is a real day, else this pull's own clock day. A raw
@@ -2758,7 +2772,7 @@ function mapYahooToCanonical(yahoo, watchlistEntry, asOf) {
             : Number.isFinite(_y(sd, 'dividendYield')) && _y(sd, 'dividendYield') > 0 ? 'zahlt' : 'unbekannt',
         SRC, CONF, asOf),
       payoutRatio:      _metric(Number.isFinite(_y(sd, 'payoutRatio')) ? _y(sd, 'payoutRatio') * 100 : null, SRC, CONF, asOf),
-      fiftyTwoWeekHigh: _metric(Number.isFinite(_y(sd, 'fiftyTwoWeekHigh')) ? _y(sd, 'fiftyTwoWeekHigh') : null, SRC, CONF, asOf),
+      fiftyTwoWeekHigh: _highMetric(Number.isFinite(_y(sd, 'fiftyTwoWeekHigh')) ? _y(sd, 'fiftyTwoWeekHigh') : null, SRC, CONF, asOf, _y(pr, 'regularMarketTime')),
       // Tag 219 (audit F2/F3 HIGH): Yahoo provides true EBITDA + Enterprise
       // Value pre-computed; ev-ebitda.js currently uses opInc*1.2 heuristic
       // and reconstructs EV from mcap+totalDebt-totalCash. Native fields are
@@ -4752,13 +4766,13 @@ async function pullAll(watchlist, outputDir, rateLimitMs) {
       // new high since. Only Yahoo's own high, not the greatest close of the price store: that one took in the net asset values Yahoo
       // sent as closes of 34 funds on 21.12.2026. Without a high in the quote the stored one stays, with its own date.
       // 27.12.2026: so it does when Yahoo sends an older message than the stored high's (SMCI.SW on 26.12.: 08.12. after 23.12.); that one cannot know the high since.
-      // The high keeps its own quote time (_secureHighTime), because the market cap below takes the older one and a repeat would pass. A time in the future counts as none,
+      // The high keeps its own quote time (_highMetric, _secureHighTime), because the market cap below takes the older one and a repeat would pass. A time in the future counts as none,
       // and a message without a time does not replace a high whose time is known (none of the 15,911 quotes read on 25.12. was such a message).
-      const sentIso = _quoteTime(q.regularMarketTime), sentAt = sentIso && sentIso <= newAsOf ? sentIso : null;
+      const sentAt = _usableQuoteTime(q.regularMarketTime, newAsOf);
       const high = Number.isFinite(q.fiftyTwoWeekHigh) ? q.fiftyTwoWeekHigh * tradingFactor : null;
       const olderOrUndated = existing.metrics?.fiftyTwoWeekHigh?.value > 0 && heldAt && !(sentAt >= heldAt);
       if (!olderOrUndated && Number.isFinite(high) && high > 0) {
-        (existing.metrics ??= {}).fiftyTwoWeekHigh = { ..._metric(high, suppliedQuote ? 'yahoo_quoteSummary' : 'yahoo_quote', 0.9, newAsOf), ...(sentAt && { regularMarketTime: sentAt }) };
+        (existing.metrics ??= {}).fiftyTwoWeekHigh = _highMetric(high, suppliedQuote ? 'yahoo_quoteSummary' : 'yahoo_quote', 0.9, newAsOf, q.regularMarketTime);
       }
     }
     if (q.marketCap != null) {
