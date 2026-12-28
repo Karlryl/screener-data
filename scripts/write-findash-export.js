@@ -2562,8 +2562,8 @@ function checkLampsUnjudged(r, where, errs) {
   if (!Array.isArray(u) || !u.length || new Set(u).size !== u.length || u.some(l => !UNJUDGED_LAMPS.includes(l) || (Array.isArray(r.lamps) && r.lamps.includes(l)))) errs.push(`${where}: lampsUnjudged=${JSON.stringify(u)}`);
 }
 
-// What a SURVIVAL figure counts. 'unproven' stands exactly beside a withheld figure: the cash outflow is known, but the
-// stored balance does not prove the whole quarter. null beside an empty figure means that an input is missing.
+// What a SURVIVAL figure counts. 'unproven' stands exactly beside a withheld figure: the stored inputs do not prove it, or an
+// input was delivered but is not usable. null beside an empty figure means that an input is missing.
 const RUNWAY_BASES = Object.freeze(['cash-only', 'cash-and-short-term-investments', 'unproven']);
 function checkRunwayBasis(r, where, errs) {
   const { runwayBasis: basis, runwayQuarters: q } = r;
