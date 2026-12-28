@@ -44,7 +44,9 @@ test('a ceiling needs the full value unless the lower bound is already above it'
   assert.equal(sizeProof(low, { floorUsd: 300e6, ceilingUsd: 2e9 }).status, 'not-proven');
   assert.deepEqual(sizeProof(high, { floorUsd: 300e6, ceilingUsd: 2e9 }), { status: 'above-ceiling', basis: 'lower-bound', reason: 'lower-bound-above-ceiling' });
   assert.equal(sizeProof(evidence('A'), { floorUsd: 300e6, ceilingUsd: 2e9 }).status, 'above-ceiling');
-  assert.deepEqual(sizeProof(evidence('A'), { floorUsd: 100e9 }), { status: 'below-floor', basis: 'market-value', reason: 'full-value-below-floor' });
+  // The value of the listed classes is a part of all claims: under the floor it does not prove that the firm is too small (methode3 A8).
+  assert.deepEqual(sizeProof(evidence('A'), { floorUsd: 100e9 }), { status: 'not-proven', basis: 'market-value', reason: 'listed-value-under-floor' });
+  for (const [value, status] of [[799999999, 'not-proven'], [800e6, 'proven-at-least-floor'], [800000001, 'proven-at-least-floor']]) for (const e of [{ marketCap: { value } }, { marketCapLowerBound: { value } }]) assert.equal(sizeProof(e, { floorUsd: 800e6 }).status, status, value);
 });
 test('a changed own price changes the bound without changing official count or marketCap', () => {
   const before = evidence('ACN');

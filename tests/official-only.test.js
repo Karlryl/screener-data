@@ -23,7 +23,7 @@ put('size/listings.json', F.size); put('dates/listings.json', F.dates); put('adm
 put('ciks.json', F.ciks); put('statements/statements.ndjson.gz', zlib.gzipSync(F.statements.map((s) => JSON.stringify(s)).join('\n')));
 for (const [t, s] of Object.entries(F.raw)) put('raw/' + safeSnapshotFilename(t), s);
 const EPS = put('eps.json', { asOf: F.asOf, firms: { AAPL: { value: 8.98, shares: 14720306000, end: '2026-09-26', price: F.raw.AAPL.price.regularMarketPrice / 1.1, common: { profit: { value: 132175000000, end: '2026-09-26' }, equity: { value: 112093000000, end: '2026-09-26' } } } } });
-const CASH = put('cash.json', { asOf: F.asOf, rows: [{ ticker: 'AAPL', cik: F.size.find((r) => r.ticker === 'AAPL').cik, dividends: { regularTtm: { value: 1.06, unit: 'USD/shares', end: '2026-09-26' } } }] });
+const CASH = put('cash.json', { asOf: F.asOf, rows: [{ ticker: 'AAPL', cik: F.size.find((r) => r.ticker === 'AAPL').cik, shares: { count: 14532182000, countDay: '2026-10-23', classes: [{ title: 'Common Stock, $0.00001 par value per share', member: null, count: 14532182000, symbols: ['AAPL'] }], everyClassPriced: true }, dividends: { regularTtm: { value: 1.06, unit: 'USD/shares', end: '2026-09-26' } } }] });
 const storeOf = (more = {}) => ({ schema: 'official-store/v1', asOf: F.asOf, notInFacts: {}, notListed: {}, daysWithoutIndex: [], ...more }), STORE = put('store.json', storeOf());
 const INPUT = { asOf: F.asOf, statements: path.join(TMP, 'statements'), dates: path.join(TMP, 'dates'), size: path.join(TMP, 'size'), admission: path.join(TMP, 'admission'), ciks: path.join(TMP, 'ciks.json'), rawOf: (t) => F.raw[t] || null };
 

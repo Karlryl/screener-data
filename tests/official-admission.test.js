@@ -67,7 +67,7 @@ test('one refusal per point, each with its reason; everything else of the firm s
   only('ADBE', 'identifier', /^cik-differs-in:size$/, (x) => { x.size.cik = '0000320193'; });
   only('ADBE', 'identifier', /^registrant-change-open:registration-ended:15-12G/, (x) => { x.dates.deregistration = structuredClone(cases.BBUC.dates.deregistration); });
   only('GFF', 'revenue', /annual-revenue-alone/);
-  only('ADBE', 'size', /^below-floor:full-value-below-floor$/, (x) => { x.size = { ...structuredClone(cases.WLFC.size), cik: x.size.cik }; });
+  only('ADBE', 'size', /^not-proven:listed-value-under-floor$/, (x) => { x.size = { ...structuredClone(cases.WLFC.size), cik: x.size.cik }; });
   only('ACM', 'board', /^annual-report-not-read:code-does-not-decide-alone$/);
   only('ADBE', 'withdrawn', /^withdrawn-by-issuer:correction-outstanding$/, (x) => { x.listing.withdrawn = structuredClone(cases.DRVN.listing.withdrawn); });
   const x = inputOf('ADBE');

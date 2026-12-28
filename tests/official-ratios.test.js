@@ -53,10 +53,12 @@ check('earnings per share of continuing operations count only when nothing is so
   assert.equal(reason(facts({ concept, sold: [1e6, 0, 0] })), 'net-income-holds-a-sold-business');
 });
 
+// The cover names one class of common stock, and this listing is it.
+const ONE = { count: 878e6, classes: [{ title: 'Common Stock', member: null, count: 878e6, symbols: ['MRVL'] }] }, CLASS = { shares: ONE };
 const record = (more = {}) => ({ meta: { ticker: 'MRVL', tradingCurrency: 'USD', mostRecentQuarter: AT.end + 'T00:00:00.000Z' }, price: { regularMarketPrice: 175.2, currencyUnit: 'USD' }, marketCap: { value: 175.2 * 878e6, asOf: '2026-12-18' }, metrics: { revenueTTM: { value: 10.53e9 } }, ...more });
 const eps = epsTwelveMonths(facts(), AT);
 check('P/E of a clean record, and P/S once the full value is proven', () => {
-  const s = record(); setRatios(s, eps);
+  const s = record(); setRatios(s, eps, CLASS);
   assert.ok(Math.abs(s.metrics.pe.value - 109.5) < 1e-9); assert.equal(s.metrics.pe.periodEnd, AT.end);
   s.equityValue = { value: s.marketCap.value }; assert.ok(Math.abs(priceSales(s).value - 14.608) < 0.001, 'the full value over the revenue');
   assert.equal(s.metrics.pe.asOf, '2026-12-18'); assert.match(s.metrics.pe.source, /^SEC/);
@@ -69,12 +71,12 @@ check('a loss has no P/E and no sentence, an unproven figure has a sentence', ()
   assert.throws(() => setRatios(record(), { value: null, reason: 'new-reason' }), /no sentence for "new-reason"/);
 });
 check('price and earnings of different shares, no market value, other currency, revenue below zero', () => {
-  assert.equal(priceEarnings(record({ marketCap: { value: 175.2 * 1756e6 } }), eps).reason, 'price-and-earnings-per-share-of-different-shares');
-  assert.equal(priceEarnings(record(), { ...eps, end: '2026-06-30' }).reason, 'earnings-end-on-another-day');
-  assert.equal(priceEarnings(record({ marketCap: null }), eps).reason, 'no-market-value');
-  assert.ok(eps.net > 0); assert.equal(priceEarnings(record(), { ...eps, value: -0.01 }).reason, 'loss-per-share-beside-a-profit'); assert.equal(priceEarnings(record(), { ...eps, value: -0.01, net: -5e6, profit: -5e6 }).reason, 'loss');
+  assert.equal(priceEarnings(record({ marketCap: { value: 175.2 * 1756e6 } }), eps, CLASS).reason, 'price-and-earnings-per-share-of-different-shares');
+  assert.equal(priceEarnings(record(), { ...eps, end: '2026-06-30' }, CLASS).reason, 'earnings-end-on-another-day');
+  assert.equal(priceEarnings(record({ marketCap: null }), eps, CLASS).reason, 'no-market-value');
+  assert.ok(eps.net > 0); assert.equal(priceEarnings(record(), { ...eps, value: -0.01 }, CLASS).reason, 'loss-per-share-beside-a-profit'); assert.equal(priceEarnings(record(), { ...eps, value: -0.01, net: -5e6, profit: -5e6 }, CLASS).reason, 'loss');
   assert.equal(priceSales(record({ marketCap: null })).reason, 'no-market-value');
-  assert.equal(priceEarnings(record({ price: { regularMarketPrice: 175.2, currencyUnit: 'EUR' } }), eps).reason, 'no-price-in-the-currency-of-the-report');
+  assert.equal(priceEarnings(record({ price: { regularMarketPrice: 175.2, currencyUnit: 'EUR' } }), eps, CLASS).reason, 'no-price-in-the-currency-of-the-report');
   assert.equal(priceSales(record({ metrics: { revenueTTM: { value: -5 } } })).reason, 'revenue-not-positive');
   assert.equal(priceSales(record({ metrics: {} })).reason, 'no-revenue-of-twelve-months');
 });
@@ -142,21 +144,21 @@ check('negative earnings per share: what the income behind them proves', () => {
     [null, null, -14.6, 15.8, 'loss'], // Dine Brands to 2011-09-30: no net income in the filings, the common stock with a loss
     [null, 8.8, 8.8, 23.6, open], [null, null, null, 5, open],
     [-5, null, null, 5, open], // the net income stands only in other filings than the earnings per share, and one row there shows a profit
-  ]) assert.equal(priceEarnings(record(), { ...eps, value: -0.1, net, profit, common, most }).reason, want, JSON.stringify([net, profit, common, most]));
+  ]) assert.equal(priceEarnings(record(), { ...eps, value: -0.1, net, profit, common, most }, CLASS).reason, want, JSON.stringify([net, profit, common, most]));
   for (const key of ['net', 'profit', 'common', 'most']) { const old = { ...eps, value: -0.1 }; delete old[key]; assert.throws(() => setRatios(record(), old), /build eps\.json again/, key); }
 });
 check('the net income of the firm goes before the one with the part of other owners', () => {
   // Adient as filed: -17 m for the firm, +65 m with the part of other owners.
   const f = facts({ eps: [-0.22, NaN, NaN], shares: [77e6, NaN, NaN], income: [-17e6, NaN, NaN] }), s = record(), at = { end: YEAR[1], asOf: AT.asOf };
   f.facts['us-gaap'].ProfitLoss = { units: { USD: [fact(YEAR, 65e6, '2026-03-11', 'a0')] } }; s.meta.mostRecentQuarter = YEAR[1];
-  assert.equal(epsTwelveMonths(f, at).profit, -17e6); assert.equal(priceEarnings(s, epsTwelveMonths(f, at)).reason, 'loss');
+  assert.equal(epsTwelveMonths(f, at).profit, -17e6); assert.equal(priceEarnings(s, epsTwelveMonths(f, at), CLASS).reason, 'loss');
 });
 check('the limit for a sold business is measured by the net income when the parts use two names', () => {
   const income = [2670.9e6, 1003.2e6, 2265.48e6], rows = { Diluted: [NaN, 1003.2, 2265.48], Basic: [2670.9, 1003.2, 2265.48] }, shape = (sold) => epsTwelveMonths(withCommon({ income, sold: [sold, 0, 0] }, rows), AT);
   assert.deepEqual([shape(30e6).net, shape(30e6).value], [null, 1.6], '2 % of the net income'); assert.equal(shape(100e6).reason, 'net-income-holds-a-sold-business', '7 %');
 });
 check('earnings per share of exactly zero are no loss', () => {
-  for (const more of [{}, { net: -5e6, profit: -5e6 }]) assert.equal(priceEarnings(record(), { ...eps, ...more, value: 0 }).reason, 'rounding-uncertainty-too-large');
+  for (const more of [{}, { net: -5e6, profit: -5e6 }]) assert.equal(priceEarnings(record(), { ...eps, ...more, value: 0 }, CLASS).reason, 'rounding-uncertainty-too-large');
 });
 
 // A balance sheet that adds up: debt of 100, equity of 200 for the owners (preferred stock of 40 in it), 260 with the other owners, a redeemable part of 5.
@@ -164,7 +166,7 @@ const DAY = { end: '2026-10-31', asOf: '2026-12-19' }, B = 1e9;
 const sheet = (more = {}) => ({ facts: { 'us-gaap': Object.fromEntries(Object.entries({ StockholdersEquity: 200, StockholdersEquityIncludingPortionAttributableToNoncontrollingInterest: 260, MinorityInterest: 60, RedeemableNoncontrollingInterestEquityCarryingAmount: 5, PreferredStockValue: 40, Liabilities: 100, LiabilitiesAndStockholdersEquity: 365, ...more })
   .filter(([, v]) => v !== null).map(([k, v]) => [k, { units: { USD: [{ end: DAY.end, val: Math.round(v * B), filed: '2026-12-03' }, { end: '2026-01-31', val: 999 * B, filed: '2026-12-03' }, { end: DAY.end, val: 777 * B, filed: '2026-12-24' }] } }])) } });
 const firm = () => { const s = record(); s.meta.mostRecentQuarter = DAY.end; return s; };
-const cash = (more = {}) => ({ netDebt: { value: 20 * B, unit: 'USD', end: DAY.end }, shares: { everyClassPriced: true }, dividends: { regularTtm: { value: 0.24, unit: 'USD/shares', end: DAY.end } }, ...more });
+const cash = (more = {}) => ({ netDebt: { value: 20 * B, unit: 'USD', end: DAY.end }, shares: { everyClassPriced: true, ...ONE }, dividends: { regularTtm: { value: 0.24, unit: 'USD/shares', end: DAY.end } }, ...more });
 check('claims of others: each group once, only the day of the sheet, nothing filed later', () => {
   assert.deepEqual(otherClaims(sheet(), DAY), { value: 105 * B, gap: 0, end: DAY.end, concepts: ['MinorityInterest', 'RedeemableNoncontrollingInterestEquityCarryingAmount', 'PreferredStockValue'], closed: true, alone: false });
   assert.equal(otherClaims(sheet({ PreferredStockValueOutstanding: 40, OtherMinorityInterests: 60 }), DAY).value, 105 * B);
@@ -278,6 +280,17 @@ check('the equity of the common holders: without preferred stock, and only where
   const s = firm(); setRatios(s, { ...eps, common: holders({ sheet: { PreferredStockSharesOutstanding: ['shares', 0] } }) }, cash()); assert.deepEqual(s.commonHolders, { profit: { value: 700 * MN, end: FY.end, reason: null }, equity: { value: 5 * B, end: FY.end, reason: null } });
   const old = firm(); setRatios(old, eps, cash()); assert.deepEqual([old.commonHolders.profit.value, old.commonHolders.equity.reason], [null, 'equity-of-the-common-holders-unproven'], 'an entry of an older builder');
 });
+check('P/E: earnings and price of one class; near share counts are no proof of it, and several classes are never one sum over one price', () => {
+  const pe = (shares, s = record()) => { const x = priceEarnings(s, eps, shares && { shares }); return x.reason ?? 'shown'; };
+  assert.equal(pe(ONE), 'shown'); assert.equal(pe({ ...ONE, classes: [{ count: 878e6, symbols: [] }] }), 'shown', 'one class without a symbol on the cover');
+  // Two classes whose sum is just the diluted number of shares: it was within the limit of 1.25 and passed.
+  assert.equal(pe({ count: 878e6, classes: [{ count: 800e6, symbols: ['MRVL'] }, { count: 78e6, symbols: ['MRVLB'] }] }), 'earnings-class-unproven');
+  for (const shares of [null, {}, { reason: 'receipts-registered' }, { ...ONE, classes: [{ count: 878e6, symbols: ['OTHR'] }] }]) assert.equal(pe(shares), 'earnings-class-unproven', JSON.stringify(shares));
+  const dash = record(); dash.meta.ticker = 'BRK-B'; assert.equal(pe({ ...ONE, classes: [{ count: 878e6, symbols: ['BRKB'] }] }, dash), 'shown', 'a dash in the ticker');
+  const s = record(); s.meta.mostRecentQuarter = AT.end; setRatios(s, eps, null); assert.match(s.metrics.pe.financialMissing.reason, /derselben Aktienart/);
+  // 100 shares and 40 units worth the same: the value of all 140 against the 100 shares of the earnings gives 1.40, although the class is right. So the full value is no part of it.
+  const units = record(); units.equityValue = { value: 1.4 * units.marketCap.value }; assert.equal(pe(ONE, units), 'shown');
+});
 check('claims beside the listed classes: no ratio on the part value, a P/E only for the shares behind the earnings per share', () => {
   const part = (shares) => { const s = firm(), n = shares ?? s.marketCap.value / 175.2; s.listedSharesValue = { value: n * 175.2, currency: 'USD', label: 'Wert der notierten Aktien', shares: shares === null ? null : n, priceDay: '2026-12-18', countDay: '2026-11-01' }; s.marketCap = { value: null, asOf: '2026-12-17' }; return s; };
   const s = part(), entry = { ...eps, end: DAY.end, claims: otherClaims(sheet(), DAY) }, own = s.listedSharesValue.shares;
@@ -286,10 +299,10 @@ check('claims beside the listed classes: no ratio on the part value, a P/E only 
   assert.match(s.metrics.priceSales.financialMissing.reason, /^P\/S wird nicht gezeigt, weil /);
   assert.ok(Math.abs(s.metrics.pe.value - 175.2 / eps.value) < 1e-9); assert.equal(s.metrics.pe.asOf, '2026-12-18');
   // Diluted shares that hold the units too (Blackstone prints profit per share of its own stock): not the shares of this price.
-  assert.equal(priceEarnings(part(own * 0.6), entry).reason, 'price-and-earnings-per-share-of-different-shares');
-  assert.equal(priceEarnings(part(null), entry).reason, 'units-beside-the-cover', 'several listed classes');
+  assert.equal(priceEarnings(part(own * 0.6), entry, CLASS).reason, 'price-and-earnings-per-share-of-different-shares');
+  assert.equal(priceEarnings(part(null), entry, CLASS).reason, 'units-beside-the-cover', 'several listed classes');
   // Without the value of the listed shares nothing changes.
-  const none = firm(); none.marketCap = { value: null }; assert.equal(priceEarnings(none, entry).reason, 'no-market-value');
+  const none = firm(); none.marketCap = { value: null }; assert.equal(priceEarnings(none, entry, CLASS).reason, 'no-market-value');
 });
 check('the value of the listed shares follows the price like a market value, and goes with a step like a split', () => {
   const at = (now) => { const s = record({ price: { regularMarketPrice: now, currencyUnit: 'USD' }, marketCap: { value: null, asOf: '2026-01-02' } }); s.listedSharesValue = { value: 1000, shares: 10, priceDay: '2026-12-18' }; toPriceOfDay(s, 100, '2026-12-22', 100); return s; };
@@ -311,7 +324,11 @@ check('dividend yield: declared dividends over the price; unknown is never zero'
   assert.equal(dividendYield(firm(), cash({ dividends: { regularTtm: { value: 0.24, unit: 'USD/shares', end: '2026-04-30' } } }), eps).reason, 'dividend-too-old');
   // A 2-for-1 split between the declarations and the price.
   assert.equal(dividendYield({ ...firm(), marketCap: { value: 175.2 * 1756e6, asOf: '2026-12-18' } }, cash(), eps).reason, 'dividend-share-base-unproven');
-  assert.equal(dividendYield(firm(), cash(), { value: null, reason: 'x' }).reason, 'dividend-share-base-unproven');
+  // The yield is dividend and price of one class. Earnings per share are no part of it: 35 firms were empty for want of them. Where they are there, they still show a split.
+  for (const none of [{ value: null, reason: 'x' }, undefined]) assert.ok(Math.abs(dividendYield(firm(), cash(), none).value - 0.24 / 175.2 * 100) < 1e-9);
+  const of = (shares) => cash({ shares: { everyClassPriced: true, ...shares } }), two = { count: 878e6, classes: [{ count: 800e6, symbols: ['MRVL'] }, { count: 78e6, symbols: ['MRVLB'] }] };
+  for (const shares of [two, {}, { reason: 'receipts-registered' }, { count: 878e6, classes: [{ count: 878e6, symbols: ['OTHR'] }] }]) assert.equal(dividendYield(firm(), of(shares), eps).reason, 'dividend-share-base-unproven', JSON.stringify(shares));
+  assert.equal(dividendYield({ ...firm(), marketCap: { value: null, asOf: '2026-12-18', heldFor: 'price-moved-like-a-split' } }, cash(), eps).reason, 'dividend-share-base-unproven', 'an open split');
 });
 check('a market value of an earlier day follows the price, a step like a split withholds it', () => {
   const at = (now, then, close = then) => { const s = record({ price: { regularMarketPrice: now, currencyUnit: 'USD' }, marketCap: { value: 1000, asOf: '2026-12-18' } }); toPriceOfDay(s, then, '2026-12-22', close); return s.marketCap; };
@@ -321,7 +338,7 @@ check('a market value of an earlier day follows the price, a step like a split w
     const cap = at(now, then); assert.equal(cap.value, null, now + '/' + then); assert.equal(cap.heldFor, now && then ? 'price-moved-like-a-split' : 'no-price-of-both-days');
   }
   const held = record({ marketCap: { value: null, heldFor: 'price-moved-like-a-split' } });
-  assert.deepEqual([priceSales(held).reason, priceEarnings(held, eps).reason, evSales(held, cash(), null).reason], Array(3).fill('price-moved-like-a-split'));
+  assert.deepEqual([priceSales(held).reason, priceEarnings(held, eps, CLASS).reason, evSales(held, cash(), null).reason], Array(3).fill('price-moved-like-a-split'));
   assert.ok(Math.abs(at(78, 100).value - 780) < 1e-9 && Math.abs(at(82, 100).value - 820) < 1e-9);
   // The close of the store day is recalculated after a split: 5 for 4, a stock dividend of 5 %, no close at all. A dividend moves it a little.
   for (const [now, close] of [[80, 80], [95.2, 95.24], [100, 80], [100, null]]) assert.equal(at(now, 100, close).value, null, now + '/' + close);
