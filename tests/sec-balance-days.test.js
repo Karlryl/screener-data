@@ -195,11 +195,11 @@ test('a corrected total read in the final column of the correction stands alone,
 
 test('a figure lost for want of proof says so, a real change keeps its name, and what rests on both follows the change', () => {
   const close = 'later-filing-prints-a-close-figure-rounding-not-proven', near = 'depends-on-a-figure-without-proof', other = 'later-filing-prints-another-figure', restated = 'depends-on-a-restated-figure';
-  const read = (at) => day(firm(next(at)), D);
-  assert.deepEqual(lines(read({ cash: 101.4 }), 'cash', 'currentAssets', 'assets', 'receivables'), [close, near, near, 80]);
-  assert.deepEqual(lines(read({ cash: 103 }), 'cash', 'currentAssets', 'assets', 'receivables'), [other, restated, restated, 80]);
-  assert.deepEqual(lines(read({ cash: 101.4, marketable: 70 }), 'cash', 'shortTermInvestments', 'currentAssets', 'assets'), [close, other, restated, restated]);
-  assert.deepEqual(lines(read({ assets: 501.4 }), 'assets', 'liabilities', 'equity'), [close, near, near]);
+  const read = (at, tol) => { const c = firm(next(at)); c.prints.first[0].tol = 500; c.prints.first[0].rows.push({ concept: 'us-gaap:Goodwill', label: 'Goodwill', values: { '202412|0': 1001e3 } }); c.prints.next[0].tol = tol; return day(c, D); };
+  assert.deepEqual(lines(read({ cash: 107 }, 5e6), 'cash', 'currentAssets', 'assets', 'receivables'), [close, near, near, 80]);
+  assert.deepEqual(lines(read({ cash: 118 }, 5e6), 'cash', 'currentAssets', 'assets', 'receivables'), [other, restated, restated, 80]);
+  assert.deepEqual(lines(read({ cash: 107, marketable: 70 }, 5e6), 'cash', 'shortTermInvestments', 'currentAssets', 'assets'), [close, other, restated, restated]);
+  assert.deepEqual(lines(read({ assets: 507 }, 5e6), 'assets', 'liabilities', 'equity'), [close, near, near]);
 });
 
 test('an amount of another measure is no change of the figure; it stays empty with that reason (Welltower: principal beside the carrying amount)', () => {
@@ -208,4 +208,22 @@ test('an amount of another measure is no change of the figure; it stays empty wi
   OTHER_MEASURES.push({ accn: 'gross', concept: 'us-gaap:LongTermDebtNoncurrent', day: D, value: 135e6 });
   try { assert.deepEqual(at('gross'), ['later-filing-prints-another-measure', 'later-filing-prints-another-measure', 500]); } finally { OTHER_MEASURES.pop(); }
   for (const x of OTHER_MEASURES) assert.ok(/^\d{10}-\d{2}-\d{6}$/.test(x.accn) && /^us-gaap:\w+$/.test(x.concept) && /^\d{4}-\d{2}-\d{2}$/.test(x.day) && Number.isInteger(x.value) && x.source.length > 40);
+});
+
+test('two sheets in the same unit that differ by one unit are a correction, never a rounding (Chemours, CSX, NCR Voyix)', () => {
+  const other = 'later-filing-prints-another-figure';
+  // Chemours, first quarter of 2024, "As revised" in the 10-Q of May 2025: total current liabilities 2,231 -> 2,232, equity 752 -> 753, in millions.
+  const read = (was, now, units = [5e5, 5e5]) => {
+    const c = firm(next({ currentLiabilities: now / 1e6 }));
+    for (const [accn, half] of [['first', units[0]], ['next', units[1]]]) c.prints[accn][0].tol = half;
+    if (units[0] < 5e5) c.prints.first[0].rows.push({ concept: 'us-gaap:Goodwill', label: 'Goodwill', values: { '202412|0': 1001e3 } });
+    c.prints.first[0].rows.find((r) => r.concept === 'us-gaap:LiabilitiesCurrent').values['202506|0'] = was;
+    c.facts['us-gaap'].LiabilitiesCurrent.units.USD.find((f) => f.accn === 'first').val = was;
+    return day(c, D).currentLiabilities;
+  };
+  assert.deepEqual([read(2231e6, 2232e6), read(2232e6, 2231e6)].map(mio), [other, other]);
+  assert.equal(mio(read(2231e6, 2231e6)), 2231);
+  // Thousands against millions: exactly half a million may be rounded either way; more than that is no rounding.
+  assert.deepEqual([read(2231500e3, 2231e6, [500, 5e5]), read(2231500e3, 2232e6, [500, 5e5])].map(mio), [2231.5, 2231.5]);
+  assert.equal(read(2231501e3, 2231e6, [500, 5e5]).value, null, 'one thousand beyond the half');
 });

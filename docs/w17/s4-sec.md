@@ -617,11 +617,12 @@ Dow's 2025-06-30 and 2025-03-31 stood empty beside their complete sheets, and so
   its replacement is measured against it. The first report that prints its own day needs no proof.
 - **Every later part is held against it row by row**; the newest part that prints a row decides. Another amount empties the row
   (`later-filing-prints-another-figure`) and the sums that contain it, unless the part prints the sum again unchanged (`depends-on-a-restated-figure`).
-  Two cases are named apart, and just as empty: `later-filing-prints-a-close-figure-rounding-not-proven` (up to one unit of the later sheet away, or, without a
+  Two cases are named apart, and just as empty: `later-filing-prints-a-close-figure-rounding-not-proven` (up to one unit of a later sheet in a rougher unit away, or, without a
   stated accuracy, its right rounding of up to one percent: the figure may well be right, but nothing proves it) and `later-filing-prints-another-measure`
   (read by a person, `configs/sec-other-measures.json`; Welltower: principal beside the carrying amount). What rests only on such rows says
   `depends-on-a-figure-without-proof`.
-  Equal equity excuses nothing. A repeat is no change within half the unit each sheet is printed in, or within the accuracy the later filing states for
+  Equal equity excuses nothing. A repeat is no change within half the rougher unit of the two sheets, so in the same unit only when it is equal (Chemours, CSX and NCR Voyix corrected sums by
+  one million), or within the accuracy the later filing states for
   that amount (SEC's notes data sets, `lib/sec-stated-accuracy.js`; whole dollars count as the accuracy of a filing when a tenth of its amounts state them; Avnet prints 12,209.1 for 12,209.147 and states tenths of a million). Zeros at the end
   prove nothing: Ally Financial's 192,877 became 192,800 by a restatement. Without a stated accuracy (filings before July 2023) a rougher repeat empties
   the row. An amount that is the total of another day is a wrong date and is ignored.
