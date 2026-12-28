@@ -67,6 +67,9 @@ const check = (name, fn) => { try { atNoon(F.asOf, fn); console.log('ok   ' + na
     assert.equal(short.cycleYears, 3);
     for (const m of [W.mapBoardRow, W.mapOverviewRow]) assert.throws(() => m(short, 0), /measuring run is not published/);
     assert.ok(!JSON.stringify(S.produceRankings(seven, { topN: 50 })).includes('measuredCycleYears'));
+    // The check in front of the publication does not know the number either.
+    const { differences } = require('../scripts/official-export-check.js'), found = (r) => differences(r, { meta: {} }).filter((d) => /cycleYears/i.test(d));
+    assert.deepEqual([found({ ticker: 'SHORT', cycleYears: 3 }), found({ ticker: 'SHORT', cycleYears: 3, measuredCycleYears: 17 })], [[], ['measuredCycleYears, a number nobody has classed']]);
   });
   check('a run on the figures of today gets neither field', () => {
     const plain = structuredClone(require('./scoring/fixtures/MU.json')), old = S.scoreUniverse([plain], formulas, {}), ranked = S.produceRankings(old, { topN: 5 });
