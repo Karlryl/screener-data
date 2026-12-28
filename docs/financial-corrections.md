@@ -1422,6 +1422,25 @@ Die 14 Zeilen vom 30.10.2026 zu den vertauschten Jahren 2025 und 2024 galten nur
 
 Eine Sperre war hier nicht nötig, weil die richtigen Jahreswerte schon belegt in der Tabelle stehen. Andere gezeigte Werte von AAUC.TO beruhen nicht auf den Jahresreihen: Das Umsatzwachstum von 45,4 Prozent vergleicht Quartale, die übrigen Kennzahlen sind Kursdaten. Score und Rang ändern sich bei keiner Firma, weil AAUC.TO als Zweitnotierung auf keinem Board steht (gemessen an den Paketen vom 26.12.2026). Liefert Yahoo das Geschäftsjahr 2026, bleibt die Reihe wie bei AAUC leer, bis das neue Jahr geprüft eingetragen ist.
 
+## 28.12.2026: Honeywell, FCF-Marge, P/S und EV/Sales
+
+Honeywell hat am 29.06.2026 die Luftfahrtsparte (Honeywell Aerospace, HONA) abgespalten und weist sie seit dem Bericht zum dritten Quartal 2026 rückwirkend nicht mehr im Umsatz aus. Es ist dieselbe Ursache wie bei Hecla: Das Geschäftsjahr 2025 steht mit der Sparte in der Rechnung, die abgezogenen neun Monate 2025 ohne sie. Beträge in Mio. USD, zwölf Monate bis 30.09.2026.
+
+| Größe | gezeigt | nach den Berichten ohne Luftfahrt |
+|---|---|---|
+| Umsatz | 37.743 (37.442 minus 14.703 plus 15.004) | 20.246 (19.945 minus 14.703 plus 15.004) |
+| P/S | 1,97 | rund 3,7 |
+| EV/Sales | 2,22 | rund 4,1 |
+| FCF-Marge | 2,6 % | nicht bekannt |
+
+Für das vierte Quartal 2025 bleiben in der alten Summe 22.739 übrig, der Geschäftsbericht nennt 9.758. Auch mit der Luftfahrt bis zur Abspaltung ergeben die gemeldeten Quartale nur 33.614. Der Mittelfluss aus dem Geschäft (1.947) enthält die Luftfahrt bis zur Abspaltung, die Investitionen (980) sind gemischt wie der Umsatz. Den Mittelfluss 2025 ohne Luftfahrt nennen die gelesenen Berichte nicht. Die richtige Marge steht deshalb nicht fest und kann auch unter der gezeigten liegen.
+
+Die 19.945 sind der Nettoumsatz des Jahres 2025 ohne Luftfahrt (8-K vom 29.06.2026, Anlage 99.2). Die Zeile darüber, der Umsatz der Segmente mit 19.915, lässt Quantinuum mit 30 Mio. USD aus und passt nicht zu den neun Monaten, die Nettoumsatz sind. Neben dem leeren EV/Umsatz lässt findash auch das EV/EBITDA leer. Das ist Vorsicht und kein Beleg, dass dieser Wert falsch war.
+
+Die Sperre gilt für HON, 1HON.MI, ALD0.DE und HON2.VI, nicht für Honeywell Aerospace. Das Umsatzwachstum von 1,3 Prozent vergleicht zwei Quartale ohne Luftfahrt und bleibt stehen. Prüfdatum ist der 30.04.2027.
+
+Gemessen an den Paketen vom 26.12.2026 gegen den Stand mit den vier Firmen vom selben Tag: Honeywell geht von Score 48,3 auf 48,0 und bei Industrials von Rang 962 auf 971, weil ohne Marge das Wachstum allein zählt. INRN.SW (50,6 auf 50,7) und 089860.KS (42,5 auf 42,6) ändern ihren Score um 0,1, kein anderer Score ändert sich. Um mehr als einen Rang bewegt sich dort sonst nur DKSH.SW mit zwei Plätzen, ohne eigene Änderung.
+
 ## Fehlende Vorjahresquartale (`vendorGap`, PR #116, 07.11. und 12.11.2026)
 
 Bei Guotai Haitong (601211.SS) und 360 ONE (360ONE.NS) lässt der Anbieter das Quartal bis 30.09.2025 leer, bei Chennai Petroleum (CHENNPETRO.NS) fehlt es ganz. Eine Zeile mit `vendorGap: true` trägt dafür den gemeldeten Umsatz ein: in die leere Zelle oder, bei Chennai, als eingefügtes Quartal zwischen den beiden Nachbarquartalen. Bruttogewinn, Betriebsergebnis, Nettoergebnis und Berichtszeiträume bekommen an derselben Stelle eine leere Zelle.

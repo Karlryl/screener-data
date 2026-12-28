@@ -1687,7 +1687,7 @@ sentence in `aus` is new; the score never used the margin and does not move.
 
 **FCF margin held on a refuted trailing revenue (28.12.2026):** the same form for PARADEEP.NS and .BO, AAUC and AAUC.TO, JAN, HL and its four other listings; Hecla also loses `ps` and `evs`,
 which divide by the same revenue. In the filter `fcf`, `fp` and `r40` are absent with the sentence; AAUC has no row in `rule40/overview` any more, because that board needs a
-margin. Here the score did use the margin (AAUC, JAN, HL), so its Rule-of-X axis counts growth alone until the row is removed.
+margin. Here the score did use the margin (AAUC, JAN, HL), so its Rule-of-X axis counts growth alone until the row is removed. HON, 1HON.MI, ALD0.DE and HON2.VI follow the Hecla form (`fcf`, `ps`, `evs`).
 
 **52-week high plausibility:** with positive finite price and high, a price/high
 ratio below 0.05 or above 1.20 withholds `d52` and adds `d52-implausible` to `aus`.

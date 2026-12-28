@@ -38643,6 +38643,73 @@
           "quote": "一、营业总收入 5,195,751,651.24 4,020,172,277.70"
         }
       ]
+    },
+    {
+      "caseId": "hon-fcf-umsatz-20261228",
+      "ticker": "HON",
+      "listingAliases": [
+        "1HON.MI",
+        "ALD0.DE",
+        "HON2.VI"
+      ],
+      "metrics": [
+        "fcfMarginTTM",
+        "priceSales",
+        "enterpriseToRevenue"
+      ],
+      "recheckBy": "2027-04-30",
+      "revision": "2026-12-28-fcfmarge",
+      "verifiedAt": "2026-12-28",
+      "reason": "FCF-Marge, P/S und EV/Sales werden nicht gezeigt, weil der verwendete Zwölfmonatsumsatz von Honeywell zwei Abgrenzungen mischte und neue Werte erst von Hand geprüft werden müssen. Honeywell hat am 29.06.2026 die Luftfahrtsparte Honeywell Aerospace abgespalten und rechnet sie seit dem Bericht zum dritten Quartal 2026 rückwirkend heraus. Bei den Abrufen im Dezember 2026 waren es für die zwölf Monate bis 30.09.2026 37.743 Mio. USD, darin die Luftfahrt noch für das ganze Jahr 2025. Ohne sie ergeben die Berichte 20.246 Mio. USD. Rule of X und Rule of 40 bleiben deshalb auch leer.",
+      "vendorSeen": "Our own SEC row (external-data/fcf-ttm-sec.json, fetched 15.12.2026), the vendor rows of HON, 1HON.MI and ALD0.DE (fetched 01. and 05.12.2026) and the quote data of 01.12.2026 all had a revenue of 37,743 m USD for the twelve months to 30.09.2026 (margin 2.56 %, P/S 1.97, EV/Sales 2.22). It is 37,442 (year 2025 as filed in February 2026, with Aerospace) - 14,703 (nine months 2025 recast, without it) + 15,004 (nine months 2026, without it). It leaves 22,739 for the fourth quarter 2025, for which the same annual report gives 9,758. One basis, net sales of the continuing operations: 19,945 - 14,703 + 15,004 = 20,246; with the market value and enterprise value behind the held ratios P/S would be about 3.7 and EV/Sales about 4.1. The outlay was mixed the same way (986 - 375 + 369 = 980); the operating cash flow of 1,947 was not, but it holds Aerospace until the spin-off. With Aerospace until then the quarters as filed add up to 9,758 + 9,143 + 9,719 + 4,994 = 33,614. The continuing cash flow of the year 2025 is not in the reports read, so the right margin is not known; it may lie below the one shown.",
+      "reviewByReason": "With the annual report 2026 (February 2027) the year and its comparison follow one basis; compare the trailing revenue then and remove the row once it fits.",
+      "sources": [
+        {
+          "url": "https://data.sec.gov/api/xbrl/companyfacts/CIK0000773840.json",
+          "form": "10-K 2025, accession 0000773840-26-000013 (year 2025, with Aerospace)",
+          "published": "2026-02-17",
+          "verifiedAt": "2026-12-28",
+          "unit": "USD",
+          "page": "RevenueFromContractWithCustomerExcludingAssessedTax, 2025-01-01 to 2025-12-31",
+          "quote": "37442000000"
+        },
+        {
+          "url": "https://data.sec.gov/api/xbrl/companyfacts/CIK0000773840.json",
+          "form": "10-K 2025, accession 0000773840-26-000013 (fourth quarter 2025, with Aerospace)",
+          "published": "2026-02-17",
+          "verifiedAt": "2026-12-28",
+          "unit": "USD",
+          "page": "RevenueFromContractWithCustomerExcludingAssessedTax, 2025-10-01 to 2025-12-31",
+          "quote": "9758000000"
+        },
+        {
+          "url": "https://investingnews.com/honeywell-technologies-reports-third-quarter-results-raises-full-year-2026-outlook/",
+          "form": "Honeywell, results third quarter 2026 as distributed (3Q26, 3Q25; nine months 2026, 2025); same nine months in the 10-Q, accession 0000773840-26-000143",
+          "published": "2026-10-22",
+          "verifiedAt": "2026-12-28",
+          "unit": "USD millions",
+          "page": "consolidated statement of operations",
+          "quote": "Net sales 4,994 4,929 15,004 14,703"
+        },
+        {
+          "url": "https://www.sec.gov/Archives/edgar/data/773840/000077384026000084/exhibit992-junexwintersupp.htm",
+          "form": "Honeywell, 8-K of 29.06.2026, exhibit 99.2 (years 2025, 2024, without Aerospace; the line above it, Total Segment sales $19,915, leaves out Quantinuum with 30)",
+          "published": "2026-06-29",
+          "verifiedAt": "2026-12-28",
+          "unit": "USD millions",
+          "page": "Supplemental annual segment information",
+          "quote": "Total Net sales from continuing operations $19,945 $19,281"
+        },
+        {
+          "url": "https://www.sec.gov/Archives/edgar/data/773840/000077384026000084/exhibit992-junexwintersupp.htm",
+          "form": "Honeywell, 8-K of 29.06.2026, exhibit 99.2 (quarters to 31.03.2026, 31.03.2025, 30.06.2025, 30.09.2025, 31.12.2025, without Aerospace)",
+          "published": "2026-06-29",
+          "verifiedAt": "2026-12-28",
+          "unit": "USD millions",
+          "page": "Supplemental quarterly segment information",
+          "quote": "Total Net sales from continuing operations $4,823 $4,756 $5,018 $4,929 $5,242"
+        }
+      ]
     }
   ]
 }
