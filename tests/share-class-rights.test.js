@@ -29,6 +29,11 @@ test('Mastercard: class B at one to one', () => {
   assert.equal(size.marketCap.value, 10080); assert.equal(size.marketCap.priceDay, '2026-12-18'); assert.equal(size.marketCapLowerBound, null);
   assert.match(size.marketCap.source, /right of exchange/);
 });
+test('a sum that is no amount gives no value', () => {
+  // No share counted, and a rate that is no number of shares: both would be printed as the size of the firm.
+  assert.equal(value(record([row(A, 0, 'X'), row(B, 0)]), proof({ [B]: same })).rightsReason, 'no-finite-value');
+  assert.equal(value(record([row(A, 1000, 'X'), row(B, 8)]), proof({ [B]: { ...same, per: Infinity } })).rightsReason, 'no-finite-value');
+});
 test('DraftKings: a class without a claim adds nothing', () => {
   const out = value(record([row(A, 498291090, 'DKNG', 17.05), row(B, 393013951)]), proof({ [B]: { result: 'no-claim' } }));
   assert.ok(Math.abs(out.value - 498291090 * 17.05) < 1);
