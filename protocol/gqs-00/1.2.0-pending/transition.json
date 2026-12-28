@@ -75,7 +75,7 @@
   "sourceFiles": {
     "src/scoring/snapshot.js": "b8cf987ca5432b4dc04ddc6e03971319ca925acba2e0e790e83dc2d46a79c1d3",
     "src/scoring/axes.js": "c2f3ce35f348de1ec40b05b9b8ba4a8cd52e9b52b3411a534ebaf01745495998",
-    "src/scoring/score.js": "f532849d65528ab4b5bc7116c48e18c3203ef1766b96f39ede0dfc16622a19ff",
+    "src/scoring/score.js": "0c850aea61b73a9c1b70f3c5c087f23bcb62e55cc691054720d202449894eade",
     "src/scoring/smallcap-route.js": "6b497233a565bf7b7c1e63fd0561ca9350ed32523f9419171c3347be96515e86",
     "src/scoring/calibrate.js": "43ba882e9bcc51193f8f41845e92b90f7084719a375055a2d2fdc2ab5d03a648",
     "src/scoring/lamps.js": "efcb95f46728b9bd9f4ac4a3bea194873f65c2d0080d936352e86364bd147b92",
@@ -85,7 +85,7 @@
     "src/scoring/router.js": "1e04806cfce2971459586d5daf8a75e92f4018141742c962765ffe5cc2e3e70d",
     "src/scoring/profit-streak.js": "f6c1300457bac80ccf46ca3642db0c7b40887ccd66d1d8e126f9d1131a910ee0",
     "src/scoring/country.js": "95d8b0d3d489786f326f9b764216c66222012449a9b68d630ef651dc574ee7db",
-    "src/scoring/engine.js": "890626326a7a4a06afbf7c0389937200df3ded64c7108c217356e63d296d2306"
+    "src/scoring/engine.js": "f0775dc9c0678bbdb4a28c11bc7f8f887188f63cdf43ff8e900d4de677ba5faf"
   },
   "sourceFilesBegruendung": {
     "src/scoring/snapshot.js": "traegt das Gate selbst (histOpInc/opIncSynthetic) — die EINE Stelle, an der 'synthetisch' definiert ist W17 2026-12-23: rules for official records only. See w17OfficialRecordRules20261223.",
@@ -610,10 +610,10 @@
     "lib/hk-interim.js": "b31451f59bc58bec190f599b9f5dcf270ad231af774ea5baf63867c2dbd0f039",
     "configs/hk-interim-filed.json": "127541119ee0ee433c448924e2c7e4cb183dac92bb630645ef321ef255fe16a8",
     "lib/smallcap-split.js": "cdafc0047d7a6821d796c8fe53ccde97985a6af82fc22f951acf919eb18b0602",
-    "lib/official-record.js": "8edd4e4f5c43c623c7acada851d610efe24eae509aa2013a91ae60eb239e05ba",
+    "lib/official-record.js": "18ed6e9610b7b984ae3e920a51cbd3caec4828dca954a4b6908569d85fc0a288",
     "lib/official-size.js": "f179bab87f43c77b1f3f560e5bd8a3e586070b1a337008d59b4ab4a8eafec785",
     "lib/growth-revenue.js": "77d0f292c178537062a89a5cc1a59f2fe48cadd38ca6ee080fb0a867094555b5",
-    "lib/margin-gap.js": "bcd459ee497c3f992de47d7775251c5ea82231dd5612e6c8a417608b8df0f36b"
+    "lib/margin-gap.js": "184f351cf0b264ff48887181ebfcb6c67efa4589e131c9375ba3f96bb74c10fb"
   },
   "handTableRenewal20261204": {
     "date": "2026-12-04",
@@ -1084,11 +1084,11 @@
       },
       "src/scoring/score.js": {
         "from": "a676db6345821425bfab8b0675688a148490c16a4d39c6883a27dd7c7b8be6e0",
-        "to": "f532849d65528ab4b5bc7116c48e18c3203ef1766b96f39ede0dfc16622a19ff"
+        "to": "0c850aea61b73a9c1b70f3c5c087f23bcb62e55cc691054720d202449894eade"
       },
       "src/scoring/engine.js": {
         "from": "da17d054e4f283b989fa7454a4b76b43ab9a5724a329d4169abd7e38657676cb",
-        "to": "890626326a7a4a06afbf7c0389937200df3ded64c7108c217356e63d296d2306"
+        "to": "f0775dc9c0678bbdb4a28c11bc7f8f887188f63cdf43ff8e900d4de677ba5faf"
       },
       "src/scoring/profit-tier.js": {
         "from": "c7e8aa7f9841fe35a49dcf70ff757799687ef975f14c3479edefe8f5c14e46c7",
@@ -1100,11 +1100,11 @@
       },
       "lib/margin-gap.js": {
         "from": "cad2c7cc040d5c409c17e2a4a754de846e8ff24e95a7e3d2827899f4c6fd99e5",
-        "to": "bcd459ee497c3f992de47d7775251c5ea82231dd5612e6c8a417608b8df0f36b"
+        "to": "184f351cf0b264ff48887181ebfcb6c67efa4589e131c9375ba3f96bb74c10fb"
       },
       "lib/official-record.js": {
         "from": "c0109d328f05044844805b38dff005974517e6d5e80f423be3c6b3f39bd0ed99",
-        "to": "8edd4e4f5c43c623c7acada851d610efe24eae509aa2013a91ae60eb239e05ba"
+        "to": "18ed6e9610b7b984ae3e920a51cbd3caec4828dca954a4b6908569d85fc0a288"
       }
     },
     "hashMethod": "scripts/gqs00-freeze.js sourceHashes(file)[0]",

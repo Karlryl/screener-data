@@ -15,7 +15,8 @@
  *   4. a scored row without the mark scoreSource "official", by which findash tells it from a row of today, or a file with such rows
  *      without figuresSource "official" and the day of the figures;
  *      A number inside a row may stand only in a field of ROW_NUMBERS, so a new figure stops here until somebody has said where it comes from;
- *   5. a text or source that names the vendor outside prices, targets and estimates.
+ *   5. a text or source that names the vendor outside prices, targets and estimates;
+ *   6. a reason that calls a figure unproven beside a filled value of the same figure, also when the two stand in different files (INBX: growth 550 %).
  * One folder is published beside the export with the sources of before (SIDE, for a running measurement in findash): --side names it. It may
  * hold its four files and nothing else, all of one run and none of them marked as official. tests/official-only.test.js holds every copy into the public tree.
  *
@@ -164,6 +165,45 @@ function lossYearFits(state, record) {
   return state?.definition === own && state.year?.result === 'loss' && shown(state.year) === at(a, year) && shown(state.quarter) === at(q, now);
 }
 
+// Which figure a reason calls unproven: the reason why a firm has no rank (with the metric that splits its ranking), and the labels of "… wird nicht gezeigt".
+const GROWTH = ['revGrowthYoYPct', 'revGrowthPctUsed', 'g', 'g3', 'r40'], CASH_BRANCHES = ['health-care', 'software-comm-services'];
+const HELD = { 'no-proven-growth': () => GROWTH, 'size-not-proven': () => ['marketCap', 'mc'], 'track-undecided': (board) => (CASH_BRANCHES.includes(board) ? ['fcfMarginPct', 'fcf', 'r40'] : ['ep', 'profitState']) };
+const LABELS = { Umsatzwachstum: GROWTH.slice(0, 3), 'P/E': ['pe'], 'Forward P/E': ['fpe'], 'P/S': ['ps'], 'EV/Sales': ['evs'], Dividendenrendite: ['dy'], 'Rule of 40': ['r40'], 'Abstand zum 52-Wochen-Hoch': ['d52'], 'Abstand zum Allzeithoch': ['ath'],
+  'Kursänderung über 12 Monate': ['price12m'], 'Der Börsenwert': ['marketCap', 'mc'] };
+
+/** Whether a growth is the one of the record to a period end, against the same period a year before. */
+function growsTo(record, end, shown) {
+  return [['year', record.annual?.annualRevEnds], ['quarter', record.timeseries?.revenueQEnds]].some(([basis, ends]) => (ends || []).some((e) => {
+    const days = (Date.parse(end) - Date.parse(e)) / 86400000, now = atEnd(record, basis, end), before = days > 330 && days < 400 ? atEnd(record, basis, e.slice(0, 10)) : null;
+    return now !== null && before > 0 && near(shown, (now / before - 1) * 100, 0.06);
+  }));
+}
+
+/**
+ * A reason "not proven" beside a filled value of the same figure. A proven figure of another period may stay, when the reason names its end.
+ * @param {object} row A row of any file. @param {object} record Its official record. @param {Array<object>} held Rows of its listing in excluded.json. @returns {string[]} What contradicts.
+ */
+function contradictions(row, record, held) {
+  const out = [], filled = (k) => { const v = row[k]; return Number.isFinite(v) || (v !== null && typeof v === 'object'); }, shown = (k) => (typeof row[k] === 'object' ? JSON.stringify(row[k]) : row[k]);
+  for (const { reason, board, reasonText } of held) {
+    for (const k of (HELD[reason]?.(board) || []).filter(filled)) out.push(`${k} ${shown(k)} beside the reason ${reason}`);
+    if (reason !== 'newest-report-without-growth') continue;
+    const [, d, m, y] = /gilt für das \S+ bis (\d\d)\.(\d\d)\.(\d{4})/.exec(reasonText || '') || [];
+    for (const k of ['revGrowthYoYPct', 'g'].filter(filled)) if (!y || !growsTo(record, `${y}-${m}-${d}`, row[k])) out.push(`${k} ${row[k]}, whose period the reason does not name`);
+  }
+  for (const text of [].concat(row.aus || [], row.financialDataReasons || [])) {
+    const [labels, rest] = String(text).split(/ (?:wird|werden) nicht gezeigt/);
+    if (rest !== undefined) for (const label of labels.split(/, | und /)) {
+      if (!LABELS[label]) out.push(`"${text.slice(0, 80)}" names a figure nobody has classed`);
+      else for (const k of LABELS[label].filter(filled)) out.push(`${k} ${shown(k)} beside "${text.slice(0, 80)}"`);
+    }
+  }
+  for (const [k, v] of Object.entries(row.fieldStatus || {})) if (v?.presence === 'missing' && filled(k)) out.push(`${k} ${shown(k)} marked as missing`);
+  if (row.revGrowthReason && filled('revGrowthYoYPct')) out.push(`revGrowthYoYPct ${row.revGrowthYoYPct} beside revGrowthReason`);
+  if (row.marketCapLowerBound) for (const k of ['marketCap', 'mc'].filter(filled)) out.push(`${k} ${row[k]} beside its lower bound`);
+  return out;
+}
+
 /** Compares one row with the record of its listing. @returns {string[]} What differs. */
 function differences(row, record) {
   const out = [], cap = figure(record.marketCap), shownCap = row.marketCap ?? row.mc;
@@ -218,6 +258,8 @@ function checkExport(v1, corpus, { scoring = false } = {}) {
     records.set(s.meta.ticker, s);
   }
   if (!records.size) errors.push('corpus: no record');
+  const held = new Map(), list = path.join(v1, 'excluded.json'); // one that cannot be read is refused below
+  try { for (const r of fs.existsSync(list) ? JSON.parse(fs.readFileSync(list, 'utf8')).rows : []) for (const leg of [r, ...(r.beine || [])]) held.set(leg.ticker, (held.get(leg.ticker) || []).concat(leg)); } catch { held.clear(); }
   const visit = (node, at, name, mode) => {
     if (node === null || typeof node !== 'object') {
       if (typeof node === 'string' && VENDOR.test(node) && !VENDOR_ALLOWED.test(at) && !LISTING_WORDS.test(at)) errors.push(`${at}: names the vendor: "${node.slice(0, 120)}"`);
@@ -232,7 +274,7 @@ function checkExport(v1, corpus, { scoring = false } = {}) {
       if (!scoring && Number.isFinite(node.score) && node.scoreSource !== 'official') errors.push(`${at}: ${ticker}: a score without the mark of its source`);
       if (!record && OTHERS[name]) { for (const k of Object.keys(node)) if (!OTHERS[name].includes(k)) errors.push(`${at}: ${ticker} has no official record, but shows ${k}`); }
       else if (!record) errors.push(`${at}: ${ticker} has no official record`);
-      else for (const d of differences(node, record)) errors.push(`${at}: ${ticker}: ${d}`);
+      else for (const d of new Set([...differences(node, record), ...contradictions(node, record, held.get(ticker) || [])])) errors.push(`${at}: ${ticker}: ${d}`);
       if (record && ['marketCap', 'mc', 'fcfMarginPct', 'fcf', 'gm', 'g', 'ep', 'cp', 'bp', 'nd', 'revGrowthYoYPct'].some((k) => Number.isFinite(node[k]))) compared++;
     }
     for (const [k, v] of Object.entries(node)) visit(v, `${at}.${k}`, name, mode);
@@ -274,5 +316,5 @@ function main(argv) {
   return runs.some(([, r]) => r.errors.length) ? 1 : 0;
 }
 
-module.exports = { SIDE, checkExport, sideErrors, differences, main };
+module.exports = { SIDE, checkExport, sideErrors, differences, contradictions, main };
 if (require.main === module) process.exitCode = main(process.argv.slice(2));

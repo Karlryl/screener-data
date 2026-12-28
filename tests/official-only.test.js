@@ -237,6 +237,34 @@ const child = (on, code) => {
       for (const bend of [(x) => { x.quarter.result = quarter > 0 ? 'loss' : 'profit'; }, (x) => { x.quarter = null; }, (x) => { x.quarter.end = '2020-01-01'; }, (x) => { x.year.end = '2020-01-01'; }, (x) => { x.definition = 'netIncome'; }]) assert.match(at(bend).join(), /not what the record says/);
     } finally { fs.writeFileSync(file, was); }
   });
+  // A reason "not proven" beside a filled value of the same figure, in any file of the export (INBX: growth 550 % beside "growth not proven").
+  const held = (reason, board, reasonText = 'x') => ({ ticker: firms[0].meta.ticker, reason, board, reasonText });
+  const beside = (reason, board, more) => (b, x) => { x.rows.push(held(reason, board)); delete b.profitable[0].revGrowthYoYPct; Object.assign(b.profitable[0], more); };
+  const ttm = () => firms[0].metrics.fcfMarginTTM.value, hint = (label) => [`${label} wird nicht gezeigt, weil es fehlt.`];
+  Object.assign(barrier, {
+    'a growth beside the reason that no growth is proven, on another page than the reason': [(b, x) => { x.rows.push(held('no-proven-growth', 'energy')); }, /revGrowthYoYPct [-\d.]+ beside the reason no-proven-growth/],
+    'a three-year growth beside the reason that no growth is proven': [beside('no-proven-growth', 'energy', { g3: 5 }), /g3 5 beside the reason no-proven-growth/],
+    'a growth in the list of the firms without a rank itself': [(b, x) => { b.profitable.shift(); x.rows.push({ ...held('no-proven-growth', 'energy'), beine: [{ ...held('no-proven-growth', 'energy'), revGrowthYoYPct: 5 }] }); }, /revGrowthYoYPct 5 beside the reason no-proven-growth/],
+    'a growth of an older period without its end in the reason': [(b, x) => { x.rows.push(held('newest-report-without-growth', 'energy', 'Für den neuesten Bericht fehlt der Umsatz, das Wachstum ist damit nicht belegt.')); }, /revGrowthYoYPct [-\d.]+, whose period the reason does not name/],
+    'a cash margin beside the reason that the sign of the cash is not proven': [(b, x) => { beside('track-undecided', 'health-care', { fcfMarginPct: ttm() })(b, x); }, /fcfMarginPct [-\d.]+ beside the reason track-undecided/],
+    'a yield on earnings beside the reason that the profit of the year is not proven': [beside('track-undecided', 'energy', { ep: 5 }), /ep 5 beside the reason track-undecided/],
+    'a loss of the year beside the reason that the profit of the year is not proven': [beside('track-undecided', 'energy', { profitState: { year: { result: 'loss' } } }), /profitState .* beside the reason track-undecided/],
+    'a market value beside the reason that the size is not proven': [(b, x) => { x.rows.push(held('size-not-proven', undefined)); }, /marketCap [\d.]+ beside the reason size-not-proven/],
+    'a figure beside the sentence that it is not shown': [(b) => { Object.assign(b.profitable[0], { pe: 12, financialDataReasons: hint('P/E') }); }, /pe 12 beside "P\/E wird nicht gezeigt/],
+    'one of several figures a sentence says are not shown': [(b) => { Object.assign(b.profitable[0], { d52: -9, aus: ['Umsatzwachstum, P/S und Abstand zum 52-Wochen-Hoch werden nicht gezeigt, weil es fehlt.'] }); }, /d52 -9 beside "Umsatzwachstum, P\/S und/],
+    'a sentence about a figure nobody has classed': [(b) => { b.profitable[0].aus = hint('Zinsdeckung'); }, /"Zinsdeckung wird nicht gezeigt.*names a figure nobody has classed/],
+    'a growth beside its own reason for being empty': [(b) => { b.profitable[0].revGrowthReason = 'Kein gültiges Wertepaar.'; }, /revGrowthYoYPct [-\d.]+ beside revGrowthReason/],
+    'a value the row marks as missing': [(b) => { b.profitable[0].fieldStatus = { marketCap: { presence: 'missing' } }; }, /marketCap [\d.]+ marked as missing/],
+    'a market value beside its lower bound': [(b) => { b.profitable[0].marketCapLowerBound = { value: 1 }; }, /marketCap [\d.]+ beside its lower bound/],
+  });
+  await check('barrier: a proven growth of an older period stays beside the reason that names its end, and empty figures stand beside every reason', () => {
+    const s = firms[0], end = s.annual.annualRevEnds[0], pct = (s.annual.annualRev[0].value / s.annual.annualRev[1].value - 1) * 100, de = end.slice(0, 10).split('-').reverse().join('.');
+    const named = (more, day = de) => exported((b, x) => { b.profitable.shift(); x.rows.push({ ...held('newest-report-without-growth', 'energy', `Das gezeigte Wachstum gilt für das Geschäftsjahr bis ${day}.`), revGrowthYoYPct: pct, ...more }); }).errors;
+    assert.deepEqual(named({}), []);
+    assert.match(named({ revGrowthYoYPct: pct + 1 }).join(), /whose period the reason does not name/); assert.match(named({}, '01.01.2020').join(), /whose period the reason does not name/);
+    for (const [reason, board] of [['no-proven-growth', 'energy'], ['track-undecided', 'health-care'], ['track-undecided', 'energy']]) assert.deepEqual(exported((b, x) => { b.profitable.shift(); x.rows.push({ ...held(reason, board), revGrowthYoYPct: reason === 'no-proven-growth' ? null : undefined, aus: hint('P/E'), pe: null }); }).errors, []);
+    assert.deepEqual(exported(beside('track-undecided', 'health-care', { pe: null })).errors, [], 'on a list that does not ask for the cash the firm keeps its other figures');
+  });
   for (const [name, [bend, message]] of Object.entries(barrier)) await check('barrier refuses ' + name, () => { const r = exported(bend); assert.ok(r.errors.some((e) => message.test(e)), JSON.stringify(r.errors)); });
   await check('barrier: a listing without a record may show its name and its price in the filter, nothing else and nowhere else', () => {
     const other = { t: 'SAP.DE', n: 'SAP SE', c: 'Germany', s: 'Technology', d52: -16.3, ath: -20, asOf: '2026-12-18', peSt: 'unbekannt', dySt: 'unbekannt', aus: ['x'] };

@@ -1975,11 +1975,15 @@ Belegte Zahlen der Firma stehen in `marketCap` und `revGrowthYoYPct` derselben Z
 
 | `reason` | `reasonText` |
 |---|---|
-| `track-undecided`, Board gruppiert nach dem freien Geldfluss (`health-care`, `software-comm-services`) | Ob nach allen Ausgaben Geld übrig bleibt, ist im Bericht nicht eindeutig belegt. Deshalb ohne Rang. |
-| `track-undecided`, übrige Boards | Ob die Firma zuletzt Gewinn gemacht hat, ist im Bericht nicht eindeutig belegt. Deshalb ohne Rang. |
+| `track-undecided`, Board gruppiert nach dem freien Geldfluss (`health-care`, `software-comm-services`) | Die Rangliste der Branche trennt Firmen danach, ob nach allen Ausgaben Geld übrig bleibt. Das ist für die letzten zwölf Monate im Bericht nicht eindeutig belegt. Deshalb dort ohne Rang. |
+| `track-undecided`, übrige Boards | Die Rangliste der Branche trennt Firmen nach Gewinn und Verlust. Ob die Firma im letzten vollen Geschäftsjahr Gewinn gemacht hat, ist im Bericht nicht eindeutig belegt. Deshalb dort ohne Rang. |
 | `no-proven-growth` | Ob die Firma zuletzt gewachsen ist, ist im Bericht nicht eindeutig belegt. Deshalb ohne Rang. |
-| `newest-report-without-growth` | Für den neuesten Bericht fehlt der Umsatz des gleichen Zeitraums ein Jahr davor, das Wachstum ist damit nicht belegt. Deshalb ohne Rang. |
+| `newest-report-without-growth` | Für den neuesten Bericht bis 30.09.2026 fehlt der Umsatz des gleichen Zeitraums ein Jahr davor. Das gezeigte Wachstum gilt für das Geschäftsjahr bis 31.12.2025. Deshalb ohne Rang. (Daten und Zeitraum je Firma; auch „das Quartal“ oder „das Halbjahr“) |
 | `report-not-read` | Die Firma hat einen neueren Bericht eingereicht, den wir noch nicht gelesen haben. Die Zahlen hier stammen aus dem Bericht davor. Deshalb ohne Rang. |
+
+Eine Zahl, die ein Grund unbelegt nennt, steht in keiner Datei des Exports; `scripts/official-export-check.js` stoppt sonst die Veröffentlichung.
+Bei `newest-report-without-growth` ist `revGrowthYoYPct` (und `g` im Filter) eine belegte Zahl eines älteren Zeitraums, den `reasonText` mit Enddatum nennt. Bei `no-proven-growth` fehlt im Filter auch das Dreijahreswachstum `g3`.
+Bei `track-undecided` kann dieselbe Firma auf einer Quality-Liste einen Rang haben, denn dort wird nicht nach diesem Wert getrennt.
 
 ## Jahresverlust und neuestes Quartal (`profitState`, W17, 28.12.2026)
 
