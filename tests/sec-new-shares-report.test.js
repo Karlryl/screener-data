@@ -55,6 +55,30 @@ test('an unread filing gives fetch-failed, a read one its result', () => {
   assert.equal(read.result, 'new-shares'); assert.equal(read.issues[0].shares, 27600000);
   assert.equal(judgeFirm(firm, cacheOf('Alpha Corp. announced a new factory.', 'a1'), new Map(), AS_OF).out.result, 'no-new-shares');
 });
+const sold = 'Prior to the date hereof, Alpha Corp. has sold an aggregate of 14,000,000 shares of its common stock pursuant to the Sales Agreement.';
+const judged = (filings, texts = {}) => {
+  const all = [filing('8-K', '2026-12-10', '8.01,9.01', 'a1'), filing('424B5', '2026-12-10', '', 'a2'), ...filings], firm = pick([listing()], all).firms[0];
+  return judgeFirm(firm, new Map(Object.entries({ a1: sold, a2: 'Alpha Corp. common stock.', ...texts }).flatMap(([accn, text]) => [...cacheOf(text, accn)])), new Map(), AS_OF).out;
+};
+test('shares sold without a period leave a bound only where no filing of the period speaks against it', () => {
+  const plain = judged([filing('10-Q', '2026-12-08'), filing('8-K', '2026-12-08', '2.02,9.01')]);
+  assert.deepEqual([plain.result, plain.onlyMore, plain.against], ['unclear', true, undefined]);
+  for (const [form, items] of [['SC TO-I'], ['SC TO-T'], ['SC 14D9'], ['SC 13E3'], ['S-4'], ['F-4/A'], ['DEFM14A'], ['PREM14A'], ['25-NSE'], ['25'], ['15-12G'], ['8-K12B'], ['425'], ['8-K', '3.01,9.01'], ['8-K', '3.03,9.01'], ['8-K', '5.01'], ['8-K', '5.03,9.01'], ['8-K/A', '3.03']]) {
+    const out = judged([filing(form, '2026-12-01', items, 'c1')]);
+    assert.deepEqual([out.result, out.onlyMore, out.against], ['unclear', undefined, [form + (items ? ' ' + items : '')]], form + ' ' + items);
+  }
+  assert.equal(judged([filing('SC TO-I', '2026-11-12')]).onlyMore, true, 'before the count');
+  assert.equal(judged([filing('SC TO-I', '2026-11-13')]).onlyMore, undefined, 'on the day of the count');
+});
+test('a form 425 that the firm filed as the buyer does not speak against it; an unread one does', () => {
+  const head = (by, about) => '425 1 a.htm Filed by: ' + by + ' (Commission File No.: 001-1) Pursuant to Rule 425 under the Securities Act of 1933 Subject Company: ' + about + ' Commission File No.: 001-2';
+  const run = (text) => judged([filing('425', '2026-12-07', '', 'd1')], text && { d1: text }).onlyMore;
+  assert.deepEqual([run(head('Alpha Corp.', 'Beta Inc.')), run(head('Beta Inc.', 'Alpha Corp.')), run(null)], [true, undefined, undefined]);
+});
+test('a split told in a document that was read speaks against the bound, also in a prospectus', () => {
+  const out = judged([], { a2: 'On December 9, 2026, Alpha Corp. effected a one-for-ten reverse stock split of its common stock.' });
+  assert.deepEqual([out.result, out.onlyMore, out.against], ['unclear', undefined, ['split in 424B5']]);
+});
 test('the program ends red while a filing is unread and green when all are read', () => {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'new-shares-'));
   try {

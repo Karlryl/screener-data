@@ -1,7 +1,7 @@
 'use strict';
 // Real passages (fixtures, cut from filings read on 2026-12-22) against the new-shares reading; writes no files outside a temp folder.
 const assert = require('node:assert/strict');
-const { classifyDocument, combineFirm, applyNewShares } = require('../lib/sec-new-shares.js');
+const { classifyDocument, combineFirm, applyNewShares, isBuyer } = require('../lib/sec-new-shares.js');
 const { sizeEvidence } = require('../lib/official-size.js');
 
 const passages = require('./fixtures/sec-new-shares/passages.json');
@@ -115,6 +115,49 @@ test('a value already empty for a merger keeps that reason, no new shares keeps 
   assert.equal(applyNewShares({ ...record(), value: null, reason: 'class-not-listed' }, prme()).reason, 'class-not-listed');
   const input = record();
   assert.equal(applyNewShares(input, { result: 'no-new-shares', issues: [] }), input);
+});
+
+// Seven firms of 2026-12-19: issued or offered, but not said how many after the count.
+const SEVEN = { 'ahr-forwards-settled': 589179, 'air-pipe': 2215791, 'dlr-atm-year-to-date': 15900000, 'glue-atm-sold': 2955082, 'gme-atm-sold': 140000000, 'trno-atm-period': 6403736, 'usar-placement': 55350552 };
+for (const [key, shares] of Object.entries(SEVEN)) test(key + ': only more shares are possible, so the old count is a lower bound and the full value stays empty', () => {
+  const firm = combineFirm([read(key)]);
+  assert.deepEqual([firm.result, firm.onlyMore, firm.issues.map((i) => i.shares)], ['unclear', true, [shares]]);
+  const out = applyNewShares(record(), firm), evidence = size(out);
+  assert.deepEqual([out.value, out.reason, out.estimate, evidence.marketCap.value], [null, 'new-shares-not-settled', undefined, null]);
+  assert.ok(evidence.marketCapLowerBound.value > 399999990 && evidence.marketCapLowerBound.value <= 400000000, 'old count only');
+});
+test('an open statement with another meaning, without a number or beside an unread filing gives no bound', () => {
+  const plain = 'As of December 1, 2026, the Company sold an aggregate of 2,000,000 shares of common stock pursuant to the Sales Agreement';
+  const firm = (text, more) => combineFirm([made(text, { filed: '2026-12-03' })], more);
+  assert.deepEqual([firm(plain + '.').result, firm(plain + '.').onlyMore], ['unclear', true]);
+  for (const words of ['net of 9,000,000 repurchased shares', 'before the reverse stock split', 'and cancelled 3,000,000 shares', 'after 3,000,000 shares were tendered', 'before the merger with Beta Corp', 'to holders who converted Class B common stock', 'and redeemed its units'])
+    assert.deepEqual([firm(plain + ' ' + words + '.').result, firm(plain + ' ' + words + '.').onlyMore], ['unclear', undefined], words);
+  const swapped = passage('usar-placement').text.replace('shares of our common stock, par value', 'shares of our common stock in exchange for Class B common stock, par value');
+  assert.deepEqual([read('usar-placement', { text: swapped }).state, combineFirm([read('usar-placement', { text: swapped })]).onlyMore], ['unclear', undefined], 'an offer in exchange');
+  assert.equal(firm(plain + '.', { failed: ['a1'] }).onlyMore, undefined, 'an unread filing can say anything');
+  const good = firm(plain + '.').issues[0], other = { ...made(plain + '.', { filed: '2026-12-03' }) };
+  assert.ok(good);
+  assert.equal(combineFirm([{ ...other, events: [{ ...other.events[0], shares: null }] }]).onlyMore, undefined, 'no number');
+  assert.equal(combineFirm([other, { ...other, accn: 'b', events: [{ ...other.events[0], adds: false }] }]).onlyMore, undefined, 'the same issue told in two ways');
+  assert.equal(combineFirm([other, { ...other, accn: 'b', events: [{ ...other.events[0], shares: 7e6, adds: false }] }]).onlyMore, undefined, 'one of two issues is open');
+});
+test('the bound is only for a firm that had a full value; other gaps and firms with completed issues stay as they were', () => {
+  const more = { result: 'unclear', onlyMore: true, issues: [] };
+  for (const open of [{ reason: 'other-classes-not-excluded' }, { reason: 'corporate-action-after-count:split-in-8-K', oldCountIsLow: true }]) {
+    const out = applyNewShares({ ...record(), value: null, ...open }, more);
+    assert.deepEqual([out.reason, size(out).marketCapLowerBound], ['new-shares-unclear', null], open.reason);
+  }
+  assert.equal(combineFirm([read('prme-final')]).onlyMore, undefined);
+  assert.equal(applyNewShares(record(), { result: 'fetch-failed', onlyMore: true, issues: [] }).reason, 'new-shares-fetch-failed');
+});
+test('form 425: the firm is the buyer only where it filed about another company (GameStop about eBay)', () => {
+  const { text, name } = passage('gme-425');
+  assert.equal(isBuyer(text, name), true);
+  assert.equal(isBuyer(text.replace('Subject Company: eBay Inc.', 'Subject Company: GameStop Corp.'), name), false, 'the firm is the target');
+  assert.equal(isBuyer(text.replace('Filed by: GameStop Corp.', 'Filed by: eBay Inc.'), name), false, 'somebody else filed');
+  assert.equal(isBuyer(text.replace('Subject Company: eBay Inc.', 'Subject Companies: eBay Inc. and others'), name), false, 'more than one');
+  assert.equal(isBuyer('A letter to the employees.', name), false);
+  assert.equal(isBuyer(text.replace('GameStop Corp.', 'US Steel Corp.'), 'US Foods Holding Corp.'), false, 'a first word too short to tell apart');
 });
 
 console.log(passed + ' passed, ' + failed + ' failed');

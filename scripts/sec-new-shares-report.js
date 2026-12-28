@@ -11,9 +11,9 @@
  * second to sec.gov; three failures in a row stop. The cache holds one line per filing and is only appended to.
  */
 const fs = require('node:fs'), path = require('node:path'), zlib = require('node:zlib'), readline = require('node:readline');
-const { classifyDocument, combineFirm } = require('../lib/sec-new-shares.js');
+const { classifyDocument, combineFirm, isBuyer } = require('../lib/sec-new-shares.js');
 const { boundPossible } = require('../lib/official-size.js');
-const { plainText } = require('../lib/sec-share-events.js');
+const { plainText, splitSentences, splitAfter } = require('../lib/sec-share-events.js');
 const { assertSecContact } = require('../lib/sec-user-agent.js');
 const { inStartList } = require('../lib/us-start-list.js');
 
@@ -38,6 +38,12 @@ const isSign = (filing) => /^424B[1-57]$/.test(filing.form) || item(filing, /\b(
 const isRead = (filing) => /^424B[1-7]$/.test(filing.form) || filing.form === '6-K' || item(filing, /\b(?:1\.01|2\.01|3\.02|7\.01|8\.01)\b/);
 
 /**
+ * Whether a filing speaks of something that can lower the count or exchange the shares: an offer for shares, a merger, a change of the shares, of their
+ * rights or of the charter, a change in control, the end of the listing. In its period nobody can say that a count is only too low.
+ */
+const isAgainst = (filing) => /^(?:SC TO-|SC 14D9|SC 13E-?3|[SF]-4(?:\/A|MEF)?$|DEFM14|PREM14|8-K12|25(?:-NSE)?(?:\/A)?$|15-|15F)/.test(filing.form) || item(filing, /\b(?:3\.01|3\.03|5\.01|5\.03)\b/);
+
+/**
  * The firms to read, each with its filings from the day of the count to the data day, both included.
  * @param {object[]} listings Official-share results with board, cik, asOf, value, reason. @param {(cik: string) => object[]|null} filingsOf Filing list of a firm.
  * @param {string} asOf Data day.
@@ -53,7 +59,7 @@ function selectFirms(listings, filingsOf, asOf) {
     if (!all) withoutList.push(row.ticker);
     else {
       const later = all.filter((f) => f.filed >= row.asOf && f.filed <= asOf);
-      if (later.some(isSign) || row.issueSigns?.some((sign) => sign !== 'own-tender-offer')) firm.filings = later.filter(isRead);
+      if (later.some(isSign) || row.issueSigns?.some((sign) => sign !== 'own-tender-offer')) Object.assign(firm, { filings: later.filter(isRead), mergers: later.filter((f) => f.form === '425'), against: later.filter(isAgainst).map((f) => [f.form, f.items].filter(Boolean).join(' ')) });
     }
     firms.set(row.cik, firm);
   }
@@ -65,7 +71,8 @@ function selectFirms(listings, filingsOf, asOf) {
  * The result of one firm from its cached filings; a filing or whole text that is missing stands under `failed`.
  * @param {object} firm Entry of selectFirms. @param {Map<string, object>} filings Cache by accession number. @param {Map<string, string>} full Whole texts by URL.
  * @param {string} asOf Data day.
- * @returns {object} Result of combineFirm with tickers, count day, number of documents and the URLs whose whole text is still needed.
+ * @returns {object} Result of combineFirm with tickers, count day, number of documents and the URLs whose whole text is still needed. `against` names what
+ *   in the filings of the period forbids `onlyMore`.
  */
 function judgeFirm(firm, filings, full, asOf) {
   const results = [], failed = [], need = [];
@@ -80,6 +87,12 @@ function judgeFirm(firm, filings, full, asOf) {
     }
   }
   const combined = combineFirm(results, { failed });
+  if (combined.onlyMore) {
+    const targets = firm.mergers.filter((f) => !isBuyer(filings.get(f.accn)?.docs?.[0]?.text, firm.name)).map((f) => f.form);
+    const splits = firm.filings.filter((f) => filings.get(f.accn).docs.some((doc) => splitAfter(splitSentences(full.get(doc.url) || doc.text).sentences, firm.countDay, f.filed))).map((f) => 'split in ' + f.form);
+    const against = [...new Set([...firm.against, ...targets, ...splits])];
+    if (against.length) { delete combined.onlyMore; combined.against = against; }
+  }
   return { out: { tickers: firm.tickers, countDay: firm.countDay, value: firm.value, reason: firm.reason, filings: firm.filings.length, documents: results.length, ...combined }, need };
 }
 
@@ -141,7 +154,7 @@ async function main(argv) {
     const keep = (row) => fs.appendFileSync(opt.cache, JSON.stringify(row) + '\n');
     const attempt = async (what, work) => { try { await work(); } catch (error) { if (error.fatal) throw error; console.error(what + ' ' + error.message); } };
     for (const firm of firms) {
-      for (const filing of firm.filings) if (!cache.filings.has(filing.accn)) await attempt(filing.accn, async () => { const row = await fetchFiling(firm, filing, get); cache.filings.set(row.accn, row); keep(row); });
+      for (const filing of [...firm.filings, ...firm.mergers]) if (!cache.filings.has(filing.accn)) await attempt(filing.accn, async () => { const row = await fetchFiling(firm, filing, get); cache.filings.set(row.accn, row); keep(row); });
       for (const url of judgeFirm(firm, cache.filings, cache.full, opt.asOf).need) await attempt(url, async () => { const text = plainText(await get(url)); cache.full.set(url, text); keep({ full: url, text }); });
     }
   }
