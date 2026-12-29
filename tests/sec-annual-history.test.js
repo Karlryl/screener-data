@@ -493,8 +493,101 @@ test('capex: a lone row for other things or a printed nought beside a payment is
   assert.equal(only({ PaymentsToAcquireLand: 5 }, {}, [CF('PaymentsToAcquireLand'), CF('PaymentsToAcquireLoansReceivable', 'Additions to loan receivables', 2)], 'capex'), 5);
 });
 
+const OPERATING = 'NetCashProvidedByUsedInOperatingActivities', INVESTING = 'NetCashProvidedByUsedInInvestingActivities';
+/** Capital expenditures of one report whose investing part prints the given rows [tag, label, amount, own]; an amount left out stays an empty column. */
+const investing = (rows, extra) => only({ [OPERATING]: 90, [INVESTING]: -50, ...Object.fromEntries(rows.filter((x) => x[2] !== undefined).map((x) => [x[0], x[2]])) }, {}, [CF(OPERATING, 'Net cash from operations', 1), ...rows.map((x, i) => CF(x[0], x[1], i + 2, x[3] || 0)), CF(INVESTING, 'Net cash used in investing', 60)], 'capex', extra);
+const PPE = 'PaymentsToAcquirePropertyPlantAndEquipment', OWN = 'PaymentsForSomethingElse';
+
+test('capex: every further row of property and equipment is counted (0001437749-24-009440: 6,208 + 435; 0001558370-25-002116: 43,526 + 80; 0001104659-26-029580: 2,904,461 + 383,539 + 8,436,196)', () => {
+  const oil = 'PaymentsToExploreAndDevelopOilAndGasProperties', bought = 'PaymentsToAcquireOilAndGasPropertyAndEquipment';
+  assert.equal(investing([[bought, 'Acquisition of proved properties', 12641], [oil, 'Oil and natural gas capital expenditures', 6208], [OWN, 'Property and equipment expenditures', 435, 1]]), 6643);
+  assert.equal(investing([[oil, 'Investment in oil and natural gas properties and equipment', 43526], [bought, 'Acquisition of property interests', 51474], [OWN, 'Purchases of furniture, fixtures and other', 80, 1]]), 43606);
+  assert.equal(investing([[PPE, 'Purchases of property and equipment', 2904461], [OWN, 'Payments for leasehold improvements', 383539, 1], ['PaymentsForConstructionInProgress', 'Payments for construction in progress', 8436196, 1]]), 11724196);
+  for (const label of ['Additions to oil and gas properties', 'Purchase of corporate aircraft', 'Medical equipment purchases', 'Payments for mine development', 'Non-vessel capital expenditures', 'Oil and gas properties', 'Drilling costs capitalized', 'Capital expenditures for turnarounds']) assert.equal(investing([[PPE, 'Purchase of property and equipment', 10], [OWN, label, 4, 1]]), 14, label);
+});
+
+test('rows of equipment, wells and borrowings by other names reach the rules', () => {
+  for (const label of ['Purchase of corporate aircraft', 'Purchases of furniture, fixtures and other', 'Drilling costs capitalized']) assert.equal(H.isUsefulRow('CF', OWN, true, label), true, label);
+  assert.equal(H.isUsefulRow('CF', OWN, true, 'Purchase of rental vehicles'), false);
+  for (const label of ['Subscription Credit Agreement (Note 6)', 'FHLB advances', 'Portfolio Term Financings']) assert.equal(H.isUsefulRow('BS', OWN, true, label), true, label);
+  assert.equal(H.isUsefulRow('BS', 'FederalFundsPurchasedAndSecuritiesSoldUnderAgreementsToRepurchase', false, 'Federal funds purchased and repurchase agreements'), true);
+  for (const label of ['Federal funds sold', 'Securities purchased under agreements to resell', 'Deposits']) assert.equal(H.isUsefulRow('BS', OWN, true, label), false, label);
+});
+
+test('capex: rows that are no further purchase of property and equipment stay out', () => {
+  for (const label of ['Purchases of equipment held for lease', 'Purchase of rental equipment', 'Change in accrued property and equipment', 'Prepayment for equipment', 'Grants for equipment', 'Improvements to OREO property and equipment', 'Purchase of equipment, discontinued operations',
+    'Write-off of property and equipment', 'Proceeds from sale of vehicles', 'Capitalized computer software', 'Acquisition of oil and gas properties', 'Net repayment by consolidated investment vehicles', 'Acquisitions of property and equipment']) assert.equal(investing([[PPE, 'Capital expenditures', 10], [OWN, label, 4, 1]]), 10, label);
+  // Without the total of the operating part it does not show where the investing one begins.
+  assert.equal(only({ [PPE]: 10, [OWN]: 4 }, {}, [CF(PPE, 'Capital expenditures', 1), CF(OWN, 'Property and equipment', 2, 1), CF(INVESTING, 'Net cash used in investing', 4)], 'capex'), 10);
+  // A row of the operating part is an adjustment, and a usual tag for another payment is none of these.
+  assert.equal(only({ [OPERATING]: 90, [PPE]: 10, [OWN]: 4 }, {}, [CF(OWN, 'Property and equipment', 1, 1), CF(OPERATING, 'Net cash from operations', 2), CF(PPE, 'Capital expenditures', 3), CF(INVESTING, 'Net cash used in investing', 4)], 'capex'), 10);
+  assert.equal(investing([[PPE, 'Capital expenditures', 10], ['PaymentsToAcquireBusinessesNetOfCashAcquired', 'Purchase of equipment', 4]]), 10);
+});
+
+test('capex: a printed total holds the rows above it, by its name or by its amount', () => {
+  const other = 'PaymentsToAcquireOtherPropertyPlantAndEquipment';
+  assert.equal(investing([[OWN, 'Aircraft', 7, 1], [other, 'Other property and equipment', 5], [PPE, 'Total property and equipment additions', 13]]), 13);
+  assert.equal(investing([[OWN, 'Purchase of aircraft', 7, 1], [other, 'Purchase of vehicles', 5], [PPE, 'Capital expenditures', 12]]), 12);
+});
+
+test('capex: bought properties give way to the filer’s own capital expenditures, and leave the field empty beside minor rows', () => {
+  assert.equal(investing([[PPE, 'Acquisitions of oil and natural gas properties', 33], [OWN, 'Oil and natural gas properties', 600, 1]]), 600);
+  assert.equal(investing([[PPE, 'Property acquisitions, net of cash acquired', 1175], ['PaymentsToAcquireProductiveAssets', 'Capital expenditures', 266]]), 266);
+  assert.equal(investing([[PPE, 'Acquisition of property and equipment, net of cash acquired', 57], [OWN, 'Capital expenditures', 27, 1]]), 27);
+  assert.equal(investing([[PPE, 'Acquisition of properties', 33], [OWN, 'Purchase of furniture', 2, 1]]), 'may-be-one-part-of-the-capital-expenditures');
+});
+
+test('capex: a bought property with nothing beside it stands; capital expenditures on some properties are a part beside other building work (0000920522-26-000003)', () => {
+  assert.equal(investing([[PPE, 'Acquisition of property interests', 33], [OWN, 'Purchase of furniture', 0, 1]]), 33);
+  const kept = [OWN, 'Capital expenditures on rental properties', 140348, 1];
+  assert.equal(investing([kept]), 140348);
+  assert.equal(investing([['PaymentsForRedevelopment', 'Redevelopment', 81619, 1], kept]), 'several-rows-of-investment');
+});
+
+test('capex: a further row without an amount is a nought where another column of the report has one, a minus leaves the field empty', () => {
+  const more = { more: [OWN, PPE].map((t) => [t, ...Y(2019), 7]) }, rows = (v) => [[PPE, 'Capital expenditures', 10], [OWN, 'Purchase of aircraft', v, 1]];
+  assert.equal(investing(rows(undefined), more), 10);
+  assert.equal(investing(rows(-2)), 'may-be-one-part-of-the-capital-expenditures');
+});
+
 test('a depreciation with a minus is none', () => {
   assert.equal(only({ DepreciationDepletionAndAmortization: -3 }, {}, [CF('DepreciationDepletionAndAmortization')], 'depreciation'), 'amount-with-a-minus');
+});
+
+/** Total debt of one balance sheet with a note of 50 and the given further rows [tag, label, amount, own]. */
+const sheetDebt = (rows, first = ['NotesPayable', 'Notes payable', 50]) => only({}, { Assets: 900, Liabilities: 800, LiabilitiesAndStockholdersEquity: 900, ...Object.fromEntries([first, ...rows].map((x) => [x[0], x[2]])) },
+  [BS('Assets', 'Total assets', 1), ...[first, ...rows].map((x, i) => BS(x[0], x[1], i + 2, x[3] || 0)), BS('Liabilities', 'Total liabilities', 60), BS('LiabilitiesAndStockholdersEquity', 'Total', 61)], 'totalDebt');
+
+test('total debt: borrowings by other names (0001213900-25-019408: credit agreement, 10,750 beside 685,000)', () => {
+  assert.equal(sheetDebt([['SubscriptionCreditAgreement', 'Subscription Credit Agreement (Note 6)', 10750, 1], ['UnamortizedCosts', 'Unamortized Subscription Credit Facility issuance costs', -90, 1]], ['LineOfCredit', 'Corporate Credit Facility (Note 6)', 685000]), 695750);
+  for (const label of ['FHLB advances', 'Advances from FHLB', 'Borrowed funds', 'Bank indebtedness', 'Portfolio Warehouse Facilities', 'Portfolio Term Financings', 'Liquidity facility']) assert.equal(sheetDebt([['SomethingOwed', label, 7, 1]]), 57, label);
+});
+
+test('total debt: a row whose label names another liability is no borrowing, whatever its tag (0001213900-24-023601: fee of 70,299 beside a loan of 480,000)', () => {
+  assert.equal(sheetDebt([['NotesPayableCurrentAdministrativeService', 'Administrative service fee payable - related party', 70299, 1]], ['LoansPayableCurrent', 'Loan payable - related party', 480000]), 480000);
+  for (const label of ['Dividend payable', 'Accounts payable', 'Franchise tax payable', 'Shares to be issued', 'Resident security deposits', 'Contract liability', 'Payroll liabilities']) assert.equal(sheetDebt([['OtherNotesPayable', label, 7]]), 50, label);
+  for (const label of ['Accounts payable - floor plan', 'New market tax credit obligation', 'Payroll Protection Program', 'Long-term debtnet of financing fees']) assert.equal(sheetDebt([['OtherNotesPayable', label, 7]]), 57, label);
+  assert.equal(sheetDebt([['DonatedCapitalNote', 'Contributed capital (Note 3(a))', 7, 1], ['LiabilitiesBeforeDebt', 'Sub-total', 9, 1]]), 50);
+});
+
+test('total debt: repurchase agreements stay out, and a row that mixes them with borrowings empties it', () => {
+  assert.equal(sheetDebt([['SecuritiesSoldUnderAgreementsToRepurchaseAndSecuritiesLoaned', 'Repurchase agreements and securities lending payable', 7, 1]]), 50);
+  for (const label of ['Securities sold under agreements to repurchase and other short-term borrowings', 'Repurchase agreements and warehouse facilities']) assert.equal(sheetDebt([['RepurchaseAndOther', label, 7, 1]]), 'printed-debt-row-not-counted', label);
+});
+
+test('total debt: a printed total of short-term borrowings holds the rows above it beside federal funds (0000705432-17-000014: 7,097 + 866,518 = 873,615)', () => {
+  const funds = ['FederalFundsPurchasedAndSecuritiesSoldUnderAgreementsToRepurchase', 'Federal funds purchased and repurchase agreements', 7097], total = ['ShortTermBorrowings', 'Total short-term obligations', 873615], own = ['AdvancesDueWithinOneYear', 'FHLB advances', 866518, 1];
+  const long = ['LongTermDebt', 'Total long-term obligations', 601464];
+  assert.equal(sheetDebt([own, total, long], funds), 1475079);
+  assert.equal(sheetDebt([own, ['ShortTermBorrowings', 'Other short-term borrowings', 873615], long], funds), 2341597);
+  assert.equal(sheetDebt([own, ['ShortTermBorrowings', 'Total other short-term obligations', 5000], long], funds), 1472982);
+});
+
+test('total debt: what the sheet prints as leases does not complete a long-term row (0001654954-19-003090)', () => {
+  const rows = [BS('Assets', 'Total assets', 1), BS('LongTermDebtCurrent', 'Current portion of capital leases', 2), BS('LiabilitiesCurrent', 'Total current liabilities', 3), BS('LongTermDebtNoncurrent', 'Capital leases, net of current portion', 4), BS('OtherLongTermDebtNoncurrent', 'Other term obligations, net of current portion', 5), BS('LiabilitiesAndStockholdersEquity', 'Total', 6)];
+  const values = { Assets: 47055177, LongTermDebtCurrent: 107325, LiabilitiesCurrent: 20451991, LongTermDebtNoncurrent: 122040, OtherLongTermDebtNoncurrent: 73952, LiabilitiesAndStockholdersEquity: 47055177 };
+  assert.equal(only({}, values, rows, 'totalDebt'), 'only-long-term-debt-on-the-statement');
+  assert.equal(only({}, values, rows, 'currentDebt'), 'not-on-the-statement');
 });
 
 test('total debt: every printed debt row is counted or the total stays empty', () => {
