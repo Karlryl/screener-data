@@ -235,6 +235,12 @@ test('a row that might be a business forbids to say "none", and does no harm bes
   assert.equal(bought([BOUGHT, 'Acquisitions', 90], ['PaymentsToAcquireIntangibleAssets', 'Acquisition of tradenames', 25]), 90);
   assert.equal(bought(['PaymentsToAcquireProductiveAssets', 'Cash paid for acquisitions', 25]), 25);
   assert.equal(bought(['PaymentsToAcquireRealEstate', 'Cash paid for acquisitions', 25]), 'row-of-unclear-meaning');
+  // PTC Therapeutics 10-K 0001070081-18-000042: 77,163 thousand in 2017 under a tag for intangible assets.
+  assert.equal(bought(['PaymentsToAcquireIntangibleAssets', 'Acquisition, including transaction costs', 77163]), 'row-of-unclear-meaning');
+  // A nought beside it says no more than no row at all.
+  assert.equal(bought([BOUGHT, 'Acquisitions', 0], ['PaymentsToAcquireIntangibleAssets', 'Acquisition, including transaction costs', 77163]), 'row-of-unclear-meaning');
+  assert.equal(bought([BOUGHT, 'Acquisitions', null], ['Mine', 'Other', 'nothing', 1], ['PaymentsToAcquireIntangibleAssets', 'Acquisition, including transaction costs', 77163]), 'row-of-unclear-meaning');
+  assert.equal(bought([BOUGHT, 'Acquisitions', 0], ['PaymentsToAcquireIntangibleAssets', 'Acquisition, including transaction costs', 0]), 0);
   // Rights are no business, unless cash came with them (Churchill Downs 10-K 0000020212-26-000025).
   assert.equal(bought([BOUGHT, 'Acquisitions', 90], ['Mine', 'Acquisition of apparel rights', 25, 1]), 90);
   assert.equal(bought([BOUGHT, 'Acquisitions', 90], ['PaymentsToAcquireIntangibleAssets', 'Acquisition of gaming rights, net of cash acquired', 25]), 115);
