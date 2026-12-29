@@ -1637,3 +1637,27 @@ Bei den letzten drei ist belegt, dass die beiden Jahre verschieden abgegrenzt si
 Bei Kimberly-Clark und Global Payments steht in der rechten Spalte der Umsatz für 2022, den die Firma später selbst ohne das Geschäft gedruckt hat (16.952 und 6.828,9 Mio. USD, 8-K vom 04.12.2025 und vom 04.11.2025), nicht das Jahr abzüglich der ganzen Sparte. Bei Global Payments ist diese Reihe für 2023 um 0,6 % niedriger als im Jahresbericht, deshalb „etwa“.
 
 Nicht belegt und deshalb weiter gezeigt: Lionsgate (Starz steckt nicht im ersten Jahr), Penske Automotive und BKV (Zukauf, kein Verkauf), Green Brick (berichtigt sind nur die Jahre ab 2023).
+
+## 29.12.2026: Aktiensplits, Börsenwert, 52-Wochen-Hoch und Beträge je Aktie
+
+Am 29.12.2026 teilten sechs japanische Firmen ihre Aktien. Yahoo schickte den neuen Kurs mit der alten Aktienzahl, der Börsenwert war deshalb um den Faktor des Splits zu klein. Sinfonia und PILLAR fielen dadurch unter die Größengrenze von 0,8 Mrd. USD und verschwanden vom Board. Die Aktienzahlen stammen aus den Mitteilungen der Firmen, die eigenen Aktien sind wie vorher bei Yahoo abgezogen.
+
+| Notierung | Änderung | Börsenwert gezeigt, Mrd. USD | richtig, Mrd. USD | Quelle |
+|---|---|---|---|---|
+| HORIBA (6856.T) | 1 zu 5 | 1,04 | 5,21 | Mitteilung vom 13.11.2026 |
+| Mitsui O.S.K. Lines (9104.T) | 1 zu 3 | 5,19 | 15,57 | Mitteilung vom 09.11.2026 |
+| Hitachi Construction Machinery (6305.T) | 1 zu 3 | 2,25 | 6,76 | Mitteilung vom 30.11.2026 |
+| Hoshizaki (6465.T) | 1 zu 2 | 2,27 | 4,54 | Mitteilung vom 06.08.2026 |
+| Sinfonia Technology (6507.T) | 1 zu 3 | entfernt (0,64) | 1,93 | Mitteilung vom 06.11.2026 |
+| PILLAR (6490.T) | 1 zu 3 | entfernt (0,47) | 1,40 | Mitteilung vom 12.11.2026 |
+| Vinhomes (VHM.VN) | Gratisaktien vom August 2026 | 7,59 | 15,18 | Abschluss zum dritten Quartal 2026 |
+| LIC (LICI.NS, LICI.BO) | Gratisaktien vom Juni 2026 | 54,56 und 54,41 | unverändert richtig, am 26.12. halbiert | Mitteilung vom 13.04.2026 |
+| Becamex (BCM.VN) | 14 neue je 100 alte ab 30.12.2026 | 1,06 | Zeile wirkt ab 30.12.2026 | Mitteilung vom 18.12.2026 |
+
+Vorsorglich haben auch die US-Zeilen HRIBF, MSLOF und HTCMF eine Zeile. Solange dort noch der alte Kurs mit der alten Aktienzahl steht, stimmt der Börsenwert und bleibt. MSLOY bleibt ab dem 30.12.2026 ohne Börsenwert, weil nicht belegt ist, wie viele Aktien ein Papier nach dem Split vertritt.
+
+**Beträge je Aktie** (`lib/split-basis.js`): Das 52-Wochen-Hoch von Yahoo gilt noch für die alte Aktie, der Abstand dazu bleibt leer, bis ein Hoch auf neuer Grundlage kommt. P/E, Forward P/E und Dividendenrendite aus einem Abruf vor dem Split teilen alt durch alt und stimmen; aus einem späteren Abruf bleiben sie leer, bis die Grundlage geprüft ist. P/S und EV/Sales sowie die Quartalsgewinne je Aktie im Bewertungs-Export bleiben ebenfalls leer.
+
+**52-Wochen-Hoch gegen eigene Schlusskurse:** Der Filter verglich das Hoch mit den Kursen des vorigen Laufs. Jede Notierung, die sich seitdem um mehr als 2 % bewegt hatte, blieb ungeprüft. Er liest jetzt die Kurse des laufenden Tages. Am 29.12.2026 steigt die Zahl der erkannten falschen Abstände in der Nachrechnung von 6 auf 21, darunter FEIM, BRVE, 688169.SS und FIA1S.HE. GABRIEL.BO bleibt über eine Handzeile leer, weil der gespeicherte Kurs dort vom 30.10.2026 stammt.
+
+**Wirkung auf dem Board** (Nachrechnung am gleichen Datentag, ohne den SEC-Quartalsspeicher des Laufs): Zwei Firmen kehren zurück, PILLAR auf Rang 139 und Sinfonia auf Rang 753 der Industrie. 1.580 andere Zeilen verschieben sich um höchstens 5 Ränge, 288 Punktwerte um höchstens 0,1.

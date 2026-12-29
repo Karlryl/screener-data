@@ -91,6 +91,20 @@ const WRONG = {
   '301086.SZ': { px: 13.398078528800001, vendorShares: 90000000, mcap: 1205827062.8181608, issuer: 125864200 },
   '300863.SZ': { px: 5.18409118, vendorShares: 188175836, mcap: 975520706.4657921, issuer: 261406192 },
   '000990.SZ': { px: 0.6683375104000001, vendorShares: 1215237535, mcap: 812188795.7470413, issuer: 1701332549 },
+  // 29.12.2026: splits and free shares, new price with the old count (run 52491796363 unless marked).
+  '6856.T': { px: 24.811519265999998, vendorShares: 42021556, mcap: 1042618641.218224, issuer: 210107660 },
+  '9104.T': { px: 15.158498769, vendorShares: 342327947, mcap: 5189177760.828161, issuer: 1026940542 },
+  '6305.T': { px: 10.8972831645, vendorShares: 206760796, mcap: 2253130938.4169226, issuer: 620282643 },
+  '6465.T': { px: 16.454989746, vendorShares: 138068506, mcap: 2271915856.7920923, issuer: 276139110 },
+  '6507.T': { px: 22.703953364999997, vendorShares: 28214722, mcap: 640585740.1750733, issuer: 84993939 }, // removed below the size floor in that run
+  '6490.T': { px: 20.430485774999998, vendorShares: 22868028, mcap: 467204928.1542881, issuer: 68604081 }, // removed below the size floor in that run
+  'VHM.VN': { px: 1.84828656, vendorShares: 4107412002, mcap: 7591674399.925731, issuer: 8214824008 }, // free shares of August 2026, the vendor count flips
+  'LICI.NS': { px: 4.313002788, vendorShares: 6324997701, mcap: 27279732718.50659, issuer: 12649995402 }, // free shares of June 2026, the vendor count flips; constructed from the count of 26.12. and the price of 29.12.
+  'LICI.BO': { px: 4.301247825, vendorShares: 6324997701, mcap: 27205382604.55625, issuer: 12649995402 }, // constructed, as above
+  'HRIBF': { px: 26.4, vendorShares: 42021555, mcap: 1109369052.0, issuer: 210107660 }, // constructed: first quote after the split with the old count, also the next two lines and BCM.VN
+  'MSLOF': { px: 15.1, vendorShares: 342327945, mcap: 5169151969.5, issuer: 1026940542 },
+  'HTCMF': { px: 11.4, vendorShares: 206760801, mcap: 2357073131.4, issuer: 620282643 },
+  'BCM.VN': { px: 0.9, vendorShares: 1035000000, mcap: 931500000.0, issuer: 1179900000 },
 };
 const TABLE = loadShareCountTable();
 const unveraendert = (snap, ticker, table = TABLE) => {
