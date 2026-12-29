@@ -238,12 +238,27 @@
     "pr": 321,
     "gueltigAb": "2026-12-30",
     "gueltigBis": "2027-01-05",
+    "gruppe": "pr321-6856.T-satz",
     "ticker": "6856.T",
     "board": "filter/universum",
     "feld": "aus",
     "op": "contains",
     "wert": "vor der Änderung der Aktienzahl vom 29.12.2026",
-    "grund": "Das leere Feld nennt seinen Grund auf Deutsch."
+    "grund": "Das leere Feld nennt seinen Grund auf Deutsch. Kommt ein Hoch auf neuer Grundlage, steht statt des Satzes der Abstand da."
+  },
+  {
+    "id": "pr321-6856.T-grund-neu",
+    "pr": 321,
+    "gueltigAb": "2026-12-30",
+    "gueltigBis": "2027-01-05",
+    "gruppe": "pr321-6856.T-satz",
+    "ticker": "6856.T",
+    "board": "filter/universum",
+    "feld": "d52",
+    "op": "between",
+    "min": -50,
+    "max": 0,
+    "grund": "Das leere Feld nennt seinen Grund auf Deutsch. Kommt ein Hoch auf neuer Grundlage, steht statt des Satzes der Abstand da."
   },
   {
     "id": "pr321-6856.T-q4",
@@ -298,13 +313,27 @@
     "pr": 321,
     "gueltigAb": "2026-12-30",
     "gueltigBis": "2027-01-05",
+    "gruppe": "pr321-BCM.VN-wert",
     "ticker": "BCM.VN",
     "board": "filter/universum",
     "feld": "mc",
     "op": "between",
     "min": 980000000,
     "max": 1267000000,
-    "grund": "Ab dem 30.12.2026 kommen 14 neue Aktien auf 100 alte. Mit der alten Zahl käme Yahoo auf rund 0,93 Mrd. USD, richtig waren am 29.12.2026 1,06 Mrd. USD."
+    "grund": "Ab dem 30.12.2026 kommen 14 neue Aktien auf 100 alte. Richtig waren am 29.12.2026 1,06 Mrd. USD; mit der alten Zahl käme Yahoo auf rund 0,93 Mrd. USD, deshalb liegt die Untergrenze bei 0,98. Die Aktie darf an einem Tag 7 Prozent fallen und verlor in der Woche davor rund 12 Prozent. Unter der Untergrenze belegt der Satz zur Handzeile, dass mit der neuen Zahl gerechnet oder kein Wert gezeigt wird."
+  },
+  {
+    "id": "pr321-BCM.VN-satz",
+    "pr": 321,
+    "gueltigAb": "2026-12-30",
+    "gueltigBis": "2027-01-05",
+    "gruppe": "pr321-BCM.VN-wert",
+    "ticker": "BCM.VN",
+    "board": "filter/universum",
+    "feld": "aus",
+    "op": "contains",
+    "muster": "aus 1\\.179\\.900\\.000 Aktien berechnet|wird Becamex ohne das Recht auf 14 neue Aktien",
+    "grund": "Ab dem 30.12.2026 kommen 14 neue Aktien auf 100 alte. Richtig waren am 29.12.2026 1,06 Mrd. USD; mit der alten Zahl käme Yahoo auf rund 0,93 Mrd. USD, deshalb liegt die Untergrenze bei 0,98. Die Aktie darf an einem Tag 7 Prozent fallen und verlor in der Woche davor rund 12 Prozent. Unter der Untergrenze belegt der Satz zur Handzeile, dass mit der neuen Zahl gerechnet oder kein Wert gezeigt wird."
   },
   {
     "id": "pr321-MSLOY-boersenwert",
@@ -326,9 +355,9 @@
     "feld": "aus",
     "zaehle": "weil das gespeicherte Hoch nicht zu unseren gespeicherten Schlusskursen passt",
     "op": "between",
-    "min": 17,
-    "max": 25,
-    "grund": "Der Filter liest dafür jetzt die Kurse des laufenden Tages. Am 29.12.2026 wären es 21 Notierungen statt 6 gewesen."
+    "min": 8,
+    "max": 45,
+    "grund": "Der Filter liest dafür die Kurse des laufenden Tages. Am 29.12.2026 waren es in der Nachrechnung 21 Notierungen statt 6. Die Zahl schwankt von Tag zu Tag ohne Fehler: Mit den Kursen vom 24., 28. und 29.12.2026 ergab eine zweite Nachrechnung 14, 26 und 23. Deshalb 8 bis 45 statt 20 Prozent um den Messwert; die alten 6 liegen darunter."
   },
   {
     "id": "pr321-GABRIEL.BO-d52",

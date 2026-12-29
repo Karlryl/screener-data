@@ -94,12 +94,13 @@ test('MSLOY has no market cap while the ratio of receipt to share is open, only 
 
 test('figures per old share: withheld exactly while they are on the old basis', () => {
   for (const [t, c] of Object.entries(CASES)) {
-    const count = guard.table[t].wrongShares[0], gaps = o => Object.keys(splitBasisGaps(snap(t, { quote: c.new, count, ...o }))).sort().join();
+    const count = guard.table[t].wrongShares[0], all = o => Object.keys(splitBasisGaps(snap(t, { quote: c.new, count, ...o }))).sort();
+    const gaps = o => all(o).filter(k => k !== 'sales').join(); // the sentence for P/S and EV/Sales comes with every split row, used only while both are empty
     assert.equal(gaps({}), 'd52', t + ': ratios of the pull before the split divide old by old and stay');
     assert.equal(gaps({ pulled: '2026-12-31' }), 'd52,dy,fpe,pe', t + ': a later pull still brings the old high');
     assert.equal(gaps({ pulled: '2026-12-31', high: c.high / c.factor }), 'dy,fpe,pe', t + ': the distance returns with the new high');
     assert.equal(gaps({ pulled: '2026-12-31', high: c.high / c.factor * 1.03 }), 'dy,fpe,pe', t + ': also with a rate some days off');
-    assert.equal(gaps({ quote: c.old, time: BEFORE }), '', t + ': price and high both per old share');
+    assert.deepEqual(all({ quote: c.old, time: BEFORE }), [], t + ': price and high both per old share');
     assert.ok(splitRow(snap(t, { quote: c.new, count })), t);
   }
   assert.deepEqual(splitBasisGaps({ meta: { ticker: 'AAPL' } }), {});
@@ -112,7 +113,7 @@ test('the filter shows the reasons and no value beside them; the valuation expor
   assert.deepEqual(validateUniverse(today, 1000), []);
   assert.deepEqual([row.d52, row.pe, row.fpe, row.dy, row.dySt], [undefined, 17.7, 21.4, 1.7, 'zahlt']);
   assert.ok(row.aus.includes('Abstand zum 52-Wochen-Hoch wird nicht gezeigt, weil das Hoch von Yahoo noch für die Aktie vor der Änderung der Aktienzahl vom 29.12.2026 gilt.'));
-  assert.equal(row.ps, undefined); assert.ok(row.aus.includes('P/S und EV/Sales werden nicht gezeigt, weil noch nicht geprüft ist, ob sie zur neuen Aktienzahl vom 29.12.2026 passen.'));
+  assert.equal(row.ps, undefined); assert.ok(row.aus.includes('P/S und EV/Sales werden nicht gezeigt, weil noch kein Wert vorliegt, der nachweislich zur neuen Aktienzahl vom 29.12.2026 passt.'));
   assert.equal(explained(row, 'd52'), true); assert.ok(!row.aus.includes('d52-implausible'));
   const right = feed({ count: count * c.factor })[1].rows[0];
   assert.equal(right.ps, 2.2); assert.ok(!right.aus.some(a => a.startsWith('P/S')), 'the vendor count is right: the multiple returns');
@@ -127,6 +128,47 @@ test('the filter shows the reasons and no value beside them; the valuation expor
   assert.ok(!buildFeed({ snapshots: [first], generatedAt: AT }).rows.some(r => r.q4), 'q4 per old share beside the new price');
   const [old] = feed({ quote: c.old, time: BEFORE });
   assert.equal(buildFeed({ snapshots: [old], generatedAt: AT }).rows[0].q4.length, 1);
+});
+
+test('basis of the price without a usable quote time: run day and price decide', () => {
+  for (const [t, c] of Object.entries(CASES)) {
+    const count = guard.table[t].wrongShares[0], old = '2026-12-25T21:00:00.000Z';
+    const gaps = (o, today) => Object.keys(splitBasisGaps(snap(t, { quote: c.new, count, ...o }), undefined, today)).filter(k => k !== 'sales').sort().join();
+    // The price is per new share: no time, a time before the ex-date (OTC lines keep the stamp of their last trade), an unreadable one.
+    for (const time of [null, old, 'n/a']) assert.equal(gaps({ time }), 'd52', `${t}: quote time ${time}`);
+    assert.equal(gaps({}, '2027-03-01'), 'd52', t + ': the row past its review date still names the basis');
+    const noCap = snap(t, { quote: c.new, count, pulled: '2026-12-30' }); // full pull of 30.12. without a market cap: no value, no time
+    noCap.marketCap = { value: null, source: 'yahoo_quoteSummary', confidence: 0, asOf: AT, missing: true };
+    assert.equal(Object.keys(splitBasisGaps(noCap)).filter(k => k !== 'sales').sort().join(), 'd52,dy,fpe,pe', t + ': full pull without a market cap');
+    const noRate = snap(t, { quote: c.new, count }); noRate.meta.reportingCurrencyOriginal = 'EUR'; delete noRate.meta.tradingFxRateApplied;
+    assert.ok(splitRow(noRate), t + ': no proven rate, no proven old basis');
+    assert.equal(gaps({ quote: c.old, time: old }), '', t + ': old price of an old quote with the old high');
+    const eve = new Date(Date.parse(EX(t)) - 86400000).toISOString().slice(0, 10);
+    assert.equal(gaps({}, eve), '', t + ': nothing before the ex-date');
+  }
+  // 14 new shares on 100 old ones: 25,500 VND is reached by the new share too, so only a quote before the ex-date proves the old one.
+  const bcm = (o, today) => Object.keys(splitBasisGaps(snap('BCM.VN', { quote: 26500, count: guard.table['BCM.VN'].wrongShares[0], ...o }), undefined, today)).join();
+  assert.equal(bcm({ time: '2026-12-31T08:00:00.000Z' }, '2026-12-31'), 'sales,d52'); assert.equal(bcm({ time: null }), 'sales,d52');
+  assert.equal(bcm({ time: '2026-12-29T07:45:06.000Z' }), '');
+  // With a factor of 2 and more a price above maxQuote is the old one, whatever its stamp says.
+  assert.equal(splitRow(snap('HRIBF', { quote: 131.57, count: guard.table.HRIBF.wrongShares[0], time: AT })), null);
+});
+
+test('P/S and EV/Sales keep their reason until a value for the new count comes', () => {
+  const SALES = 'P/S und EV/Sales werden nicht gezeigt, weil noch kein Wert vorliegt, der nachweislich zur neuen Aktienzahl vom 29.12.2026 passt.';
+  const t = '6856.T', c = CASES[t], old = guard.table[t].wrongShares[0];
+  const row = s => { const u = buildUniverse({ snapshots: [s], generatedAt: AT }); assert.deepEqual(validateUniverse(u, 1000), []); return u.rows[0]; };
+  // Day 1 emptied by the corrected cap (new price, old count) or by the withheld one (a count nobody knows), day 2 with the right count of Yahoo.
+  for (const [count, status] of [[old, 'corrected'], [old * 1.5, 'withheld']]) {
+    const s = snap(t, { quote: c.new, count });
+    assert.equal(guard.applyMarketCapGuard(s).status, status);
+    assert.ok(row(s).aus.includes(SALES), status);
+    s.marketCap = { value: c.new * c.fx * old * c.factor, source: 'yahoo_quote', asOf: AT, regularMarketTime: AT };
+    assert.equal(guard.applyMarketCapGuard(s).status, 'confirmed');
+    assert.equal(row(s).ps, undefined); assert.ok(row(s).aus.includes(SALES), status + ', then the count of Yahoo is right');
+    s.metrics.priceSales = { value: 2.3, asOf: AT }; // the next full pull
+    assert.equal(row(s).ps, 2.3); assert.ok(!row(s).aus.includes(SALES));
+  }
 });
 
 test('every split row carries what the mechanism needs, no other row has an old-basis high', () => {
