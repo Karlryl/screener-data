@@ -325,6 +325,12 @@ test('borrowing under repurchase facilities and bought-back options are no repur
   const bringBack = ['Payments to redeem common stock', 'Payment to redeeming stockholders', 'Redemption of 10,534,895 ordinary shares', 'Capital share redemptions', 'Purchase and retirement of Company stock', 'Redeemed shares', 'Redemption payment for Public Shares', 'Cash paid for stock redemption'];
   for (const label of bringBack) assert.equal(back(['Mine', label, 9, 1]), 9, label);
   for (const label of ['Payments to non-redeeming stockholders', 'Deferred share units redemption', 'Incentive units redeemed', 'Preferred share redemptions', 'Shares redeemed for employee tax withholdings']) assert.equal(back(['Mine', label, 9, 1]), 'not-on-the-statement', label);
+  for (const label of ['Redemption of limited partner units', 'Payments in connection with unit redemption, net']) {
+    assert.equal(back([BACK, 'Purchase of common stock', 80], ['Mine', label, 9, 1]), 80, label);
+    assert.equal(back(['Mine', label, 9, 1]), 'only-units-of-a-partnership', label);
+  }
+  // Metal handed out for shares is no cash.
+  assert.equal(back(['Mine', 'Gold bullion distributed for Shares redeemed', 9, 1]), 'not-on-the-statement');
   assert.deepEqual(bringBack.map((label) => H.isUsefulRow('CF', 'Mine', true, label)), bringBack.map(() => true));
 });
 
