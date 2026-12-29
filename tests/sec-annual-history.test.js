@@ -572,7 +572,7 @@ test('total debt: a row whose label names another liability is no borrowing, wha
 
 test('total debt: repurchase agreements stay out, and a row that mixes them with borrowings empties it', () => {
   assert.equal(sheetDebt([['SecuritiesSoldUnderAgreementsToRepurchaseAndSecuritiesLoaned', 'Repurchase agreements and securities lending payable', 7, 1]]), 50);
-  for (const label of ['Securities sold under agreements to repurchase and other short-term borrowings', 'Repurchase agreements and warehouse facilities']) assert.equal(sheetDebt([['RepurchaseAndOther', label, 7, 1]]), 'printed-debt-row-not-counted', label);
+  for (const label of ['Securities sold under agreements to repurchase and other short-term borrowings', 'Repurchase agreements and warehouse facilities', 'Credit facilities and repurchase agreements']) assert.equal(sheetDebt([['RepurchaseAndOther', label, 7, 1]]), 'printed-debt-row-not-counted', label);
 });
 
 test('total debt: a printed total of short-term borrowings holds the rows above it beside federal funds (0000705432-17-000014: 7,097 + 866,518 = 873,615)', () => {
