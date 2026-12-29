@@ -333,6 +333,8 @@ test('borrowing under repurchase facilities and bought-back options are no repur
   assert.equal(back(['ProceedsFromIssuanceOfCommonStock', 'Common stock equity issuance and purchases - net', 9]), 'only-net-of-issues');
   const certificates = ['StockRepurchasedDuringPeriodValue', 'Purchase of Sub-share Certificates in Certificates of Proprietary Interest'];
   assert.equal(back([...certificates, 9]), 9);
+  // That filing gives 2013 as -25,216,940 under this tag: two readings, so no amount.
+  assert.equal(back([...certificates, -25.21694]), 'payment-with-a-minus');
   assert.equal(H.isUsefulRow('CF', certificates[0], false, certificates[1]), true);
   assert.equal(back(['StockRepurchasedDuringPeriodValue', 'Cancellation of stock', 9]), 'not-on-the-statement');
   // Metal handed out for shares is no cash.
