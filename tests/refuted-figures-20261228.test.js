@@ -192,7 +192,8 @@ test('BILL: mixed today, and the fiscal year of August 2026 keeps the next three
     const year = { end: '2026-06-30', revenue: 1653160000 }, sec = { [CIK]: good(mixed, end) }, at = (rev, s = { ...sec[CIK], year }) => run(names.map((t) => packet(t, rev, end)), s ? { [CIK]: s } : {}, Object.fromEntries(names.map((t) => [t, good(rev, end)])), day).out;
     for (const [what, rev, s] of [['mixed', mixed], ['four quarters, two on the old rule', mixed - 169 * M], ['entry without its year', mixed, sec[CIK]], ['year without an amount', mixed, { ...sec[CIK], year: { end: '2026-06-30' } }], ['new filing not read yet', mixed - 347604000, today], ['no entry', mixed - 347604000, null]]) {
       const out = at(rev, s); for (const t of names) assert.deepEqual(shown(out[t], held), Array(5).fill(null), `${end} ${what} ${t}`);
-      assert.match(reasons(out.BILL)[0], new RegExp(`bis ${end.split('-').reverse().join('\\.')} nicht auf einheitlicher Grundlage belegt ist\\.`));
+      const period = s === today ? 'Zwölfmonatsumsatz' : `Umsatz der zwölf Monate bis ${end.split('-').reverse().join('.')}`; // the filing names another period than packet and Yahoo row
+      assert.ok(reasons(out.BILL).some((x) => x.includes('P/S') && x.includes(`weil der verwendete ${period} nicht auf einheitlicher Grundlage belegt ist.`)), `${what}: ${reasons(out.BILL).join()}`);
     }
     const repaired = at(mixed - 347604000); for (const t of names) assert.deepEqual(shown(repaired[t], RATIOS), [1.6, 2.1], `${end} repaired ${t}`); assert.ok(shown(repaired.BILL)[0] > 20);
     const recast = at(mixed - 347604000, { ...good(mixed - 347604000, end), year: { end: '2026-06-30', revenue: 1305556000 } }); assert.deepEqual(shown(recast.BILL, held).slice(1), [1.6, 2.1, 60, 20], 'the year itself printed anew');
@@ -201,27 +202,45 @@ test('BILL: mixed today, and the fiscal year of August 2026 keeps the next three
   for (const t of names) assert.equal(shown(full[t], held).filter((x) => x === null).length, 0, 'August 2027: the new year is on one rule ' + t);
 });
 
-test('BILL: the newest period known for the firm opens the window, also when the quarter list of the packet lags or is missing', () => {
+test('BILL: a mixed sum stays empty whatever quarter packet and stores name; the sentence names a period only while all agree on it', () => {
   const r = row('BILL'), CIK = r.cik, names = r.listings, held = [...RATIOS, 'grossMargin', 'ebitdaMargins'], all = [1.6, 2.1, 60, 20], none = [null, null, null, null];
   const mixed = 1729844000, fixed = mixed - 347604000, dec = '2026-12-31', year = { end: '2026-06-30', revenue: 1653160000 }, sec = { ...entry(mixed, dec), year }, old = { ...entry(r.revenue, r.end), year };
   const at = (rev, end, s, v, day = '2027-02-12') => run(names.map((t) => packet(t, rev, end)), s ? { [CIK]: s } : {}, v ? Object.fromEntries(names.map((t) => [t, v])) : {}, day).out;
   for (const end of ['2026-09-30', null, dec]) {
     for (const [what, s, v] of [['both stores new', sec, entry(mixed, dec)], ['only the SEC entry new', sec, old], ['only the Yahoo row new', old, entry(mixed, dec)]]) {
       const out = at(mixed, end, s, v); for (const t of names) assert.deepEqual(shown(out[t], held), none, `${t} ${what}, quarter ${end}`);
-      assert.ok(reasons(out.BILL).some((x) => /P\/S.* bis 31\.12\.2026 nicht auf einheitlicher Grundlage belegt ist\./.test(x)), reasons(out.BILL).join());
+      const why = reasons(out.BILL).filter((x) => x.includes('P/S')), agreed = end === dec && what === 'both stores new'; assert.equal(why.length, 1);
+      assert.ok(why[0].includes(agreed ? 'weil der verwendete Umsatz der zwölf Monate bis 31.12.2026 nicht auf' : 'weil der verwendete Zwölfmonatsumsatz nicht auf'), `${what}, quarter ${end}: ${why[0]}`);
     }
     for (const t of names) assert.deepEqual(shown(at(fixed, end, sec, entry(mixed, dec))[t], held), all, `${t}: proved by the SEC sum less the offset, quarter ${end}`);
     for (const t of names) assert.deepEqual(shown(at(1344880000, end, sec, entry(mixed, dec))[t], held), all, `${t}: the checked right sum to September, quarter ${end}`);
   }
-  // A new annual report ends the window; a packet whose quarter list still lags is shown once its revenue is the sum of that report.
-  const june = entry(1480 * M, '2027-06-30'); assert.deepEqual(shown(at(1480 * M, '2027-03-31', june, june, '2027-08-25').BILL, held), all); assert.deepEqual(shown(at(1750 * M, '2027-03-31', june, june, '2027-08-25').BILL, held), none);
-  assert.deepEqual(shown(at(1500 * M, '2027-09-30', june, null, '2027-11-12').BILL, held), all, 'the row has ended');
+  // May 2027: the filing to March is read, the packet still carries list and revenue to December.
+  const may = reasons(at(mixed, dec, { ...entry(1740 * M, '2027-03-31'), year }, entry(mixed, dec), '2027-05-11').BILL).filter((x) => x.includes('P/S')); assert.equal(may.length, 1); assert.ok(!/ bis 31\.(12|03)\./.test(may[0]), may[0]);
 });
 
-test('BILL: a fiscal year printed anew proves its own sum only', () => {
-  const CIK = row('BILL').cik, dec = '2026-12-31', sec = { ...entry(1382 * M, dec), year: { end: '2026-06-30', revenue: 1305556000 } }, at = (rev) => run([packet('0M5.DE', rev, dec)], { [CIK]: sec }, { '0M5.DE': entry(rev, dec) }, '2027-02-12').out['0M5.DE'];
-  assert.deepEqual(shown(at(1382 * M)), [10, 1.6, 2.1]); assert.deepEqual(shown(at(1730 * M), RATIOS), [null, null]);
-  assert.ok(reasons(at(1730 * M)).some((x) => /^P\/S.* bis 31\.12\.2026 nicht auf einheitlicher Grundlage/.test(x)), reasons(at(1730 * M)).join());
+test('BILL at the end of the window: no quarter end lets a revenue pass, a store of the next annual report or a later one does', () => {
+  const r = row('BILL'), CIK = r.cik, names = r.listings, held = [...RATIOS, 'grossMargin', 'ebitdaMargins'], all = [1.6, 2.1, 60, 20], none = [null, null, null, null];
+  const mar = '2027-03-31', jun = '2027-06-30', sep = '2027-09-30', mixed = 1773600000, right = 1476 * M, march = { ...entry(mixed, mar), year: { end: '2026-06-30', revenue: 1653160000 } }, june = entry(right, jun);
+  const at = (rev, end, s, v, day = '2027-08-23') => run(names.map((t) => packet(t, rev, end)), s ? { [CIK]: s } : {}, v ? Object.fromEntries(names.map((t) => [t, v])) : {}, day).out;
+  const is = (want, out, what) => { for (const t of names) assert.deepEqual(shown(out[t], held), want, `${t}: ${what}`); };
+  for (const [stores, s, v] of [['both at June', june, june], ['both at March', march, entry(mixed, mar)], ['SEC at June', june, entry(mixed, mar)], ['Yahoo at June', march, june], ['none', null, null], ['Yahoo says June over the sum to March', march, entry(mixed, jun)]]) for (const end of [jun, sep, mar, null]) {
+    const out = at(mixed, end, s, v); is(none, out, `mixed sum, quarter ${end}, stores ${stores}`);
+    const named = end === mar && stores === 'both at March', why = reasons(out.BILL).filter((x) => x.includes('P/S')); assert.equal(why.length, 1); assert.equal(/ bis \d\d\./.test(why[0].split(' BILL zieht')[0]), named, why[0]);
+  }
+  for (const end of [jun, mar, null]) for (const [s, v] of [[june, june], [june, entry(mixed, mar)], [march, june], [null, june], [june, null]]) is(all, at(right, end, s, v), `right sum to June, quarter ${end}, one store proves it`);
+  is(none, at(1653160000, '2026-06-30', march, null, '2027-05-14'), 'the refuted fiscal year itself, once a later report is known');
+  is(none, at(right, jun, march, entry(mixed, mar)), 'no store of that period yet'); is(none, at(1500 * M, sep, june, null, '2027-11-12'), 'the next quarter, no store of it yet');
+  is(all, at(1500 * M, sep, june, entry(1500 * M, sep), '2027-11-12'), 'the Yahoo row of the next quarter'); is(all, at(1500 * M, sep, { ...entry(1500 * M, sep), year: june }, june, '2027-11-12'), 'the filing of the next quarter');
+  is(none, at(1382240000, '2026-12-31', null, entry(1382240000, '2026-12-31'), '2027-02-12'), 'inside the window a Yahoo row alone proves nothing');
+});
+
+test('BILL: a fiscal year printed anew proves its own sum only, for the ratios and for the margin of the Yahoo row', () => {
+  const CIK = row('BILL').cik, dec = '2026-12-31', cash = { ocf: 350 * M, capex: 50 * M }, right = 1385.8 * M, sec = { ...entry(right, dec, cash), year: { end: '2026-06-30', revenue: 1305556000 } };
+  const at = (t, rev) => run([packet(t, rev, dec)], { [CIK]: sec }, { [t]: entry(rev, dec, cash) }, '2027-02-12').out[t];
+  for (const t of ['BILL', '0M5.DE']) assert.deepEqual(shown(at(t, right)), [21.65, 1.6, 2.1], t);
+  assert.deepEqual(shown(at('BILL', 1733.4 * M)), [21.65, null, null], 'the margin of the filing, not 17.31 of the mixed Yahoo row'); assert.deepEqual(shown(at('0M5.DE', 1733.4 * M)), [null, null, null]);
+  assert.ok(reasons(at('BILL', 1733.4 * M)).some((x) => /^P\/S.* bis 31\.12\.2026 nicht auf einheitlicher Grundlage/.test(x)));
 });
 
 test('BILL: the revenue of the packet moves on before its quarter list and both stores do; the sentence names no period', () => {
