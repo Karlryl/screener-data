@@ -1588,7 +1588,7 @@ Der Zwölfmonatsumsatz ist das letzte Geschäftsjahr plus die Monate dieses Jahr
 
 Leer bleibt auch die Bruttomarge von Hecla Mining mit fünf Notierungen (gezeigt 61,8 %; nach den Berichten 65,3 % ohne die verkaufte Mine, 63,7 % mit ihr bis zum Verkauf) und von Vistance (gezeigt 47,0 %, nach den Berichten 44,7 %). Die übrigen Kennzahlen von Hecla hält die Handtabelle aus #307.
 
-Die FCF-Marge von Middleby (11,1 gegen 11,3) und Myers (9,5 gegen 9,7) bleibt stehen, weil sie höchstens 2 % neben der richtigen liegt. Etsy bleibt ganz stehen (3.010,1 gegen 3.012,3). Eine Zeile gilt nur für ihren Zeitraum und ihren Betrag und endet mit dem nächsten Bericht von selbst, bei BILL erst mit dem Jahresbericht vom August 2027. Regeln und die Tage zum Nachsehen (zuerst Montag, 01.02.2027) stehen in `docs/refuted-figures.md`.
+Die FCF-Marge von Middleby (11,1 gegen 11,3) und Myers (9,5 gegen 9,7) bleibt stehen, weil sie höchstens 2 % neben der richtigen liegt. Etsy bleibt ganz stehen (3.010,1 gegen 3.012,3). Eine Zeile gilt nur für ihren Zeitraum und ihren Betrag und endet mit dem nächsten Bericht von selbst, bei BILL erst mit dem Jahresbericht vom August 2027. Seit dem 29.12.2026 bleiben die Kennzahlen auch dann leer, wenn das Paket schon ein neueres oder gar kein Quartal nennt, sein Umsatz aber noch genau die widerlegte Summe ist (so stand es bei Hecla am 06.08.2026). Regeln und die Tage zum Nachsehen (zuerst Montag, 01.02.2027) stehen in `docs/refuted-figures.md`.
 
 ## 28.12.2026: Dreijahreswachstum mit einem verkauften Geschäft nur im ersten Jahr
 
@@ -1610,7 +1610,7 @@ Nach einem Verkauf druckt der Jahresbericht die letzten drei Jahre ohne das Gesc
 | Callaway | -19,8 | mindestens -5,6 |
 | Dana | -9,6 | etwa 1,3 |
 | Global Payments | -5,0 | etwa 4,6 |
-| Kimberly-Clark | -6,6 | etwa -0,2 |
+| Kimberly-Clark | -6,6 | -1,0 |
 | LyondellBasell | -15,8 | etwa -8,6 |
 | VSE | 18,4 | 39,7 |
 | Crown Castle | -15,2 | -5,2 |
@@ -1633,5 +1633,7 @@ Nach einem Verkauf druckt der Jahresbericht die letzten drei Jahre ohne das Gesc
 | Owens Corning | 1,2 | nicht bekannt |
 
 Bei den letzten drei ist belegt, dass die beiden Jahre verschieden abgegrenzt sind, nicht aber, wie groß das Geschäft 2022 war. Der Bericht für 2022 nennt es als laufend, und das neu gedruckte Jahr 2023 zeigt sein Gewicht (1.021, 476,6 und 1.305 Mio. USD).
+
+Kimberly-Clark am 29.12.2026 berichtigt (vorher „etwa -0,2“, gerechnet mit der ganzen Sparte von 3.651,0 Mio. USD): Die Meldung an die SEC vom 04.12.2025 druckt 2022 ohne das abgegebene Geschäft, 16.952 statt 20.175 Mio. USD.
 
 Nicht belegt und deshalb weiter gezeigt: Lionsgate (Starz steckt nicht im ersten Jahr), Penske Automotive und BKV (Zukauf, kein Verkauf), Green Brick (berichtigt sind nur die Jahre ab 2023).
