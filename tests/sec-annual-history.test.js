@@ -544,6 +544,15 @@ test('capex: a bought property with nothing beside it stands; capital expenditur
   assert.equal(investing([['PaymentsForRedevelopment', 'Redevelopment', 81619, 1], kept]), 'several-rows-of-investment');
 });
 
+test('software in a further row: called capital expenditures it counts, mixed with equipment it empties the sum, alone it is no capex', () => {
+  const part = 'may-be-one-part-of-the-capital-expenditures';
+  // Sonim 10-K 0001564590-20-013676: equipment 992, tooling and software 364 thousand in 2019.
+  assert.equal(investing([[PPE, 'Purchase of property and equipment', 992], ['PaymentsForSoftware', 'Development of tooling and purchased software licenses', 364]]), part);
+  assert.equal(investing([[PPE, 'Purchase of property and equipment', 992], ['PaymentsForSoftware', 'Development of tooling and purchased software licenses', 0]]), 992);
+  assert.equal(investing([[PPE, 'Purchases of property, equipment and software', 992]]), 992);
+  assert.equal(investing([[PPE, 'Purchase of software', 364]]), 'label-and-tag-disagree');
+});
+
 test('capex: a further row without an amount is a nought where another column of the report has one, a minus leaves the field empty', () => {
   const more = { more: [OWN, PPE].map((t) => [t, ...Y(2019), 7]) }, rows = (v) => [[PPE, 'Capital expenditures', 10], [OWN, 'Purchase of aircraft', v, 1]];
   assert.equal(investing(rows(undefined), more), 10);

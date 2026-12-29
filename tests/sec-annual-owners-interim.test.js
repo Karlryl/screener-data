@@ -206,6 +206,99 @@ test('"none" is said only where every report that prints the year says so', () =
   assert.equal(why(row, 'minorityInterest', '2021-12-31'), 'not-on-the-statement');
 });
 
+// "None" and the rows that might be it. Labels and amounts are those of the named filings; the rows around them are made up.
+
+test('a row that names a business counts whatever qualifies the price', () => {
+  // Novanta 10-K 0000950170-24-021689: 21,565 thousand in 2022.
+  assert.equal(bought(['NovtBusinesses', 'Acquisition of businesses, net of cash acquired and working capital adjustments', 21565, 1]), 21565);
+  // Century Casinos 10-K 0000911147-20-000011: 96,629 thousand in 2019. Group 1 Automotive 10-K 0001031203-22-000007: 1,099.6 million in 2021.
+  assert.equal(bought([BOUGHT, 'Acquisition of Mountaineer Casino, Racetrack & Resort, Century Casino Cape Girardeau and Century Casino Caruthersville (net of cash acquired) (Note 3)', 96629]), 96629);
+  assert.equal(bought([BOUGHT, "Cash paid for acquisitions, net, including repayment of sellers' floorplan notes payable of $65.2, $0.0 and $25.2, respectively", 1099.6]), 1099.6);
+  assert.equal(bought([BOUGHT, 'Acquisition of Royston, EMI and CBH, net of cash acquired, and shares used in acquisition', 90]), 90);
+  assert.equal(bought([BOUGHT, 'Payment for acquisitions, net of cash acquired - Note B', 90]), 90);
+  // Envision Healthcare 10-K 0001678531-17-000044: 394.3 million paid, 165.8 million of cash came in by the merger; "(see Notes 1 and 4)" names no note that was bought.
+  assert.equal(bought([BOUGHT, 'Acquisitions and related expenses, net of cash acquired', 394.3], [CAME, 'Increase in cash due to merger (see Notes 1 and 4)', 165.8]), 228.5);
+});
+
+test('a row that might be a business forbids to say "none", and does no harm beside a counted one', () => {
+  // Charter Communications 10-K 0001091667-17-000030: "Purchases of cable systems, net" of 28,810 million in 2016.
+  assert.equal(bought(['CableSystems', 'Purchases of cable systems, net', 28810, 1]), 'row-of-unclear-meaning');
+  assert.equal(bought([BOUGHT, 'Acquisitions', 90], ['CableSystems', 'Purchases of cable systems, net', 28810, 1]), 90);
+  assert.equal(bought(['CableSystems', 'Purchases of cable systems, net', 0, 1]), 'not-on-the-statement');
+  assert.equal(bought(['CableSystems', 'Purchases of cable systems, net', undefined]), 'printed-row-without-a-figure');
+  assert.equal(bought(['PaymentsToAcquireRealEstate', 'Purchases of hospitals', 90]), 'not-on-the-statement');
+  assert.equal(bought(['PaymentsToAcquireProductiveAssets', 'Acquisitions of A and B', 90]), 'row-of-unclear-meaning');
+  // A name under a tag for things may be a firm, so it empties the sum of the others; a legal form shows a firm, a small letter a thing.
+  assert.equal(bought([BOUGHT, 'Acquisitions', 90], ['PaymentsToAcquireIntangibleAssets', 'Acquisition of Van\'s', 25]), 'row-of-unclear-meaning');
+  assert.equal(bought([BOUGHT, 'Acquisitions', 90], ['PaymentsToAcquireInvestments', 'Acquisition of Surgalign SPV, Inc.', 17]), 107);
+  assert.equal(bought([BOUGHT, 'Acquisitions', 90], ['PaymentsToAcquireEquityMethodInvestments', 'Acquisition of B, Inc.', 17]), 'row-of-unclear-meaning');
+  assert.equal(bought([BOUGHT, 'Acquisitions', 90], ['PaymentsToAcquireIntangibleAssets', 'Acquisition of tradenames', 25]), 90);
+  assert.equal(bought(['PaymentsToAcquireProductiveAssets', 'Cash paid for acquisitions', 25]), 25);
+  assert.equal(bought(['PaymentsToAcquireRealEstate', 'Cash paid for acquisitions', 25]), 'row-of-unclear-meaning');
+  // Rights are no business, unless cash came with them (Churchill Downs 10-K 0000020212-26-000025).
+  assert.equal(bought([BOUGHT, 'Acquisitions', 90], ['Mine', 'Acquisition of apparel rights', 25, 1]), 90);
+  assert.equal(bought([BOUGHT, 'Acquisitions', 90], ['PaymentsToAcquireIntangibleAssets', 'Acquisition of gaming rights, net of cash acquired', 25]), 115);
+  assert.equal(bought([BOUGHT, 'Acquisitions', 90], ['PaymentsToAcquirePropertyPlantAndEquipment', 'Acquisitions from B Energy Corporation', 25]), 90);
+  assert.equal(bought(['PaymentsToAcquireInterestInSubsidiariesAndAffiliates', 'Investment in affiliate', 90]), 'row-of-unclear-meaning');
+  // The label says a business, the tag a change of working capital or receipts.
+  assert.equal(bought(['IncreaseDecreaseInOtherOperatingCapitalNet', 'Acquisition of business, net of cash acquired', 90]), 'label-and-tag-disagree');
+  assert.equal(bought(['ProceedsFromOther', 'Acquisition of business B', 90, 1]), 'direction-of-the-payment-not-shown');
+  for (const [tag, label] of [['PaymentsToAcquireEquityMethodInvestments', 'Investments in unconsolidated affiliates'], ['PaymentsToAcquireInvestments', 'Purchases of marketable securities'], ['PaymentsToAcquireSoftware', 'Purchase of software licenses'], ['PaymentsToAcquireProductiveAssets', 'Capital expenditures']]) assert.equal(bought([tag, label, 90]), 'not-on-the-statement', label);
+});
+
+test('dividends: a plain name under another tag, and the shareholders together with others', () => {
+  // EastGroup Properties 10-K 0000049600-23-000021: 193,936 thousand. MFA Financial 10-K 0001055160-22-000005: 156,140 thousand.
+  assert.equal(paid(['PaymentsOfOrdinaryDividends', 'Distributions paid to stockholders (not including dividends accrued)', 193936]), 193936);
+  assert.equal(paid([DIV_COMMON, 'Dividends paid on common stock and dividend equivalents', 156140], [PREF, 'Dividends paid on preferred stock', 32875]), 156140);
+  // Camden 10-K 0000906345-23-000008.
+  assert.equal(paid([DIV, 'Distributions to common shareholders and non-controlling interests', 396822]), 'together-with-other-payments');
+  assert.equal(paid([DIV, 'Dividends paid (includes noncontrolling interest distributions of $5.1)', 50]), 'together-with-other-payments');
+  assert.equal(paid(['ProceedsFromRecoveryOfDividends', 'Recovery of dividends paid', 30, 1]), 'direction-of-the-payment-not-shown');
+  assert.equal(paid(['ProceedsFromRelatedPartyDebt', 'Dividends paid', 30]), 'label-and-tag-disagree');
+  assert.equal(paid(['PaymentsToMinorityShareholders', 'Distributions to noncontrolling interests', 5]), 'not-on-the-statement');
+});
+
+test('repurchases: words about the programme, the cost and the notes change nothing', () => {
+  // Comcast 10-K 0001166691-23-000010: 13,328 million. Union Pacific 10-K 0000100885-25-000042: 1,505 million. Weyerhaeuser 10-K 0001564590-20-004822: 60 million. East West Bancorp 10-K 0001104659-14-015311: 199,992 thousand.
+  for (const [label, v] of [['Repurchases of common stock under repurchase program and employee plans', 13328], ['Share repurchase programs (Note 18)', 1505], ['Repurchases of common shares (Note 15)', 60], ['Repurchase of shares of treasury stock pursuant to the Stock Repurchase Plan', 199992]]) assert.equal(back([BACK, label, v]), v, label);
+  for (const label of ['Purchase of common stock, at cost', 'Purchases at cost of treasury stock', 'Common stock purchased under the share repurchase program']) assert.equal(back(['Mine', label, 9, 1]), 9, label);
+  // Central Garden & Pet 10-K 0000887733-22-000017.
+  assert.equal(back([BACK, 'Repurchase of common stock, including shares surrendered for tax withholding', 62287]), 'together-with-withheld-taxes');
+  assert.equal(back(['Mine', 'Repurchases of common stock and share-based awards withheld for payment of withholding tax requirements', 9, 1]), 'together-with-withheld-taxes');
+  assert.equal(back(['Mine', 'Repurchase of restricted shares and awards for tax withholdings', 9, 1]), 'not-on-the-statement');
+});
+
+test('borrowing under repurchase facilities and bought-back options are no repurchased shares', () => {
+  for (const [tag, label, own] of [['Mine', 'Proceeds from warehouse repurchase facilities', 1], ['Mine', 'Repayment of warehouse repurchase facilities', 1], ['Mine', 'Repurchase program borrowings', 1], ['Mine', 'Stock option buyback', 1], ['RepaymentsOfDebt', 'Repurchase of senior notes', 0]]) assert.equal(back([tag, label, 80, own]), 'not-on-the-statement', label);
+  assert.equal(back(['ProceedsFromRepurchaseOfEquity', 'Common stock', 80]), 'only-net-of-issues');
+});
+
+test('outside owners in a subsidiary’s preferred stock: a row, and not a clear one', () => {
+  // Hawaiian Electric Industries 10-K 0000354707-23-000032: 34,293 thousand between the liabilities and the equity.
+  assert.equal(sheetOf([['TemporaryEquityCarryingAmountIncludingPortionAttributableToNoncontrollingInterests', 'Preferred stock of subsidiaries - not subject to mandatory redemption', 34293], [EQ, 'Total shareholders’ equity', 900]], 'minorityInterest'), 'row-of-unclear-meaning');
+});
+
+test('a row whose figures the sets give to a part of the filer is printed, not missing', () => {
+  const at = (statement, tag, label, field, cell) => {
+    const facts = [['Assets', null, '2020-12-31', 1000], ['IncomeTaxExpenseBenefit', ...Y(2020), 7], ...[OPS, INV, FIN].map((t) => [t, ...Y(2020), 5])];
+    const rows = [['BS', 1, 0, 'Assets', 'Total assets'], ['BS', 9, 0, 'Liabilities', 'Total liabilities'], ['BS', 12, 0, EQ, 'Total equity'], ['CF', 1, 0, OPS, OPS], ['CF', 9, 0, INV, INV], ['CF', 19, 0, FIN, FIN], [statement, statement === 'CF' ? 15 : 5, 1, tag, label]];
+    return why(run([report('10-K', '2021-02-15', facts, rows, [[tag, '2020-12-31', statement === 'CF' ? 1 : 0, 'USD', cell, 40]])]), field);
+  };
+  assert.equal(at('CF', 'Mine', 'Dividends paid', 'dividendsPaid', '~other'), 'printed-row-without-a-figure');
+  assert.equal(at('BS', 'Mine', 'Long-term debt', 'totalDebt', '~other'), 'printed-row-without-a-figure');
+});
+
+test('debt and operating income: "none" needs every report, and a row of that name under another tag is one', () => {
+  const one = (y, sheet, results = []) => report('10-K', (y + 1) + '-02-15', [['Assets', null, y + '-12-31', 1000], ['Assets', null, (y - 1) + '-12-31', 1000], ['Liabilities', null, y + '-12-31', 100], ['Liabilities', null, (y - 1) + '-12-31', 100], ['IncomeTaxExpenseBenefit', ...Y(y), 7], ['IncomeTaxExpenseBenefit', ...Y(y - 1), 7], ...results.map(([t, , v]) => [t, ...Y(y), v])],
+    [['BS', 1, 0, 'Assets', 'Total assets'], ...sheet, ['BS', 9, 0, 'Liabilities', 'Total liabilities'], ['IS', 9, 0, 'IncomeTaxExpenseBenefit', 'Income taxes'], ...results.map(([t, l, , own], i) => ['IS', i + 1, own || 0, t, l])]);
+  const row = run([one(2020, []), one(2021, [['BS', 5, 0, 'LongTermDebtNoncurrent', 'Long-term debt']])]);
+  assert.notEqual(why(row, 'totalDebt', '2020-12-31'), 'no-debt-on-the-statement');
+  assert.equal(why(run([one(2020, []), one(2021, [])]), 'totalDebt', '2020-12-31'), 'no-debt-on-the-statement');
+  assert.equal(why(run([one(2020, [], [['GrossProfit', 'Operating income', 30]])]), 'operatingIncome'), 'label-and-tag-disagree');
+  assert.equal(why(run([one(2020, [], [['GrossProfit', 'Gross profit', 30]])]), 'operatingIncome'), 'no-such-line-on-the-statement');
+  assert.equal(why(run([one(2020, [], [['OtherNonoperatingIncomeExpense', 'Interest and other income (expense), net', 30]])]), 'interestExpenseNet'), 'together-with-other-items');
+});
+
 test('net income with the part of the outside owners', () => {
   const at = (other, sheet = [[EQ, 'Equity', 900]]) => sheetOf(sheet, 'netIncomeAll', other), with50 = [[EQ, 'Equity', 900], [NCI, 'Noncontrolling interests', 50], [EQ_ALL, 'Total equity', 950]];
   assert.equal(at({ ProfitLoss: 80, NetIncomeLoss: 75 }, with50), 80);
