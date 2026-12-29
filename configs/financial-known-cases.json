@@ -37234,6 +37234,113 @@
   ],
   "reviewHolds": [
     {
+      "caseId": "lici-ns-kuv-20261229",
+      "ticker": "LICI.NS",
+      "listingAliases": [],
+      "metrics": [
+        "priceSales"
+      ],
+      "recheckBy": "2027-01-29",
+      "revision": "2026-12-29-split",
+      "verifiedAt": "2026-12-29",
+      "reason": "P/S wird nicht gezeigt, weil Yahoo bei LIC mit der halben Aktienzahl gerechnet hat. Seit den Gratisaktien vom Juni 2026 gibt es 12,65 statt 6,32 Mrd. Aktien, das P/S von 0,26 müsste rund doppelt so hoch sein.",
+      "vendorSeen": "Export of 29.12.2026: P/S 0.26 from the full pull of 15.12., when the vendor used 6,324,997,701 shares; market cap 54.56 bn USD over trailing revenue 110.92 bn USD is 0.49. EV/Sales 0.52 of the same pull rests on the right count and stays. P/E and forward P/E were not checked against the reports of the firm.",
+      "reviewByReason": "Next full pull in January 2027: compare the vendor P/S with market cap over the twelve-month revenue; remove the row once they agree.",
+      "sources": [
+        {
+          "url": "https://licindia.in/documents/d/guest/outcome_10_13042026",
+          "form": "Life Insurance Corporation of India, outcome of the board meeting, letter to BSE and NSE",
+          "published": "2026-04-13",
+          "verifiedAt": "2026-12-29",
+          "unit": "shares",
+          "page": "2 (annexure A, item 6)",
+          "quote": "divided into 1264,99,95,402 equity shares of ₹ 10/- each"
+        }
+      ]
+    },
+    {
+      "caseId": "lici-bo-altstand-20261229",
+      "ticker": "LICI.BO",
+      "listingAliases": [],
+      "metrics": [
+        "priceSales",
+        "pe",
+        "forwardPE",
+        "dividendYield",
+        "payoutRatio",
+        "fiftyTwoWeekHigh",
+        "quarterlyEps"
+      ],
+      "recheckBy": "2027-01-29",
+      "revision": "2026-12-29-split",
+      "verifiedAt": "2026-12-29",
+      "reason": "P/S, P/E, Forward P/E, Dividendenrendite, Ausschüttungsquote, Abstand zum 52-Wochen-Hoch und Quartalsgewinne je Aktie werden nicht gezeigt, weil Yahoo für die Notierung von LIC in Mumbai noch Angaben aus der Zeit vor den Gratisaktien vom Juni 2026 führt (eine neue je alte Aktie).",
+      "vendorSeen": "Snapshot of run 52491796363, full pull of 13.11.2026: most recent quarter 2025-09-30, 52-week high 10.40 USD at a price of 4.30 USD (live 29.12.: 908.45 INR, the line on the National Stock Exchange has 454.00), P/E 4.95 against 8.48 there, forward P/E 4.40 against 7.08, yield 1.44 against 2.43, P/S 0.28 on half the share count.",
+      "reviewByReason": "Compare with LICI.NS after the next full pull; remove the row once both lines carry the same per-share figures.",
+      "sources": [
+        {
+          "url": "https://licindia.in/documents/d/guest/outcome_10_13042026",
+          "form": "Life Insurance Corporation of India, outcome of the board meeting, letter to BSE and NSE",
+          "published": "2026-04-13",
+          "verifiedAt": "2026-12-29",
+          "unit": "shares",
+          "page": "2 (annexure A, item 6)",
+          "quote": "divided into 1264,99,95,402 equity shares of ₹ 10/- each"
+        }
+      ]
+    },
+    {
+      "caseId": "msloy-split-20261229",
+      "ticker": "MSLOY",
+      "listingAliases": [],
+      "metrics": [
+        "dividendYield",
+        "fiftyTwoWeekHigh"
+      ],
+      "recheckBy": "2027-01-29",
+      "revision": "2026-12-29-split",
+      "verifiedAt": "2026-12-29",
+      "reason": "Dividendenrendite und Abstand zum 52-Wochen-Hoch werden nicht gezeigt, weil bei Mitsui O.S.K. Lines am 29.12.2026 aus einer alten Aktie drei neue wurden und nicht belegt ist, wie das US-Papier darauf umgestellt wird.",
+      "vendorSeen": "Snapshot of run 52491796363: price 22.48 USD (28.12.), high 25.33 USD (pull of 24.12.), two receipts per old share. Whether the receipt price falls to a third depends on the depositary bank; no notice was found on 29.12.2026.",
+      "reviewByReason": "Read the notice of the depositary bank, then replace this row and the market-cap hold in configs/share-count-hand-table.json.",
+      "sources": [
+        {
+          "url": "https://www2.jpx.co.jp/disc/91040/140120261104564861.pdf",
+          "form": "Mitsui O.S.K. Lines, notice of the share split (Japanese)",
+          "published": "2026-11-09",
+          "verifiedAt": "2026-12-29",
+          "unit": "shares",
+          "page": "1 (item 1 (2))",
+          "quote": "１株につき３株の割合をもって分割いたします"
+        }
+      ]
+    },
+    {
+      "caseId": "gabriel-bo-alter-kurs-20261229",
+      "ticker": "GABRIEL.BO",
+      "listingAliases": [],
+      "metrics": [
+        "fiftyTwoWeekHigh"
+      ],
+      "recheckBy": "2027-01-29",
+      "revision": "2026-12-29-split",
+      "verifiedAt": "2026-12-29",
+      "reason": "Abstand zum 52-Wochen-Hoch wird nicht gezeigt, weil der gespeicherte Kurs dieser Notierung vom 30.10.2026 stammt. Maßgeblich ist die Notierung GABRIEL.NS.",
+      "vendorSeen": "Snapshot of run 52491796363: price 1,418.85 INR, the close of 30.10.2026, beside the market cap that is held; own close of 29.12.2026: 1,480.35. Shown would be -1.48, live is -12.42 (high 1,690.25 INR). Until 29.12. lib/high52-check.js withheld it only because the old price happened to lie near the close of 24.12.",
+      "reviewByReason": "Remove the row once the snapshot carries a price of the current run (its market-cap hold ends or the price-only pull refreshes held listings).",
+      "sources": [
+        {
+          "url": "https://finance.yahoo.com/quote/GABRIEL.BO/history/",
+          "form": "Yahoo Finance, Tageskurse von GABRIEL.BO",
+          "published": "2026-12-29",
+          "verifiedAt": "2026-12-29",
+          "unit": "INR",
+          "page": "Schlusskurs vom 30.10.2026",
+          "quote": "1,418.85"
+        }
+      ]
+    },
+    {
       "caseId": "paradeep.ns-fcf-umsatz-20261228",
       "ticker": "PARADEEP.NS",
       "listingAliases": [

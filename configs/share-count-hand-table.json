@@ -9,7 +9,8 @@
     "P205: withholdUnverified rows require validFrom, a German reason and proven USD quotes. Unknown or overdue values are withheld with a warning on expiry. _holds contains source-backed cases without a reproducible replacement; it also requires reviewBy. lib/market-cap-guard.js applies only these explicitly marked rows before the legacy share-count applier.",
     "renewal (04.11.2026): optional record of the last re-check of a row against the newest source: day, previous reviewBy and count, newest count with its day and source, what the vendor showed, why this reviewBy. Nothing reads it; the guard looks at reviewBy and shares only. After the reviewBy of a withholdUnverified row the market cap stays empty even when the vendor is right again, so a row the vendor has fixed is removed on purpose, never left to run out.",
     "quoteFrom (23.12.2026): optional ex-date of a split or bonus issue on a withholdUnverified row. Yahoo's own quote time (marketCap.regularMarketTime) must be a real day on or after it, otherwise the market cap is withheld: an older quote pairs the old price with the old count and must not be multiplied. validFrom is compared with the pull time (marketCap.asOf), so it cannot see an old quote.",
-    "maxQuote and withheldReason (23.12.2026), both optional: maxQuote, only beside quoteFrom, is a price per new share in the listing currency above which the market cap is withheld until reviewBy, because an old price can carry a fresh quote time. It is a size check, not a proof of the new basis. withheldReason is the German text of the empty field, where `reason` describes the corrected value; it must be true for every cause of the hold."
+    "maxQuote and withheldReason (23.12.2026), both optional: maxQuote, only beside quoteFrom, is a price per new share in the listing currency above which the market cap is withheld until reviewBy, because an old price can carry a fresh quote time. It is a size check, not a proof of the new basis. withheldReason is the German text of the empty field, where `reason` describes the corrected value; it must be true for every cause of the hold.",
+    "oldBasisHigh (29.12.2026), optional, only beside quoteFrom and maxQuote: the vendor's 52-week high in the listing currency before the split. lib/split-basis.js then keeps the figures per share empty that still rest on the old basis, for as long as the row exists. A quote above maxQuote with an old count is an old price with the old count: such a market cap is right and stays (lib/market-cap-guard.js)."
   ],
   "ABTC": {
     "shares": 72822306,
@@ -2515,6 +2516,18 @@
       },
       "verifiedAt": "2026-11-04",
       "reviewBy": "2026-12-31"
+    },
+    "MSLOY": {
+      "validFrom": "2026-12-30",
+      "reviewBy": "2027-01-29",
+      "verifiedAt": "2026-12-29",
+      "reason": "Bei Mitsui O.S.K. Lines wurden am 29.12.2026 aus einer alten Aktie drei neue. Ob die Bank hinter dem US-Papier MSLOY danach mehr Papiere ausgibt oder das Verhältnis zur Aktie ändert, ist nicht belegt.",
+      "source": {
+        "url": "https://www2.jpx.co.jp/disc/91040/140120261104564861.pdf",
+        "quote": "１株につき３株の割合をもって分割いたします",
+        "page": "1 (item 1 (2)); it says nothing about the American receipts, and no notice of a depositary bank was found on 2026-12-29",
+        "vendorValueSeen": "snapshot of run 52491796363 (2026-12-29): marketCap 15,391,064,064 USD / price 22.48 USD = 684,655,875 shares, quote time 2026-12-28T18:20:21Z (two receipts per old share, right on that day)"
+      }
     }
   },
   "CIFR": {
@@ -2730,5 +2743,352 @@
     "verifiedAt": "2026-12-23",
     "reviewByReason": "Checked against the next filings that restate the count (annual report 2026, due 2027-04-30); a changed vendor count is withheld before that.",
     "withholdUnverified": true
+  },
+  "6856.T": {
+    "shares": 210107660,
+    "sharesAsOf": "2026-12-29",
+    "quoteFrom": "2026-12-29",
+    "validFrom": "2026-12-29",
+    "reviewBy": "2027-02-19",
+    "verifiedAt": "2026-12-29",
+    "withholdUnverified": true,
+    "maxQuote": 10000,
+    "oldBasisHigh": 30100,
+    "wrongShares": [
+      42021555
+    ],
+    "wrongSharesSeen": "snapshot of run 52491796363 (2026-12-29): marketCap 1,042,618,641 USD / price 24.811519 USD = 42,021,556 shares, quote time 2026-12-29T06:30:00Z",
+    "reason": "Börsenwert aus 210.107.660 Aktien berechnet: Bei HORIBA wurden am 29.12.2026 aus einer alten Aktie fünf neue. Yahoo rechnete den neuen Kurs zunächst mit der alten Zahl von 42.021.555 Aktien.",
+    "withheldReason": "Bei HORIBA wurden am 29.12.2026 aus einer alten Aktie fünf neue. Kurs und Aktienzahl von Yahoo passen noch nicht nachweislich zusammen.",
+    "source": {
+      "form": "Mitteilung von HORIBA vom 13.11.2026 zum Aktiensplit",
+      "url": "https://static.horiba.com/fileadmin/Horiba/Company/News_and_Events/News/IR/20261113_NE_en_U2q.pdf",
+      "quote": "Total number of issued shares after the stock split 211,166,260 shares",
+      "page": "1; record date 31.12.2026, effectively 30.12.2026, so the ex-date is 29.12.2026 (last day with the right 28.12.)",
+      "unit": "shares; (42,233,252 issued - 211,720 treasury shares) x 5 = 210,107,660; the vendor count before the split also excludes treasury shares",
+      "crossCheck": "Treasury shares: https://static.horiba.com/fileadmin/Horiba/Company/Investor_Relations/IR_Library/Financial_Statements/2022-/20261113_FS_en_02_7Vl.pdf (30.09.2026: 211,720)."
+    },
+    "reviewByReason": "Remove the row once a full pull after the ex-date shows the new count AND per-share figures on the new basis (the high, the earnings per share behind P/E and forward P/E, the dividend rate); until then lib/split-basis.js keeps those fields empty. The next quarterly report restates the treasury shares."
+  },
+  "HRIBF": {
+    "shares": 210107660,
+    "sharesAsOf": "2026-12-29",
+    "quoteFrom": "2026-12-29",
+    "validFrom": "2026-12-29",
+    "reviewBy": "2027-02-19",
+    "verifiedAt": "2026-12-29",
+    "withholdUnverified": true,
+    "maxQuote": 65,
+    "oldBasisHigh": 166.67,
+    "wrongShares": [
+      42021555
+    ],
+    "wrongSharesSeen": "snapshot of run 52491796363 (2026-12-29): marketCap 5,528,776,192 USD / price 131.57 USD = 42,021,557 shares, quote time 2026-12-25T21:00:00Z (old price with old count, right until the first quote after the split)",
+    "reason": "Börsenwert aus 210.107.660 Aktien berechnet: Bei HORIBA wurden am 29.12.2026 aus einer alten Aktie fünf neue. Yahoo rechnete den neuen Kurs zunächst mit der alten Zahl von 42.021.555 Aktien.",
+    "withheldReason": "Bei HORIBA wurden am 29.12.2026 aus einer alten Aktie fünf neue. Kurs und Aktienzahl von Yahoo passen noch nicht nachweislich zusammen.",
+    "source": {
+      "form": "Mitteilung von HORIBA vom 13.11.2026 zum Aktiensplit",
+      "url": "https://static.horiba.com/fileadmin/Horiba/Company/News_and_Events/News/IR/20261113_NE_en_U2q.pdf",
+      "quote": "Total number of issued shares after the stock split 211,166,260 shares",
+      "page": "1; record date 31.12.2026, effectively 30.12.2026, so the ex-date is 29.12.2026 (last day with the right 28.12.)",
+      "unit": "shares; (42,233,252 issued - 211,720 treasury shares) x 5 = 210,107,660; the vendor count before the split also excludes treasury shares",
+      "crossCheck": "Treasury shares: https://static.horiba.com/fileadmin/Horiba/Company/Investor_Relations/IR_Library/Financial_Statements/2022-/20261113_FS_en_02_7Vl.pdf (30.09.2026: 211,720). The line trades in the US over the counter; Yahoo names the same ex-date 2026-12-29 for MSLOF and HTCMF and none for HRIBF."
+    },
+    "reviewByReason": "Remove the row once a full pull after the ex-date shows the new count AND per-share figures on the new basis (the high, the earnings per share behind P/E and forward P/E, the dividend rate); until then lib/split-basis.js keeps those fields empty. The next quarterly report restates the treasury shares."
+  },
+  "9104.T": {
+    "shares": 1026940542,
+    "alsoRightShares": [
+      1089156681
+    ],
+    "sharesAsOf": "2026-12-29",
+    "quoteFrom": "2026-12-29",
+    "validFrom": "2026-12-29",
+    "reviewBy": "2027-02-19",
+    "verifiedAt": "2026-12-29",
+    "withholdUnverified": true,
+    "maxQuote": 4500,
+    "oldBasisHigh": 7704,
+    "wrongShares": [
+      342327945
+    ],
+    "wrongSharesSeen": "snapshot of run 52491796363 (2026-12-29): marketCap 5,189,177,761 USD / price 15.158499 USD = 342,327,947 shares, quote time 2026-12-29T06:30:00Z",
+    "reason": "Börsenwert aus 1.026.940.542 Aktien berechnet: Bei Mitsui O.S.K. Lines wurden am 29.12.2026 aus einer alten Aktie drei neue. Yahoo rechnete den neuen Kurs zunächst mit der alten Zahl von 342.327.945 Aktien.",
+    "withheldReason": "Bei Mitsui O.S.K. Lines wurden am 29.12.2026 aus einer alten Aktie drei neue. Kurs und Aktienzahl von Yahoo passen noch nicht nachweislich zusammen.",
+    "source": {
+      "form": "Mitteilung von Mitsui O.S.K. Lines vom 09.11.2026 zum Aktiensplit (japanisch)",
+      "url": "https://www2.jpx.co.jp/disc/91040/140120261104564861.pdf",
+      "quote": "株式分割後の発行済株式総数 1,089,156,681 株",
+      "page": "1 (item 1 (3)); record date 31.12.2026, effectively 30.12.2026",
+      "unit": "shares; (363,052,227 issued - 20,738,713 treasury shares) x 3 = 1,026,940,542; the vendor count before the split also excludes treasury shares",
+      "crossCheck": "Treasury shares: https://www2.jpx.co.jp/disc/91040/140120261102562344.pdf (30.09.2026: 19,175,013) and https://www.release.tdnet.info/inbs/140120261201589514.pdf (1,563,700 bought until 30.11.2026). Ex-date: https://indexes.nikkei.co.jp/en/nkave/archives/news/20261215E_1.pdf (Nikkei, ex-right date of December 29, 2026)."
+    },
+    "reviewByReason": "Remove the row once a full pull after the ex-date shows the new count AND per-share figures on the new basis (the high, the earnings per share behind P/E and forward P/E, the dividend rate); until then lib/split-basis.js keeps those fields empty. The next quarterly report restates the treasury shares."
+  },
+  "MSLOF": {
+    "shares": 1026940542,
+    "alsoRightShares": [
+      1089156681
+    ],
+    "sharesAsOf": "2026-12-29",
+    "quoteFrom": "2026-12-29",
+    "validFrom": "2026-12-29",
+    "reviewBy": "2027-02-19",
+    "verifiedAt": "2026-12-29",
+    "withholdUnverified": true,
+    "maxQuote": 27,
+    "oldBasisHigh": 46.27,
+    "wrongShares": [
+      342327945
+    ],
+    "wrongSharesSeen": "snapshot of run 52491796363 (2026-12-29): marketCap 14,412,005,376 USD / price 42.10 USD = 342,327,919 shares, quote time 2026-12-24T21:00:00Z (old price with old count, right until the first quote after the split)",
+    "reason": "Börsenwert aus 1.026.940.542 Aktien berechnet: Bei Mitsui O.S.K. Lines wurden am 29.12.2026 aus einer alten Aktie drei neue. Yahoo rechnete den neuen Kurs zunächst mit der alten Zahl von 342.327.945 Aktien.",
+    "withheldReason": "Bei Mitsui O.S.K. Lines wurden am 29.12.2026 aus einer alten Aktie drei neue. Kurs und Aktienzahl von Yahoo passen noch nicht nachweislich zusammen.",
+    "source": {
+      "form": "Mitteilung von Mitsui O.S.K. Lines vom 09.11.2026 zum Aktiensplit (japanisch)",
+      "url": "https://www2.jpx.co.jp/disc/91040/140120261104564861.pdf",
+      "quote": "株式分割後の発行済株式総数 1,089,156,681 株",
+      "page": "1 (item 1 (3)); record date 31.12.2026, effectively 30.12.2026",
+      "unit": "shares; (363,052,227 issued - 20,738,713 treasury shares) x 3 = 1,026,940,542; the vendor count before the split also excludes treasury shares",
+      "crossCheck": "Treasury shares: https://www2.jpx.co.jp/disc/91040/140120261102562344.pdf (30.09.2026: 19,175,013) and https://www.release.tdnet.info/inbs/140120261201589514.pdf (1,563,700 bought until 30.11.2026). Ex-date: https://indexes.nikkei.co.jp/en/nkave/archives/news/20261215E_1.pdf (Nikkei, ex-right date of December 29, 2026). The line trades in the US over the counter; Yahoo names the same ex-date 2026-12-29 for MSLOF and HTCMF and none for HRIBF."
+    },
+    "reviewByReason": "Remove the row once a full pull after the ex-date shows the new count AND per-share figures on the new basis (the high, the earnings per share behind P/E and forward P/E, the dividend rate); until then lib/split-basis.js keeps those fields empty. The next quarterly report restates the treasury shares."
+  },
+  "6305.T": {
+    "shares": 620282643,
+    "alsoRightShares": [
+      645345114
+    ],
+    "sharesAsOf": "2026-12-29",
+    "quoteFrom": "2026-12-29",
+    "validFrom": "2026-12-29",
+    "reviewBy": "2027-02-19",
+    "verifiedAt": "2026-12-29",
+    "withholdUnverified": true,
+    "maxQuote": 4000,
+    "oldBasisHigh": 7225,
+    "wrongShares": [
+      206760801
+    ],
+    "wrongSharesSeen": "snapshot of run 52491796363 (2026-12-29): marketCap 2,253,130,938 USD / price 10.897283 USD = 206,760,796 shares, quote time 2026-12-29T06:30:00Z",
+    "reason": "Börsenwert aus 620.282.643 Aktien berechnet: Bei Hitachi Construction Machinery wurden am 29.12.2026 aus einer alten Aktie drei neue. Yahoo rechnete den neuen Kurs zunächst mit der alten Zahl von 206.760.801 Aktien.",
+    "withheldReason": "Bei Hitachi Construction Machinery wurden am 29.12.2026 aus einer alten Aktie drei neue. Kurs und Aktienzahl von Yahoo passen noch nicht nachweislich zusammen.",
+    "source": {
+      "form": "Mitteilung von Hitachi Construction Machinery vom 30.11.2026 zum Aktiensplit (japanisch)",
+      "url": "https://www2.jpx.co.jp/disc/63050/140120261130588795.pdf",
+      "quote": "株式の分割後の発行済株式数 645,345,114 株",
+      "page": "1 (item 1 (2)); record date 31.12.2026, effectively 30.12.2026",
+      "unit": "shares; (215,115,038 issued - 8,354,157 treasury shares) x 3 = 620,282,643; the vendor count before the split also excludes treasury shares",
+      "crossCheck": "Treasury shares: https://www2.jpx.co.jp/disc/63050/140120261029559238.pdf (30.09.2026: 7,741,957) and https://www2.jpx.co.jp/disc/63050/140120261009548676.pdf (612,200 bought 01.10. to 08.10.2026, programme ended). Ex-date: https://indexes.nikkei.co.jp/en/nkave/archives/news/20261215E_1.pdf (Nikkei, ex-right date of December 29, 2026)."
+    },
+    "reviewByReason": "Remove the row once a full pull after the ex-date shows the new count AND per-share figures on the new basis (the high, the earnings per share behind P/E and forward P/E, the dividend rate); until then lib/split-basis.js keeps those fields empty. The next quarterly report restates the treasury shares."
+  },
+  "HTCMF": {
+    "shares": 620282643,
+    "alsoRightShares": [
+      645345114
+    ],
+    "sharesAsOf": "2026-12-29",
+    "quoteFrom": "2026-12-29",
+    "validFrom": "2026-12-29",
+    "reviewBy": "2027-02-19",
+    "verifiedAt": "2026-12-29",
+    "withholdUnverified": true,
+    "maxQuote": 22,
+    "oldBasisHigh": 37,
+    "wrongShares": [
+      206760801
+    ],
+    "wrongSharesSeen": "snapshot of run 52491796363 (2026-12-29): marketCap 7,340,008,448 USD / price 35.50 USD = 206,760,801 shares, quote time 2026-12-25T21:00:00Z (old price with old count, right until the first quote after the split)",
+    "reason": "Börsenwert aus 620.282.643 Aktien berechnet: Bei Hitachi Construction Machinery wurden am 29.12.2026 aus einer alten Aktie drei neue. Yahoo rechnete den neuen Kurs zunächst mit der alten Zahl von 206.760.801 Aktien.",
+    "withheldReason": "Bei Hitachi Construction Machinery wurden am 29.12.2026 aus einer alten Aktie drei neue. Kurs und Aktienzahl von Yahoo passen noch nicht nachweislich zusammen.",
+    "source": {
+      "form": "Mitteilung von Hitachi Construction Machinery vom 30.11.2026 zum Aktiensplit (japanisch)",
+      "url": "https://www2.jpx.co.jp/disc/63050/140120261130588795.pdf",
+      "quote": "株式の分割後の発行済株式数 645,345,114 株",
+      "page": "1 (item 1 (2)); record date 31.12.2026, effectively 30.12.2026",
+      "unit": "shares; (215,115,038 issued - 8,354,157 treasury shares) x 3 = 620,282,643; the vendor count before the split also excludes treasury shares",
+      "crossCheck": "Treasury shares: https://www2.jpx.co.jp/disc/63050/140120261029559238.pdf (30.09.2026: 7,741,957) and https://www2.jpx.co.jp/disc/63050/140120261009548676.pdf (612,200 bought 01.10. to 08.10.2026, programme ended). Ex-date: https://indexes.nikkei.co.jp/en/nkave/archives/news/20261215E_1.pdf (Nikkei, ex-right date of December 29, 2026). The line trades in the US over the counter; Yahoo names the same ex-date 2026-12-29 for MSLOF and HTCMF and none for HRIBF."
+    },
+    "reviewByReason": "Remove the row once a full pull after the ex-date shows the new count AND per-share figures on the new basis (the high, the earnings per share behind P/E and forward P/E, the dividend rate); until then lib/split-basis.js keeps those fields empty. The next quarterly report restates the treasury shares."
+  },
+  "6465.T": {
+    "shares": 276139110,
+    "alsoRightShares": [
+      289780200
+    ],
+    "sharesAsOf": "2026-12-29",
+    "quoteFrom": "2026-12-29",
+    "validFrom": "2026-12-29",
+    "reviewBy": "2027-02-19",
+    "verifiedAt": "2026-12-29",
+    "withholdUnverified": true,
+    "maxQuote": 4000,
+    "oldBasisHigh": 5904,
+    "wrongShares": [
+      138068505
+    ],
+    "wrongSharesSeen": "snapshot of run 52491796363 (2026-12-29): marketCap 2,271,915,857 USD / price 16.454990 USD = 138,068,506 shares, quote time 2026-12-29T06:30:00Z",
+    "reason": "Börsenwert aus 276.139.110 Aktien berechnet: Bei Hoshizaki wurden am 29.12.2026 aus einer alten Aktie zwei neue. Yahoo rechnete den neuen Kurs zunächst mit der alten Zahl von 138.068.505 Aktien.",
+    "withheldReason": "Bei Hoshizaki wurden am 29.12.2026 aus einer alten Aktie zwei neue. Kurs und Aktienzahl von Yahoo passen noch nicht nachweislich zusammen.",
+    "source": {
+      "form": "Mitteilung von Hoshizaki vom 06.08.2026 zum Aktiensplit (japanisch)",
+      "url": "https://www2.jpx.co.jp/disc/64650/140120260730503810.pdf",
+      "quote": "株式分割後の発行済株式総数 289,780,200 株",
+      "page": "1 (item 2 (2)); record date 31.12.2026, effectively 30.12.2026",
+      "unit": "shares; (144,890,100 issued - 6,820,545 treasury shares) x 2 = 276,139,110; the vendor count before the split also excludes treasury shares",
+      "crossCheck": "Treasury shares: https://www2.jpx.co.jp/disc/64650/140120261112574738.pdf (30.09.2026: 5,564,945); bought since: 672,500 in October (https://www2.jpx.co.jp/disc/64650/140120261104563693.pdf), 407,000 until 18.11. (https://www2.jpx.co.jp/disc/64650/140120261016552142.pdf), 176,100 until 30.11. (https://www.release.tdnet.info/inbs/140120261202590336.pdf)."
+    },
+    "reviewByReason": "Remove the row once a full pull after the ex-date shows the new count AND per-share figures on the new basis (the high, the earnings per share behind P/E and forward P/E, the dividend rate); until then lib/split-basis.js keeps those fields empty. The next quarterly report restates the treasury shares."
+  },
+  "6507.T": {
+    "shares": 84993939,
+    "alsoRightShares": [
+      89367366
+    ],
+    "sharesAsOf": "2026-12-29",
+    "quoteFrom": "2026-12-29",
+    "validFrom": "2026-12-29",
+    "reviewBy": "2027-02-19",
+    "verifiedAt": "2026-12-29",
+    "withholdUnverified": true,
+    "maxQuote": 7000,
+    "oldBasisHigh": 16900,
+    "wrongShares": [
+      28214722
+    ],
+    "wrongSharesSeen": "run 52491796363 (2026-12-29), full pull: 640,585,740 USD, below the size floor of 0.8 bn USD, snapshot removed; live quote of the same day: marketCap 104,253,399,040 JPY / price 3,695 JPY = 28,214,722 shares, quote time 2026-12-29T06:30:00Z",
+    "reason": "Börsenwert aus 84.993.939 Aktien berechnet: Bei Sinfonia Technology wurden am 29.12.2026 aus einer alten Aktie drei neue. Yahoo rechnete den neuen Kurs zunächst mit der alten Zahl von 28.214.722 Aktien.",
+    "withheldReason": "Bei Sinfonia Technology wurden am 29.12.2026 aus einer alten Aktie drei neue. Kurs und Aktienzahl von Yahoo passen noch nicht nachweislich zusammen.",
+    "source": {
+      "form": "Mitteilung von Sinfonia Technology vom 06.11.2026 zum Aktiensplit (japanisch)",
+      "url": "https://www2.jpx.co.jp/disc/65070/140120261105565329.pdf",
+      "quote": "株式分割後の発行済株式総数 89,367,366 株",
+      "page": "1 (item 2 (2)); record date 31.12.2026",
+      "unit": "shares; (29,789,122 issued - 1,457,809 treasury shares) x 3 = 84,993,939; the vendor count before the split also excludes treasury shares",
+      "crossCheck": "Treasury shares: https://www2.jpx.co.jp/disc/65070/140120261102562947.pdf (30.09.2026: 1,457,809, with the 43,000 held in trust)."
+    },
+    "reviewByReason": "Remove the row once a full pull after the ex-date shows the new count AND per-share figures on the new basis (the high, the earnings per share behind P/E and forward P/E, the dividend rate); until then lib/split-basis.js keeps those fields empty. The next quarterly report restates the treasury shares."
+  },
+  "6490.T": {
+    "shares": 68604081,
+    "alsoRightShares": [
+      75127218
+    ],
+    "sharesAsOf": "2026-12-29",
+    "quoteFrom": "2026-12-29",
+    "validFrom": "2026-12-29",
+    "reviewBy": "2027-02-19",
+    "verifiedAt": "2026-12-29",
+    "withholdUnverified": true,
+    "maxQuote": 6500,
+    "oldBasisHigh": 13050,
+    "wrongShares": [
+      22868027
+    ],
+    "wrongSharesSeen": "run 52491796363 (2026-12-29), full pull: 467,204,928 USD, below the size floor of 0.8 bn USD, snapshot removed; live quote of the same day: marketCap 76,036,194,304 JPY / price 3,325 JPY = 22,868,028 shares, quote time 2026-12-29T06:30:00Z",
+    "reason": "Börsenwert aus 68.604.081 Aktien berechnet: Bei PILLAR wurden am 29.12.2026 aus einer alten Aktie drei neue. Yahoo rechnete den neuen Kurs zunächst mit der alten Zahl von 22.868.027 Aktien.",
+    "withheldReason": "Bei PILLAR wurden am 29.12.2026 aus einer alten Aktie drei neue. Kurs und Aktienzahl von Yahoo passen noch nicht nachweislich zusammen.",
+    "source": {
+      "form": "Mitteilung von PILLAR vom 12.11.2026 zum Aktiensplit (japanisch)",
+      "url": "https://www2.jpx.co.jp/disc/64900/140120261109569810.pdf",
+      "quote": "株式分割後の発行済株式総数 75,127,218 株",
+      "page": "1 (item 1 (2)); effective record date 30.12.2026",
+      "unit": "shares; (25,042,406 issued - 2,174,379 treasury shares) x 3 = 68,604,081; the vendor count before the split also excludes treasury shares",
+      "crossCheck": "Treasury shares: https://www2.jpx.co.jp/disc/64900/140120261109569770.pdf (30.09.2026: 2,174,379)."
+    },
+    "reviewByReason": "Remove the row once a full pull after the ex-date shows the new count AND per-share figures on the new basis (the high, the earnings per share behind P/E and forward P/E, the dividend rate); until then lib/split-basis.js keeps those fields empty. The next quarterly report restates the treasury shares."
+  },
+  "BCM.VN": {
+    "shares": 1179900000,
+    "sharesAsOf": "2026-12-30",
+    "quoteFrom": "2026-12-30",
+    "validFrom": "2026-12-30",
+    "reviewBy": "2027-01-29",
+    "verifiedAt": "2026-12-29",
+    "withholdUnverified": true,
+    "maxQuote": 25500,
+    "oldBasisHigh": 83700,
+    "wrongShares": [
+      1035000000
+    ],
+    "wrongSharesSeen": "snapshot of run 52491796363 (2026-12-29): marketCap 1,056,122,480 USD / price 1.020408 USD = 1,035,000,000 shares, quote time 2026-12-29T07:45:06Z (still right on that day, the last one with the right to the new shares)",
+    "reason": "Börsenwert aus 1.179.900.000 Aktien berechnet: Becamex zahlt die Dividende für 2025 in Aktien, 14 neue je 100 alte. Seit dem 30.12.2026 wird die Aktie ohne dieses Recht gehandelt, Yahoo rechnete den Kurs zunächst mit der alten Zahl von 1.035.000.000 Aktien.",
+    "withheldReason": "Seit dem 30.12.2026 wird Becamex ohne das Recht auf 14 neue Aktien je 100 alte gehandelt. Kurs und Aktienzahl von Yahoo passen noch nicht nachweislich zusammen.",
+    "source": {
+      "form": "Mitteilung Nr. 180/2026/TB/BCM-QLTC von Becamex vom 18.12.2026 zur Dividende in Aktien (vietnamesisch)",
+      "url": "https://cafefnew.mediacdn.vn/download/181226/bcm-thong-bao-phat-hanh-co-phieu-de-tra-co-tuc-0.pdf",
+      "quote": "Số lượng cổ phiếu dự kiến phát hành: 144.900.000 cổ phiếu.",
+      "page": "4 (printed page 2, items 3 to 6)",
+      "unit": "shares; 1,035,000,000 outstanding, no treasury shares, + 144,900,000 new = 1,179,900,000; fractions of a share are cancelled, so the final count can be slightly lower",
+      "crossCheck": "https://static2.vietstock.vn/vietstock/2026/12/23/20261222___bcm___tb_ngay_dkcc_lay_kien_co_dong_bang_van_ban.pdf (Ho Chi Minh Stock Exchange, 22.12.2026): ex-date 30/12/2026, ratio 100:14, 144.900.000 shares"
+    },
+    "reviewByReason": "Remove the row once the new shares are listed, the vendor carries the new count and its per-share figures are on the new basis."
+  },
+  "VHM.VN": {
+    "shares": 8214824008,
+    "sharesAsOf": "2026-09-30",
+    "validFrom": "2026-12-29",
+    "reviewBy": "2027-01-29",
+    "verifiedAt": "2026-12-29",
+    "withholdUnverified": true,
+    "wrongShares": [
+      4107412004
+    ],
+    "wrongSharesSeen": "snapshot of run 52491796363 (2026-12-29): marketCap 7,591,674,400 USD / price 1.848287 USD = 4,107,412,002 shares, quote time 2026-12-29T07:45:18Z; the run of 2026-12-26 used 8.2 bn shares (15.96 bn USD)",
+    "reason": "Börsenwert aus 8.214.824.008 Aktien berechnet: Vinhomes gab im August 2026 je alte Aktie eine Gratisaktie aus. Yahoo wechselt noch zwischen der neuen und der alten Zahl von 4.107.412.004 Aktien.",
+    "source": {
+      "form": "Konzernabschluss von Vinhomes zum dritten Quartal 2026 (vietnamesisch, Kopie auf dem Dateiserver von cafef)",
+      "url": "https://cafefnew.mediacdn.vn/Images/Uploaded/DuLieuDownload/BCTC/VHM_BCTC_Hop_nhat_Tieng_Viet_Q3_2026_20261102093354.pdf",
+      "quote": "Số lượng cổ phiếu đang lưu hành 8.214.824.008 4.107.412.004",
+      "page": "PDF page 59 (printed page 57), 30.09.2026 and 31.12.2025",
+      "unit": "shares outstanding",
+      "crossCheck": "https://vsdc.vn/vi/ad/199648 (Vietnam Securities Depository, 25.08.2026): 8.214.824.008 registered shares after 4.107.412.004 new ones, read again on 2026-12-29"
+    },
+    "reviewByReason": "Same day as the hold vhm-kuv-kgv-20261226 in configs/financial-known-cases.json. Remove the row once several runs in a row carry the new count."
+  },
+  "LICI.NS": {
+    "shares": 12649995402,
+    "sharesAsOf": "2026-06-01",
+    "validFrom": "2026-12-29",
+    "reviewBy": "2027-01-29",
+    "verifiedAt": "2026-12-29",
+    "withholdUnverified": true,
+    "wrongShares": [
+      6324997701
+    ],
+    "wrongSharesSeen": "published export of 2026-12-26, LICI.NS: 27.33 bn USD, and live quote of 2026-12-29 (about 12:20 CET): marketCap 2,552,769,019,904 INR / price 403.60 INR = 6,324,997,572 shares. snapshot of run 52491796363 (2026-12-29): marketCap 54,559,464,321 USD / price 4.313003 USD = 12,649,995,000 (rounded) shares, quote time 2026-12-29T10:08:11Z, the right count",
+    "reason": "Börsenwert aus 12.649.995.402 Aktien berechnet: LIC gab im Juni 2026 je alte Aktie eine Gratisaktie aus. Yahoo wechselt noch zwischen der neuen und der alten Zahl von 6.324.997.701 Aktien.",
+    "source": {
+      "form": "Mitteilung von LIC an die Börsen vom 13.04.2026 zu den Gratisaktien",
+      "url": "https://licindia.in/documents/d/guest/outcome_10_13042026",
+      "quote": "divided into 1264,99,95,402 equity shares of ₹ 10/- each",
+      "page": "2 (annexure A, item 6, post-bonus share capital)",
+      "unit": "shares; 6,324,997,701 before + 6,324,997,701 bonus shares",
+      "crossCheck": "https://nsearchives.nseindia.com/content/circulars/CML74382.pdf (NSE, 25.05.2026): record date 29-May-2026, allotment 01-Jun-2026, share numbers 6324997702 to 12649995402"
+    },
+    "reviewByReason": "Shareholding pattern to 31.12.2026, due 21.01.2027. Remove the row once several runs in a row carry the new count."
+  },
+  "LICI.BO": {
+    "shares": 12649995402,
+    "sharesAsOf": "2026-06-01",
+    "validFrom": "2026-12-29",
+    "reviewBy": "2027-01-29",
+    "verifiedAt": "2026-12-29",
+    "withholdUnverified": true,
+    "wrongShares": [
+      6324997701
+    ],
+    "wrongSharesSeen": "published export of 2026-12-26, LICI.NS: 27.33 bn USD, and live quote of 2026-12-29 (about 12:20 CET): marketCap 2,552,769,019,904 INR / price 403.60 INR = 6,324,997,572 shares. snapshot of run 52491796363 (2026-12-29): marketCap 54,410,762,673 USD / price 4.301248 USD = 12,649,995,000 (rounded) shares, quote time 2026-12-29T09:59:58Z, the right count",
+    "reason": "Börsenwert aus 12.649.995.402 Aktien berechnet: LIC gab im Juni 2026 je alte Aktie eine Gratisaktie aus. Yahoo wechselt noch zwischen der neuen und der alten Zahl von 6.324.997.701 Aktien.",
+    "source": {
+      "form": "Mitteilung von LIC an die Börsen vom 13.04.2026 zu den Gratisaktien",
+      "url": "https://licindia.in/documents/d/guest/outcome_10_13042026",
+      "quote": "divided into 1264,99,95,402 equity shares of ₹ 10/- each",
+      "page": "2 (annexure A, item 6, post-bonus share capital)",
+      "unit": "shares; 6,324,997,701 before + 6,324,997,701 bonus shares",
+      "crossCheck": "https://nsearchives.nseindia.com/content/circulars/CML74382.pdf (NSE, 25.05.2026): record date 29-May-2026, allotment 01-Jun-2026, share numbers 6324997702 to 12649995402"
+    },
+    "reviewByReason": "Shareholding pattern to 31.12.2026, due 21.01.2027. Remove the row once several runs in a row carry the new count."
   }
 }
