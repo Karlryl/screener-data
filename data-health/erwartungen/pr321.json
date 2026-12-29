@@ -357,7 +357,7 @@
     "op": "between",
     "min": 8,
     "max": 45,
-    "grund": "Der Filter liest dafür die Kurse des laufenden Tages. Am 29.12.2026 waren es in der Nachrechnung 21 Notierungen statt 6. Die Zahl schwankt von Tag zu Tag ohne Fehler: Mit den Kursen vom 24., 28. und 29.12.2026 ergab eine zweite Nachrechnung 14, 26 und 23. Deshalb 8 bis 45 statt 20 Prozent um den Messwert; die alten 6 liegen darunter."
+    "grund": "Der Filter liest dafür die Kurse des laufenden Tages. Am 29.12.2026 waren es in der Nachrechnung 21 Notierungen statt 6. Die Zahl schwankt von Tag zu Tag ohne Fehler: Mit den Kursen vom 24., 28. und 29.12.2026 schlägt die Prüfung bei 14, 26 und 23 Notierungen an (zwei der 23 sind schon aus einem anderen Grund leer, daher 21). Deshalb 8 bis 45 statt 20 Prozent um den Messwert; die alten 6 liegen darunter."
   },
   {
     "id": "pr321-GABRIEL.BO-d52",
