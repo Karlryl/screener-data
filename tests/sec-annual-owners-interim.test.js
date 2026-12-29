@@ -329,6 +329,12 @@ test('borrowing under repurchase facilities and bought-back options are no repur
     assert.equal(back([BACK, 'Purchase of common stock', 80], ['Mine', label, 9, 1]), 80, label);
     assert.equal(back(['Mine', label, 9, 1]), 'only-units-of-a-partnership', label);
   }
+  // Pinnacle West 10-K 0000764622-20-000017 and Texas Pacific Land Trust 10-K 0001437749-16-026297 under a tag of the statement of equity.
+  assert.equal(back(['ProceedsFromIssuanceOfCommonStock', 'Common stock equity issuance and purchases - net', 9]), 'only-net-of-issues');
+  const certificates = ['StockRepurchasedDuringPeriodValue', 'Purchase of Sub-share Certificates in Certificates of Proprietary Interest'];
+  assert.equal(back([...certificates, 9]), 9);
+  assert.equal(H.isUsefulRow('CF', certificates[0], false, certificates[1]), true);
+  assert.equal(back(['StockRepurchasedDuringPeriodValue', 'Cancellation of stock', 9]), 'not-on-the-statement');
   // Metal handed out for shares is no cash.
   assert.equal(back(['Mine', 'Gold bullion distributed for Shares redeemed', 9, 1]), 'not-on-the-statement');
   assert.deepEqual(bringBack.map((label) => H.isUsefulRow('CF', 'Mine', true, label)), bringBack.map(() => true));
