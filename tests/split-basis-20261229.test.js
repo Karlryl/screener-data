@@ -52,11 +52,10 @@ test('market cap in every state of the vendor', () => {
     [status, value] = applied(snap(t, { quote: c.new, count: oldCount * c.factor }));
     assert.equal(status, 'confirmed', t); near(value, c.new * c.fx * oldCount * c.factor, t + ' the vendor has corrected itself');
     for (const total of guard.table[t].alsoRightShares || []) assert.equal(applied(snap(t, { quote: c.new, count: total }))[0], 'confirmed', t + ': issued shares with treasury shares');
-    for (const time of [BEFORE, undefined]) {
-      [status, value] = applied(snap(t, { quote: c.old, count: oldCount, time }));
-      assert.equal(status, 'confirmed', t); near(value, c.old * c.fx * oldCount, t + ' old price with old count is right, never multiplied');
-    }
-    for (const state of [{ quote: c.old, count: shares }, { quote: c.new, count: oldCount * 1.5 }, { quote: c.new, count: oldCount, time: BEFORE }]) {
+    [status, value] = applied(snap(t, { quote: c.old, count: oldCount, time: BEFORE }));
+    assert.equal(status, 'confirmed', t); near(value, c.old * c.fx * oldCount, t + ' old price with old count is right, never multiplied');
+    // A price above maxQuote after the ex-date: old, or a new one that has risen (BCM.VN by 10 %) beside the old count. Never shown.
+    for (const state of [{ quote: c.old, count: oldCount }, { quote: c.old, count: oldCount, time: null }, { quote: c.old, count: shares }, { quote: c.new, count: oldCount * 1.5 }, { quote: c.new, count: oldCount, time: BEFORE }]) {
       const s = snap(t, state);
       assert.deepEqual(applied(s), ['withheld', null], t + ' ' + JSON.stringify(state));
       assert.match(s.meta.marketCapReason, /^Börsenwert nicht verlässlich: .* noch nicht belegt\.$/, t);
@@ -113,7 +112,7 @@ test('the filter shows the reasons and no value beside them; the valuation expor
   assert.deepEqual(validateUniverse(today, 1000), []);
   assert.deepEqual([row.d52, row.pe, row.fpe, row.dy, row.dySt], [undefined, 17.7, 21.4, 1.7, 'zahlt']);
   assert.ok(row.aus.includes('Abstand zum 52-Wochen-Hoch wird nicht gezeigt, weil das Hoch von Yahoo noch für die Aktie vor der Änderung der Aktienzahl vom 29.12.2026 gilt.'));
-  assert.equal(row.ps, undefined); assert.ok(row.aus.includes('P/S und EV/Sales werden nicht gezeigt, weil Yahoo den Börsenwert dafür noch mit der Aktienzahl von vor dem 29.12.2026 berechnet hat.'));
+  assert.equal(row.ps, undefined); assert.ok(row.aus.includes('P/S und EV/Sales werden nicht gezeigt, weil noch nicht geprüft ist, ob sie zur neuen Aktienzahl vom 29.12.2026 passen.'));
   assert.equal(explained(row, 'd52'), true); assert.ok(!row.aus.includes('d52-implausible'));
   const right = feed({ count: count * c.factor })[1].rows[0];
   assert.equal(right.ps, 2.2); assert.ok(!right.aus.some(a => a.startsWith('P/S')), 'the vendor count is right: the multiple returns');

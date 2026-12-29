@@ -613,7 +613,7 @@ function main(argv) {
   try {
     const options = { snapshotsDir: process.env.FINDASH_SNAPSHOTS_DIR || path.join(ROOT, 'snapshots'), v1Dir: path.join(ROOT, 'outputs', 'findash-export', 'v1') };
     // 29.12.2026: the checkout of the scoring job holds the store of the PREVIOUS run. Against its last close every quote that moved more than 2 %
-    // silenced lib/high52-check.js (18 of 23 listings on that day). Same variable as the card fields (daily-pull.yml, Price store of the current pull).
+    // silenced lib/high52-check.js (6 listings recognised instead of 21 on that day). Same variable as the card fields (daily-pull.yml, Price store of the current pull).
     // loadFrozenRuns keeps the store of the checkout: with today's, OTC lines whose stored price is weeks old would be shown again (OSUKF, 05.11.).
     if (process.env.FINDASH_PRICES_DIR && !argv.includes('--prices-dir')) options.highPricesDir = process.env.FINDASH_PRICES_DIR;
     const names = { '--snapshots': 'snapshotsDir', '--v1-dir': 'v1Dir', '--ath-file': 'athFile', '--prices-dir': 'pricesDir' };

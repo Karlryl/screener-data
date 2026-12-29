@@ -37326,17 +37326,17 @@
       "revision": "2026-12-29-split",
       "verifiedAt": "2026-12-29",
       "reason": "Abstand zum 52-Wochen-Hoch wird nicht gezeigt, weil der gespeicherte Kurs dieser Notierung vom 30.10.2026 stammt. Maßgeblich ist die Notierung GABRIEL.NS.",
-      "vendorSeen": "Snapshot of run 52491796363: price 1,418.85 INR, the close of 30.10.2026, beside the market cap that is held; own close of 29.12.2026: 1,480.35. Shown would be -1.48, live is -12.42 (high 1,690.25 INR). Until 29.12. lib/high52-check.js withheld it only because the old price happened to lie near the close of 24.12.",
+      "vendorSeen": "Snapshot of run 52491796363: price 1,418.85 INR, the close of 30.10.2026 in our own price store (prices/history), beside the market cap that is held; own close of 29.12.2026: 1,480.35. Shown would be -1.48, live is -12.42 (high 1,690.25 INR). Until 29.12. lib/high52-check.js withheld it only because the old price happened to lie near the close of 24.12.",
       "reviewByReason": "Remove the row once the snapshot carries a price of the current run (its market-cap hold ends or the price-only pull refreshes held listings).",
       "sources": [
         {
-          "url": "https://finance.yahoo.com/quote/GABRIEL.BO/history/",
-          "form": "Yahoo Finance, Tageskurse von GABRIEL.BO",
+          "url": "https://query1.finance.yahoo.com/v8/finance/chart/GABRIEL.BO?range=3mo&interval=1d",
+          "form": "Yahoo, Kursabfrage zu GABRIEL.BO",
           "published": "2026-12-29",
           "verifiedAt": "2026-12-29",
           "unit": "INR",
-          "page": "Schlusskurs vom 30.10.2026",
-          "quote": "1,418.85"
+          "page": "meta",
+          "quote": "\"regularMarketPrice\":1480.35"
         }
       ]
     },
