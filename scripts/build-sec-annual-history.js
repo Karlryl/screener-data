@@ -83,22 +83,26 @@ function table(buffer, each) {
   }
 }
 
+const isoDay = (d) => d.replace(/^(\d{4})(\d\d)(\d\d)$/, '$1-$2-$3');
+
 /**
  * Cuts one quarterly statement set down to what the history needs.
  * @param {Buffer} sub sub.txt. @param {Buffer} pre pre.txt. @param {Buffer} num num.txt.
- * @returns {string} Lines "I cik sic" (newest filing of a filer), "R cik accn statement line own tag label" (useful rows of every 10-K) and "V cik accn tag end year unit part value":
+ * @returns {string} Lines "I cik sic" (newest filing of a filer), "Q cik end filed form" (its newest quarterly report), "R cik accn statement line own tag label" (useful rows of every 10-K) and "V cik accn tag end year unit part value":
  *   what company facts do not hold about those rows, i.e. values of the filer's own tags, values by the parts of one axis, and empty cells. The part "~parts" marks a row
  *   given by several axes at once, "~other" one of another registrant in the same report.
  */
 function cutSet(sub, pre, num) {
   const useful = new Map(), marked = new Set();
-  const out = [], tens = new Map(), industry = new Map();
+  const out = [], tens = new Map(), industry = new Map(), quarters = new Map();
   table(sub, (c, h) => {
     const cik = c[h.cik].padStart(10, '0'), old = industry.get(cik);
     if (c[h.sic] && (!old || old.filed <= c[h.filed])) industry.set(cik, { sic: c[h.sic], filed: c[h.filed] });
     if (TEN_K.test(c[h.form])) tens.set(c[h.adsh], cik);
+    else if (/^10-QT?(\/A)?$/.test(c[h.form]) && c[h.period] && !(quarters.get(cik)?.period >= c[h.period])) quarters.set(cik, { period: c[h.period], filed: c[h.filed], form: c[h.form] });
   });
   for (const [cik, x] of industry) out.push(['I', cik, x.sic].join('\t'));
+  for (const [cik, x] of quarters) out.push(['Q', cik, isoDay(x.period), isoDay(x.filed), x.form].join('\t'));
   table(pre, (c, h) => {
     const cik = tens.get(c[h.adsh]);
     if (!cik || c[h.inpth] === '1' || !['BS', 'IS', 'CI', 'CF'].includes(c[h.stmt])) return;
@@ -113,7 +117,7 @@ function cutSet(sub, pre, num) {
     const mark = c[h.coreg] ? '~other' : parts.length > 1 ? '~parts' : null;
     if (mark ? marked.has(key + mark) : !parts.length && !own && c[h.value] !== '') return;
     if (mark) marked.add(key + mark);
-    out.push(['V', tens.get(c[h.adsh]), c[h.adsh], c[h.tag], c[h.ddate].replace(/^(\d{4})(\d\d)(\d\d)$/, '$1-$2-$3'), c[h.qtrs] === '4' ? 1 : 0, c[h.uom], mark || parts[0] || '', mark || c[h.value] === '' ? '' : Number(c[h.value])].join('\t'));
+    out.push(['V', tens.get(c[h.adsh]), c[h.adsh], c[h.tag], isoDay(c[h.ddate]), c[h.qtrs] === '4' ? 1 : 0, c[h.uom], mark || parts[0] || '', mark || c[h.value] === '' ? '' : Number(c[h.value])].join('\t'));
   });
   return out.join('\n');
 }
@@ -134,10 +138,15 @@ function tickersByCik(list) {
   return out;
 }
 
-/** The cut sets of every closed quarter; only the newest two may still be missing at SEC. */
+/**
+ * The cut sets of every closed quarter; only the newest two may still be missing at SEC.
+ * @param {string} cache Directory of the cut sets; missing ones are read from SEC and cut.
+ * @param {Date} today
+ * @returns {Promise<{rows: Map<string, Buffer[]>, industry: Map<string, string>, quarters: Map<string, {end: string, filed: string, form: string}>}>} By CIK (ten digits): the "R" and "V" lines in pieces, the industry code, the newest quarterly report.
+ */
 async function statementRows(cache, today) {
   fs.mkdirSync(cache, { recursive: true });
-  const year = today.getUTCFullYear(), quarter = Math.floor(today.getUTCMonth() / 3) + 1, rows = new Map(), industry = new Map(), names = [];
+  const year = today.getUTCFullYear(), quarter = Math.floor(today.getUTCMonth() / 3) + 1, rows = new Map(), industry = new Map(), quarters = new Map(), names = [];
   for (let y = FIRST_YEAR; y <= year; y++) for (let q = 1; q <= 4; q++) if (y < year || q < quarter) names.push(y + 'q' + q);
   for (const [i, name] of names.entries()) {
     const file = path.join(cache, name + '.cut.gz');
@@ -152,13 +161,23 @@ async function statementRows(cache, today) {
       fs.renameSync(file + '.part', file);
       console.log('statement set ' + name + ' read');
     }
-    for (const line of zlib.gunzipSync(fs.readFileSync(file)).toString('utf8').split('\n')) {
-      const [kind, cik, more] = line.split('\t', 3);
+    // Kept as bytes, neighbouring lines of a filer in one piece: as strings the sets would not fit into the memory of a run.
+    const bytes = zlib.gunzipSync(fs.readFileSync(file)), text = bytes.toString('latin1');
+    let from = 0, owner = null;
+    const keep = (to) => { if (owner) { const piece = bytes.subarray(from, to), list = rows.get(owner); if (list) list.push(piece); else rows.set(owner, [piece]); } };
+    for (let at = 0, next; at < text.length; at = next + 1) {
+      next = text.indexOf('\n', at);
+      if (next < 0) next = text.length;
+      const kind = text[at], cik = text.slice(at + 2, at + 12), of = kind === 'R' || kind === 'V' ? cik : null;
+      if (of !== owner) { keep(at - 1); from = at; owner = of; }
+      if (of || !kind) continue;
+      const [, , more, filed, form] = text.slice(at, next).split('\t');
       if (kind === 'I') industry.set(cik, more);
-      else if (kind === 'R' || kind === 'V') { const list = rows.get(cik); if (list) list.push(line); else rows.set(cik, [line]); }
+      else if (kind === 'Q' && !(quarters.get(cik)?.end > more)) quarters.set(cik, { end: more, filed, form });
     }
+    keep(text.endsWith('\n') ? text.length - 1 : text.length);
   }
-  return { rows, industry };
+  return { rows, industry, quarters };
 }
 
 /**
@@ -179,15 +198,15 @@ function rowsByFiling(lines) {
 const unpack = ({ cik, block, entry }) => Object.assign(JSON.parse(zip.entpackeEintrag(Buffer.from(block.buffer, block.byteOffset, block.length), entry).toString('utf8')), { cik });
 
 /** The work of one thread: a filer alone, or a filer with the registrants it continues (`filers` newest first). */
-function work({ filers, lines, tickers, sic, evidence }) {
+function work({ filers, lines, tickers, sic, quarter, evidence }) {
   if (!evidence) {
-    const facts = unpack(filers[0]), row = annualHistory(facts, { ...rowsByFiling(lines), tickers, sic });
+    const facts = unpack(filers[0]), row = annualHistory(facts, { ...rowsByFiling(lines), tickers, sic, quarter });
     return { print: fingerprint(facts), row: row && zlib.gzipSync(JSON.stringify(row)) };
   }
   const all = filers.map(unpack);
   let joined = all.pop(), cikOf = {};
   while (all.length) { const now = all.pop(), step = joinFacts(now, joined, fingerprint(now).firstReport); cikOf = { ...step.cikOf, ...cikOf }; joined = step.facts; }
-  const row = annualHistory(joined, { ...rowsByFiling(lines), tickers, sic, predecessors: evidence, cikOf });
+  const row = annualHistory(joined, { ...rowsByFiling(lines), tickers, sic, quarter, predecessors: evidence, cikOf });
   return { row: row && zlib.gzipSync(JSON.stringify(row)) };
 }
 
@@ -231,7 +250,7 @@ async function run() {
   if (!o.tickers) await pace();
   const tickersOf = tickersByCik(JSON.parse((o.tickers ? fs.readFileSync(o.tickers) : await require('./fetch-secbulk.js').hole(TICKERS)).toString('utf8')));
   if (tickersOf.size < 5000) throw new Error('ticker list incomplete: ' + tickersOf.size);
-  const { rows, industry } = await statementRows(o.cache, new Date());
+  const { rows, industry, quarters } = await statementRows(o.cache, new Date());
   console.log('filers with a ticker: ' + tickersOf.size + ', filers with printed rows: ' + rows.size);
 
   const archive = await openArchive(o.zip || BULK_URL);
@@ -239,7 +258,7 @@ async function run() {
   if (Number.isFinite(o.limit)) entries = entries.filter((e) => tickersOf.has(e.cik)).slice(0, o.limit);
   const threads = pool(o.workers), done = new Map(), broken = [];
   const send = (job, cik) => threads.submit(job, (m) => { if (m.error) broken.push(cik + ': ' + m.error); else done.set(cik, { print: m.print || done.get(cik)?.print, row: m.row && Buffer.from(m.row) }); });
-  const context = (ciks) => ({ lines: ciks.flatMap((c) => rows.get(c) || []), tickers: tickersOf.get(ciks[0]) || [], sic: ciks.map((c) => industry.get(c)).find(Boolean) || null });
+  const context = (ciks) => ({ lines: ciks.flatMap((c) => rows.get(c) || []).flatMap((piece) => piece.toString('utf8').split('\n')), tickers: tickersOf.get(ciks[0]) || [], sic: ciks.map((c) => industry.get(c)).find(Boolean) || null, quarter: ciks.map((c) => quarters.get(c)).filter(Boolean).sort((a, b) => a.end.localeCompare(b.end)).pop() || null });
   const blocks = baueBloecke(entries);
   for (const [i, b] of blocks.entries()) {
     const block = await archive.read(b.von, Math.min(b.bis, archive.size - 1));
@@ -284,6 +303,6 @@ async function run() {
   for (const u of unclear) console.log('several possible predecessors: ' + u);
 }
 
-module.exports = { parseArgs, cutSet, rowsByFiling, tickersByCik };
+module.exports = { parseArgs, cutSet, statementRows, rowsByFiling, tickersByCik };
 
 if (isMainThread && require.main === module) run().catch((e) => { console.error('::error::' + e.message); process.exit(1); });

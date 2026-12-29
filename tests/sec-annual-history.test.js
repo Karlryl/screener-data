@@ -796,6 +796,9 @@ test('a row of one division or entity: the parts that make up the whole of a bal
   assert.equal(of(parts), 58);
   assert.equal(of([...parts, part(LONG[0], 'C', 7)]), 'printed-row-without-a-figure');
   assert.equal(of(parts.slice(1)), 'printed-row-without-a-figure');
+  // One part of another axis is larger than the sum: the tag stands for a second row. A fair value says nothing.
+  assert.equal(of([...parts, [LONG[0], E20, 0, 'USD', 'RelatedParty=Other', 60]]), 'printed-row-without-a-figure');
+  assert.equal(of([...parts, [LONG[0], E20, 0, 'USD', 'FairValueByMeasurementBasis=Estimate', 60]]), 58);
 });
 
 test('short-term investments: the printed name decides between cash and the total of current assets', () => {
@@ -958,7 +961,7 @@ test('equity without the share of others, current liabilities of a sheet without
 
 test('rows a caller must keep', () => {
   const keep = [['BS', 'Mine', true, 'Term loan'], ['BS', 'Mine', true, 'Marketable securities'], ['BS', 'Mine', true, 'Operating lease liabilities'], ['BS', 'Liabilities', false, 'Total liabilities'], ['CF', 'Mine', true, 'Capital expenditures'], ['CF', 'PaymentsForX', false, 'Development of land'], ['IS', 'Mine', true, 'Interest, net'], ['IS', 'Mine', true, 'Cost of fuel']];
-  const drop = [['BS', 'Mine', true, 'Inventories'], ['CF', 'ProceedsFromX', false, 'Development of land'], ['CF', 'Mine', true, 'Dividends paid'], ['IS', 'Mine', true, 'Earnings per share']];
+  const drop = [['BS', 'Mine', true, 'Inventories'], ['CF', 'ProceedsFromX', false, 'Development of land'], ['CF', 'Mine', true, 'Change in inventories'], ['IS', 'Mine', true, 'Earnings per share']];
   assert.deepEqual([...keep, ...drop].map((x) => H.isUsefulRow(...x)), [...keep.map(() => true), ...drop.map(() => false)]);
 });
 
