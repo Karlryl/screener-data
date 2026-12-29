@@ -300,7 +300,7 @@ const breaks = {
   carrier: () => breakLine(pullSource,'      retainStalePriceHold(written, incoming);',''),
   repair: () => breakLine(pullSource,'      retainStalePriceHold(canonical, _parsedSnapshot && _priorSnapshotText ? JSON.parse(_priorSnapshotText) : null,','      retainStalePriceHold(canonical, _priorSnapshotText ? JSON.parse(_priorSnapshotText) : null,'),
   mergeRepair: () => breakLine(pullSource,"        catch (error) { if (error.name !== 'SyntaxError') throw error; }",'        catch (error) { throw error; }'),
-  regress: () => breakLine(pullSource,"              regularMarketTime: _y(yahoo.price, 'regularMarketTime'),",''),
+  regress: () => breakLine(pullSource,'              quoteTimes: yahoo.price?.quoteTimes,',''),
   futureRetain: () => compileGuard(breakLine(guardSource,'  const provenCurrent = Number.isFinite(snapshot?.marketCap?.value) && current && current.priceDay <= today && current.age <= STALE_PRICE_WEEKDAYS;','  const provenCurrent = Number.isFinite(snapshot?.marketCap?.value) && current && current.age <= STALE_PRICE_WEEKDAYS;')),
   futureGate: () => compileGuard(breakLine(guardSource,'  if (known && (!age || age.priceDay > today)) {','  if (known && !age) {')),
   limitPrior: () => compileGuard(breakLine(guardSource,'  const knownDay = known.map(h => heldDay(h, today)).find(Boolean) ?? (prior?.age > STALE_PRICE_WEEKDAYS ? prior.priceDay : null);','  const knownDay = known.map(h => heldDay(h, today)).find(Boolean) ?? (prior?.age >= STALE_PRICE_WEEKDAYS ? prior.priceDay : null);')),

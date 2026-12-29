@@ -42,7 +42,7 @@ const SCHEMA = 'findash-export/v1';
 const MAX_BYTES = 8_000_000;
 const ATH_RESEED = 'Abstand zum Allzeithoch wird nicht gezeigt, weil die alten Kurse dafür erst neu geprüft werden müssen.';
 const { evProof, evUntested, evImpossible } = require('../lib/ev-proof.js');
-const { loadContradictedHighs, HIGH_CONTRADICTED } = require('../lib/high52-check.js'); // interim until PR #264
+const { loadContradictedHighs, HIGH_CONTRADICTED } = require('../lib/high52-check.js');
 const ROW_KEYS = 't n b sc rk c rg s mc g g3 ps evs pe peSt fpe dy dySt po roe fcf fp fq r40 gm d52 ath asOf aus np evsSt'.split(' ');
 const NUMBER_KEYS = 'sc rk mc g g3 ps evs pe fpe dy po roe fcf r40 gm d52 ath'.split(' ');
 const STRING_KEYS = 'n b c rg s asOf fp fq'.split(' ');
@@ -437,7 +437,7 @@ function buildUniverse({ snapshots, boards = new Map(), excluded = new Map(), at
     withholdForeign(row);
     withholdWithdrawn(row);
     withholdFrozen(row, frozenCloses.get(ticker));
-    // 28.12.2026 (lib/high52-check.js): no distance to a stored high the own closes contradict, until PR #264 takes the high daily.
+    // 28.12.2026 (lib/high52-check.js): no distance to a stored high the own closes contradict. It judges the high shown, also one PR #264 took from the quote.
     if (row.d52 !== null && row.d52 !== undefined && contradictedHighs.has(ticker)) {
       row.d52 = null;
       row.aus.push(HIGH_CONTRADICTED);

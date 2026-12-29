@@ -1694,6 +1694,16 @@ sentence in `aus` is new; the score never used the margin and does not move.
 which divide by the same revenue. In the filter `fcf`, `fp` and `r40` are absent with the sentence; AAUC has no row in `rule40/overview` any more, because that board needs a
 margin. Here the score did use the margin (AAUC, JAN, HL), so its Rule-of-X axis counts growth alone until the row is removed. HON, 1HON.MI, ALD0.DE and HON2.VI follow the Hecla form (`fcf`, `ps`, `evs`).
 
+**52-week high of the day (25.12.2026):** the daily price-only update takes the high from the same Yahoo quote as the price. The stored high stays, with
+its own date, when the quote names no price or no usable high, when neither it nor the full pull that then follows has a market cap, or when the time of the stored high's own quote message is known and the new message is undated or older;
+only then does `d52` still set a price against an older high. A stored high of unknown time gives way to any usable one. `metrics.fiftyTwoWeekHigh.regularMarketTime` keeps
+that message time, written with every high, by the daily update and the full pull alike. `null` means unknown: missing, invalid or ahead of the clock when the message arrived. That is judged once, on arrival, and it stays unknown when
+that moment has passed, also when that happens before the same pull is finished. A file from before 28.12.2026 lacks the field; the time of its market cap, judged by the market cap's own `asOf`, stands in and is stored before the market cap takes a later one.
+A full pull writes a new record with the high of its own message.
+Yahoo's own high can be wrong. Of 14,139 rows checked against the project's own closes on 25.12.2026 (without 21.12.), 63 had a high more than 0.5% below at
+least two of them, many of these because the stored closes were not restated after a split. Four highs that two sources contradict are held in
+`configs/financial-known-cases.json` (0501.HK, 0668.HK, 0699.HK, PSTEY; 27.12.2026).
+
 **52-week high plausibility:** with positive finite price and high, a price/high
 ratio below 0.05 or above 1.20 withholds `d52` and adds `d52-implausible` to `aus`.
 The boundaries are inclusive: 0.05 yields -95%; ratios from 1.00 through 1.20
@@ -1701,10 +1711,12 @@ yield 0%. Missing or invalid price/high leaves `d52` absent without this reason.
 The validator retains the [-100, 0] range check and rejects a present `d52`
 together with `d52-implausible`.
 
-**Contradicted 52-week high (interim, 28.12.2026, `lib/high52-check.js`):** the high dates from the last full pull. `d52` is withheld with a
-German sentence in `aus` when two neighbouring trading days since that pull closed so far above the stored high, both in the listing's own
-currency, that the shown distance is at least 3 points too small. The rule is silent when the currency rate of the pull day is unknown, the
-price series is old, a step between two closes is large or the read fails. It does not detect a split or a high that has left the 52 weeks. The validator
+**Contradicted 52-week high (28.12.2026, `lib/high52-check.js`):** judges the high that is shown. `d52` is withheld with a German sentence
+in `aus` when two neighbouring trading days since the date of that high closed so far above it, both in the listing's own currency, that the
+shown distance is at least 3 points too small. A high of the day has no close after it and always passes; the rule matters where an older high
+stays, because the quote failed, had no price, no market cap or no usable high, or its message was undated or older than the known one of the
+stored high. It is silent when the currency rate of that date is unknown, the price series is old, the
+newest close is more than 2% away from the shown price, a step between two closes is large or the read fails. It does not detect a split or a high that has left the 52 weeks. The validator
 rejects a present `d52` beside this sentence.
 
 **Stale-price hold (PR #79, 04.11.2026):** while the market cap is withheld because Yahoo's quote message is older than 7 weekdays

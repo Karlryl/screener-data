@@ -60,7 +60,7 @@ let cap = null, quoteCalls = 0, fullCalls = 0, ftsCalls = 0;
 let quoteMode = 'normal', fullMode = 'normal', fullCap, quoteCurrency = 'USD';
 // Friday's close: the clock of this test stands on Sunday 27.09., a normal prior-day quote.
 const PRIOR_CLOSE = '2026-09-25T20:00:01.000Z';
-let quoteTime = PRIOR_CLOSE, liveQuote = false;
+let quoteTime = PRIOR_CLOSE, liveQuote = false, quoteHigh;
 const ticker = process.env.B5_HISTORICAL === '1' ? '300475.SZ' : 'B5FIX';
 const filename = ticker + '.json';
 const snapPath = path.join(out, filename);
@@ -90,13 +90,13 @@ Module.prototype._compile = function (source, name) {
     'floor-merge-keeps-stale': ['pull-yahoo.js', 'stored.marketCap = incoming.marketCap;', '// mutant: the merge keeps the last value above the floor'],
     // The state before this fix: the pull clock stands in for the quote time.
     'carrier-from-clock': ['pull-yahoo.js', 'regularMarketTime: quoteStamp(quote.time),', 'regularMarketTime: observedAt,'],
-    'fast-path-no-stamp': ['pull-yahoo.js', '{ time: q.regularMarketTime, currency: q.currency, rawValue: q.marketCap }', '{ currency: q.currency, rawValue: q.marketCap }'],
-    'full-path-no-stamp': ['pull-yahoo.js', "{ time: _y(yahoo.price, 'regularMarketTime'), currency:", '{ currency:'],
-    'fast-path-no-currency': ['pull-yahoo.js', '{ time: q.regularMarketTime, currency: q.currency, rawValue: q.marketCap }', '{ time: q.regularMarketTime, rawValue: q.marketCap }'],
+    'fast-path-no-stamp': ['pull-yahoo.js', '{ time: q.quoteTimes?.marketCap, currency: q.currency, rawValue: q.marketCap }', '{ currency: q.currency, rawValue: q.marketCap }'],
+    'full-path-no-stamp': ['pull-yahoo.js', '{ time: yahoo.price?.quoteTimes?.marketCap, currency:', '{ currency:'],
+    'fast-path-no-currency': ['pull-yahoo.js', '{ time: q.quoteTimes?.marketCap, currency: q.currency, rawValue: q.marketCap }', '{ time: q.quoteTimes?.marketCap, rawValue: q.marketCap }'],
   };
   // The pull clock taken before the answer instead of after it; in memory, two places each.
   const stampFirst = {
-    'fast-path-stamp-first': [['const q = suppliedQuote ?? await _gatedQuote(', 'const stampedFirst = new Date().toISOString(); const q = suppliedQuote ?? await _gatedQuote('], ['const newAsOf = new Date().toISOString();', 'const newAsOf = stampedFirst;']],
+    'fast-path-stamp-first': [['const q = suppliedQuote ?? _receiveAnswer(await _gatedQuote(', 'const stampedFirst = new Date().toISOString(); const q = suppliedQuote ?? _receiveAnswer(await _gatedQuote('], ['const newAsOf = new Date().toISOString();', 'const newAsOf = stampedFirst;']],
     'full-path-stamp-first': [['try { yahoo = await quoteSummaryWithRetry(stock.yahoo_symbol, stock.ticker); }', 'const stampedFirst = new Date().toISOString(); try { yahoo = await quoteSummaryWithRetry(stock.yahoo_symbol, stock.ticker); }'], ['const asOf = new Date().toISOString();', 'const asOf = stampedFirst;']],
   }[process.env.B5_MUTATION];
   if (stampFirst && name === path.join(ROOT, 'pull-yahoo.js')) {
@@ -155,7 +155,7 @@ class FakeYahoo {
     if (quoteMode === 'undefined') return undefined;
     if (quoteMode === 'empty') return {};
     if (quoteMode === 'not-found') throw new Error('Quote not found for symbol');
-    return { symbol: ticker, currency: quoteCurrency, regularMarketPrice: 120, regularMarketTime: quoteTime, ...(cap === undefined ? {} : { marketCap: cap }) };
+    return { symbol: ticker, currency: quoteCurrency, regularMarketPrice: 120, regularMarketTime: quoteTime, ...(quoteHigh === undefined ? {} : { fiftyTwoWeekHigh: quoteHigh }), ...(cap === undefined ? {} : { marketCap: cap }) };
   }
   async quoteSummary() {
     fullCalls++; answerArrives();
@@ -341,6 +341,7 @@ const reviewCases = {
   async floorExit() {
     const inPath = path.join(incoming, filename), storePath = path.join(merged, filename);
     const last = structuredClone(seed); last.marketCap.value = 5e8; // last value above the small-cap floor
+    last.marketCap.regularMarketTime = '2026-09-24T20:00:01.000Z'; last.metrics.fiftyTwoWeekHigh = { value: 150, source: 'yahoo_quoteSummary', confidence: 0.9, asOf: iso(3) };
     // Cold worker (the production case, it holds no baseline), then fast path (age 1), full path (age 40),
     // and a fast-path exit whose full pull then fails.
     for (const [age, mode, cold] of [[1, 'normal', true], [1, 'normal'], [40, 'normal'], [1, 'not-found']]) {
@@ -358,7 +359,15 @@ const reviewCases = {
       const m = read(storePath);
       assert.equal(m.marketCap.value, 1e6, 'stale cap must not survive a measured floor exit');
       assert.deepEqual(m.annual, last.annual); assert.deepEqual(m.meta, last.meta);
+      assert.deepEqual(m.metrics.fiftyTwoWeekHigh, { ...last.metrics.fiftyTwoWeekHigh, regularMarketTime: last.marketCap.regularMarketTime }, 'the high keeps the time of its own message');
       assert.equal(smallcapRoute(m).reason, 'smallcap-mcap-out-of-band');
+    }
+    // A time ahead of the clock that received it is unknown for good, on both merges that keep the stored high.
+    const ahead = structuredClone(last); ahead.marketCap.asOf = iso(3); ahead.marketCap.regularMarketTime = iso(2);
+    for (const cap of [JSON.parse(files.get(inPath)).marketCap, { value: null, missing: true, asOf: iso(0) }]) {
+      files.set(storePath, JSON.stringify(ahead)); const row = JSON.parse(files.get(inPath)); files.set(inPath, JSON.stringify({ ...row, marketCap: cap }));
+      const done = mergeSmallcapSnapshots(incoming, merged); assert.equal(done.floorExits + done.missingMarketCaps, 1);
+      assert.deepEqual(read(storePath).metrics.fiftyTwoWeekHigh, { ...ahead.metrics.fiftyTwoWeekHigh, regularMarketTime: null }, 'a time ahead of its clock is stored as null');
     }
     files.delete(storePath);
     mergeSmallcapSnapshots(incoming, merged);
@@ -455,6 +464,32 @@ async function run() {
   assert.equal(r.results[0].status, 'price-only'); assert.equal(s.marketCap.value, cap); assert(!s.marketCap.missing);
   assert.equal(s.marketCap.asOf, iso(0)); assert.deepEqual(s.annual, before.annual); assert.equal(s.meta.fundamentalsAsOf, before.meta.fundamentalsAsOf);
   print('PASS B5 finite quote recovery clears missing flag and preserves fundamentals');
+  // 25.12.2026: the daily quote brings the 52-week high beside its price; without a usable one the stored high stays with its date.
+  // The stored row knows no message time, and the high then says so (null) instead of taking the later one of the market cap.
+  const old = { value: 110, source: 'yahoo_quoteSummary', confidence: 0.9, asOf: iso(10) }, kept = { ...old, regularMarketTime: null };
+  for (const [sent, want, currency = 'USD'] of [[125, { ...old, value: 125, source: 'yahoo_quote', asOf: iso(0), regularMarketTime: PRIOR_CLOSE }], [Number.MAX_VALUE, kept, 'GBP'], [undefined, kept], [null, kept], [0, kept], [-1, kept], [NaN, kept], ['125', kept], [[125], kept]]) {
+    reset(); quoteHigh = sent; quoteCurrency = currency; const x = read(snapPath); x.metrics.fiftyTwoWeekHigh = old; files.set(snapPath, JSON.stringify(x));
+    r = await pullAll({ stocks: [stock] }, out, 0); s = read(snapPath);
+    assert.equal(r.results[0].status, 'price-only'); if (currency === 'USD') assert.equal(s.price.regularMarketPrice, 120);
+    assert.deepEqual(s.metrics.fiftyTwoWeekHigh, want, '52-week high of the quote: ' + sent);
+  }
+  // 27.12.2026: a quote message older than the stored one cannot know the highs since; the stored high stays, also when that message comes again.
+  // The same message again counts, a stored time in the future does not block, and a message without a usable time replaces only a high without one.
+  const NEWER = '2026-09-26T20:00:01.000Z';
+  for (const [stored, sentTime, want] of [[NEWER, PRIOR_CLOSE, old.value], [PRIOR_CLOSE, PRIOR_CLOSE, 125], ['2027-09-26T20:00:01.000Z', PRIOR_CLOSE, 125], [NEWER, undefined, old.value],
+    [NEWER, '2027-09-26T20:00:01.000Z', old.value], [undefined, undefined, 125]]) {
+    reset(); quoteHigh = 125; const x = read(snapPath); x.metrics.fiftyTwoWeekHigh = old; x.marketCap.regularMarketTime = stored; x.marketCap.asOf = iso(0); files.set(snapPath, JSON.stringify(x));
+    for (const round of [1, 2]) {
+      quoteTime = sentTime; await pullAll({ stocks: [stock] }, out, 0);
+      assert.equal(read(snapPath).metrics.fiftyTwoWeekHigh.value, want, `stored quote of ${stored}, sent ${sentTime}, round ${round}`);
+    }
+  }
+  quoteTime = PRIOR_CLOSE;
+  // Pence: the high carries the factor of the price, not the one of the market cap.
+  reset(); quoteHigh = 125; quoteCurrency = 'GBp'; await pullAll({ stocks: [stock] }, out, 0); s = read(snapPath);
+  assert.ok(s.price.regularMarketPrice < 3); assert.ok(Math.abs(s.metrics.fiftyTwoWeekHigh.value / s.price.regularMarketPrice - 125 / 120) < 1e-9, 'pence');
+  quoteHigh = undefined; reset();
+  print('PASS 52-week high follows the daily quote');
   // Clearing the only former numeric field must not trigger the separate stale-
   // sparse-snapshot pruning rule. Confirmed delistings retain their own policy.
   reset(100); cap = null;

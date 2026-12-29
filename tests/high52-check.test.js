@@ -1,7 +1,8 @@
 'use strict';
 // lib/high52-check.js (28.12.2026): the filter shows no distance to a stored 52-week high that the own closes contradict, never says so
 // untruly and loses no right value. Real rows of 26.12.2026, the cases of the Codex review of 28.12.2026, and random price series
-// against an oracle that knows the true prices. Interim, removed together with the rule when PR #264 takes the high daily.
+// against an oracle that knows the true prices. Since PR #264 the high comes daily with the quote; the test
+// "together with the daily high" shows that the rule lets a new one pass and still holds an old one back.
 // Switches: --prove-red-rule (the writer without the rule, as before the change), --states=N (random states, default 20000).
 // The run day of the fixtures, set before the first require: lib/market-cap-guard.js reads it once, else it takes the real clock.
 process.env.RUN_DATE_UTC = '2026-12-26';
@@ -15,6 +16,7 @@ const { highContradicted, loadContradictedHighs, HIGH_CONTRADICTED } = require('
 const { buildUniverse, validateUniverse, build } = require('../scripts/write-filter-universe.js');
 const { explained } = require('../scripts/feed-fill-guard.js');
 const { run: checkExpectations } = require('../scripts/tageslauf-erwartungen.js');
+const { fixture, snapshot } = require('./stale-quarter-reload.test.js');
 const { firms } = require('./fixtures/high52-closes-20261226.json');
 
 const DATA_DAY = '2026-12-26', AT = '2026-12-26T10:07:12.109Z', DAY = 864e5;
@@ -201,6 +203,26 @@ test('filter row: only d52 and one sentence change; the guard counts it as expla
     assert.equal(explained(row, 'd52'), true); assert.equal(explained(row, 'ath'), false);
     const both = structuredClone(feed); both.rows[i].d52 = d52;
     assert.ok(validateUniverse(both, 1000).some(e => e.includes('d52 beside a contradicted 52-week high')));
+  }
+});
+
+test('together with the daily high (PR #264), real pullAll: a new high passes, an old one that stays is held back', async () => {
+  const f = firms.CTY, local = f.price / f.meta.tradingFxRateApplied, right = distance(local, f.vendorHigh), base = snapshot('CTY');
+  const packet = () => ({ ...structuredClone(base), meta: { ...base.meta, ...f.meta, asOf: AT }, price: { ...base.price, regularMarketPrice: f.price, currency: f.meta.tradingCurrencyOriginal },
+    metrics: { ...base.metrics, fiftyTwoWeekHigh: { value: f.high, asOf: f.asOf } } });
+  const quote = { currency: f.meta.tradingCurrencyOriginal, regularMarketPrice: local, regularMarketTime: '2026-12-25T21:00:00.000Z', marketCap: 1e12, fiftyTwoWeekHigh: f.vendorHigh };
+  const row = async (change, checked) => {
+    const run = fixture({ snapshots: [packet()], env: { STALE_QUARTER_RELOAD: '0' }, now: Date.parse(AT), ...change });
+    await run.run(); const stored = run.stored('CTY'), hit = checked && highContradicted(closes('CTY'), stored, DATA_DAY);
+    return buildUniverse({ snapshots: [stored], excluded: new Map([['CTY', ['non-us']]]), contradictedHighs: new Set(hit ? ['CTY'] : []), generatedAt: AT }).rows[0];
+  };
+  const answer = q => ({ quoteResponse: q, summaryResponse: { price: q, summaryDetail: { marketCap: q.marketCap, fiftyTwoWeekHigh: q.fiftyTwoWeekHigh } } });
+  const fresh = await row(answer(quote), true);
+  assert.ok(Math.abs(fresh.d52 - right) < 0.02 && right < -30, 'the new high is shown: ' + fresh.d52); assert.ok(!fresh.aus.includes(HIGH_CONTRADICTED));
+  for (const change of [{ quoteMissing: true, summaryFails: true }, answer({ ...quote, marketCap: undefined })]) {
+    const held = await row(change, true), open = await row(change, false);
+    assert.equal(held.d52, undefined); assert.ok(held.aus.includes(HIGH_CONTRADICTED));
+    assert.ok(Math.abs(open.d52 - f.shown) < 0.02, 'without the rule the old value would be back: ' + open.d52);
   }
 });
 
