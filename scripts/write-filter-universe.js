@@ -10,6 +10,7 @@ const { prepareSnapshot } = require('../lib/yahoo-q4-known-cases.js');
 const { correctedBelowFloor, table: marketCapCases, priceAge, STALE_PRICE_SOURCE, STALE_PRICE_RETURN, STALE_PRICE_WEEKDAYS } = require('../lib/market-cap-guard.js');
 const { norm, metricVal } = require('../src/scoring/snapshot.js');
 const { annualPeriodEnds, staleReason, _tagesnummer, dataDay } = require('../lib/annual-pairs.js');
+const { refutedGrowth } = require('../lib/refuted-figures.js');
 const { normalizeCountry } = require('../src/scoring/country.js');
 const { fcfMarginValid } = require('../src/scoring/engine.js');
 const { revGrowthLevel, ruleOfX } = require('../src/scoring/axes.js');
@@ -98,6 +99,16 @@ function growth3(snapshot) {
   if (!ends[0] || !ends[3] || Math.abs(days - 3 * 365) > 30) return null;
   if (staleReason('year', ends[0])) return null; // P286: same limit as the shown annual figure
   return revenue[0] > 0 && revenue[3] > 0 ? round((Math.cbrt(revenue[0] / revenue[3]) - 1) * 100) : null;
+}
+
+/**
+ * The checked row that refutes the three-year growth of a listing (lib/refuted-figures.js, 28.12.2026), or null.
+ * @param {object} snapshot Canonical snapshot, newest annual values first.
+ * @returns {object|null}
+ */
+function growth3Refuted(snapshot) {
+  const revenue = norm(snapshot, 'annualRev'), ends = annualPeriodEnds(snapshot, 'annualRev'), year = i => ({ end: ends[i], revenue: revenue[i] });
+  return refutedGrowth(snapshot.meta?.ticker, year(0), year(3));
 }
 
 const DY_UNNAMED = 'Dividendenrendite wird nicht gezeigt, weil Yahoo für diese Aktie keine nennt. Ob die Firma eine Dividende zahlt, ist damit offen.';
@@ -396,13 +407,16 @@ function buildUniverse({ snapshots, boards = new Map(), excluded = new Map(), at
     const g = board ? round(board.revGrowthYoYPct) : meta.financialDataIssue ? null : round(revGrowthLevel(snapshot));
     const fcfShown = fcfLabel(snapshot);
     // G2, PR #72 review: a quarantined packet has no comparable year and its reason says so (PRN.L -8.86, 402340.KS +967); no growth from it.
-    const g3 = meta.financialDataIssue ? null : growth3(snapshot);
+    const g3Read = meta.financialDataIssue ? null : growth3(snapshot);
+    // 28.12.2026: the filings prove that one of the two years holds a business (or a definition) the other does not: empty, with that one sentence.
+    const g3Row = g3Read === null ? null : growth3Refuted(snapshot), g3 = g3Row ? null : g3Read;
+    if (g3Row) aus.push(g3Row.reason);
     // 26.12.2026: an end year the hand table emptied leaves three-year growth empty. Its reason is added only when it speaks of that growth:
     // the other annual holds explain a one-year growth or a missing revenue and would mislead here.
     // 28.12.2026: a listing whose years change scope (scopeBreak rows) gets its one sentence there, whichever years the vendor sends.
-    const scope = g3 === null && !meta.financialDataIssue ? scopeBreakReason(snapshot) : null;
+    const scope = g3 === null && !g3Row && !meta.financialDataIssue ? scopeBreakReason(snapshot) : null;
     if (scope) aus.push(scope);
-    else if (g3 === null && !meta.financialDataIssue) for (const i of [0, 3]) {
+    else if (g3 === null && !g3Row && !meta.financialDataIssue) for (const i of [0, 3]) {
       const cell = snapshot.annual?.annualRev?.[i], reason = cell?.value === null ? (cell.financialMissing || cell.financialCorrection)?.reason : null;
       if (reason && /Dreijahreswachstum|wachstum über drei Jahre/i.test(reason)) aus.push(reason);
     }

@@ -1,0 +1,2152 @@
+{
+ "note": "Three-year revenue growths that the filings refute, one row per firm and pair of years (28.12.2026, read by lib/refuted-figures.js). `growth` empties the three-year revenue growth of its listings while BOTH year ends agree within 20 days and BOTH revenues within 0.5 %: one of the two years holds a business (or a definition) the other does not. The next annual report or a repaired year ends a row by itself. `growthLooked` are the firms a person has judged there without a row. The last two lists empty nothing, only scripts/refuted-figures-report.js reads them: `growthReprinted` are earlier years as the newest report prints them, for a firm whose row does not carry them; `growthWatch` are firms where a business left or the revenue rule changed in 2026, so that their next annual report opens the same question. How to add or read a row: docs/refuted-figures.md.",
+ "growth": [
+  {
+   "caseId": "ad-wachstum-20261228",
+   "firm": "Array Digital Infrastructure",
+   "cik": "0000821130",
+   "listings": [
+    "AD"
+   ],
+   "oldest": {
+    "end": "2022-12-31",
+    "revenue": 4169000000
+   },
+   "newest": {
+    "end": "2025-12-31",
+    "revenue": 162961000
+   },
+   "left": {
+    "business": "wireless operations",
+    "revenueInOldest": 4076000000,
+    "covers": "exact",
+    "middleYear": {
+     "end": "2023-12-31",
+     "firstFiled": 3906000000,
+     "business": 3805472000,
+     "nowFiled": 100469000
+    }
+   },
+   "reason": "Umsatzwachstum über drei Jahre wird nicht gezeigt, weil die beiden Jahre bei Array Digital Infrastructure nicht vergleichbar sind. Der Umsatz im Geschäftsjahr bis 31.12.2022 (4.169,0 Mio. USD) enthält noch das am 01.08.2025 verkaufte Mobilfunkgeschäft (4.076,0 Mio. USD), der Umsatz im Geschäftsjahr bis 31.12.2025 (163,0 Mio. USD) nicht mehr. Geprüft am 28.12.2026.",
+   "sources": [
+    {
+     "report": "Array Digital Infrastructure, annual report filed 2026-02-20",
+     "page": "Discontinued Operations (the business left)",
+     "url": "https://www.sec.gov/Archives/edgar/data/821130/000082113026000012/R10.htm",
+     "quote": "Array sold its wireless operations and select spectrum assets to T-Mobile US, Inc."
+    },
+    {
+     "report": "Array Digital Infrastructure, annual report filed 2026-02-20",
+     "page": "Consolidated Statement Of Operations (newest year without it)",
+     "url": "https://www.sec.gov/Archives/edgar/data/821130/000082113026000012/R3.htm",
+     "quote": "Total operating revenues | $ 162,961"
+    },
+    {
+     "report": "Array Digital Infrastructure, annual report filed 2025-02-21",
+     "page": "Business Segment Information (Details) (oldest year with it)",
+     "url": "https://www.sec.gov/Archives/edgar/data/821130/000082113025000023/R97.htm",
+     "quote": "Wireless | Operating segment | 4,076"
+    },
+    {
+     "report": "Array Digital Infrastructure, annual report filed 2025-02-21",
+     "page": "Consolidated Statement Of Operations (oldest year as first filed)",
+     "url": "https://www.sec.gov/Archives/edgar/data/821130/000082113025000023/R3.htm",
+     "quote": "Total operating revenues | $ 4,169"
+    }
+   ],
+   "checkedOn": "2026-12-28"
+  },
+  {
+   "caseId": "tds-wachstum-20261228",
+   "firm": "Telephone and Data Systems",
+   "cik": "0001051512",
+   "listings": [
+    "TDS"
+   ],
+   "oldest": {
+    "end": "2022-12-31",
+    "revenue": 5413000000
+   },
+   "newest": {
+    "end": "2025-12-31",
+    "revenue": 1228207000
+   },
+   "left": {
+    "business": "wireless operations of Array",
+    "revenueInOldest": 4076000000,
+    "covers": "exact",
+    "middleYear": {
+     "end": "2023-12-31",
+     "firstFiled": 5160000000,
+     "business": 3805000000,
+     "nowFiled": 1355113000
+    }
+   },
+   "reason": "Umsatzwachstum über drei Jahre wird nicht gezeigt, weil die beiden Jahre bei Telephone and Data Systems nicht vergleichbar sind. Der Umsatz im Geschäftsjahr bis 31.12.2022 (5.413,0 Mio. USD) enthält noch das am 01.08.2025 verkaufte Mobilfunkgeschäft (4.076,0 Mio. USD), der Umsatz im Geschäftsjahr bis 31.12.2025 (1.228,2 Mio. USD) nicht mehr. Geprüft am 28.12.2026.",
+   "sources": [
+    {
+     "report": "Telephone and Data Systems, annual report filed 2026-02-24",
+     "page": "Discontinued Operations (the business left)",
+     "url": "https://www.sec.gov/Archives/edgar/data/1051512/000105151226000011/R11.htm",
+     "quote": "Array sold its wireless operations and select spectrum assets to T-Mobile"
+    },
+    {
+     "report": "Telephone and Data Systems, annual report filed 2026-02-24",
+     "page": "Consolidated Statement Of Operations (newest year without it)",
+     "url": "https://www.sec.gov/Archives/edgar/data/1051512/000105151226000011/R3.htm",
+     "quote": "Total operating revenues $1,228,207"
+    },
+    {
+     "report": "Telephone and Data Systems, annual report filed 2025-02-21",
+     "page": "Business Segment Information (Details) (oldest year with it)",
+     "url": "https://www.sec.gov/Archives/edgar/data/1051512/000105151225000011/R110.htm",
+     "quote": "Wireless 3,667 3,805 4,076"
+    },
+    {
+     "report": "Telephone and Data Systems, annual report filed 2025-02-21",
+     "page": "Consolidated Statement Of Operations (oldest year as first filed)",
+     "url": "https://www.sec.gov/Archives/edgar/data/1051512/000105151225000011/R3.htm",
+     "quote": "$5,413"
+    }
+   ],
+   "checkedOn": "2026-12-28"
+  },
+  {
+   "caseId": "cpri-wachstum-20261228",
+   "firm": "Capri Holdings",
+   "cik": "0001530721",
+   "listings": [
+    "CPRI"
+   ],
+   "oldest": {
+    "end": "2023-04-01",
+    "revenue": 5619000000
+   },
+   "newest": {
+    "end": "2026-03-28",
+    "revenue": 3474000000
+   },
+   "left": {
+    "business": "Versace",
+    "revenueInOldest": 1106000000,
+    "covers": "exact",
+    "middleYear": {
+     "end": "2024-03-30",
+     "firstFiled": 5170000000,
+     "business": 1030000000,
+     "nowFiled": 4140000000
+    }
+   },
+   "reason": "Umsatzwachstum über drei Jahre wird nicht gezeigt, weil die beiden Jahre bei Capri Holdings nicht vergleichbar sind. Der Umsatz im Geschäftsjahr bis 01.04.2023 (5.619,0 Mio. USD) enthält noch die am 02.12.2025 verkaufte Marke Versace (1.106,0 Mio. USD), der Umsatz im Geschäftsjahr bis 28.03.2026 (3.474,0 Mio. USD) nicht mehr. Geprüft am 28.12.2026.",
+   "sources": [
+    {
+     "report": "Capri Holdings, annual report filed 2026-05-27",
+     "page": "Discontinued Operations (the business left)",
+     "url": "https://www.sec.gov/Archives/edgar/data/1530721/000153072126000047/R11.htm",
+     "quote": "the Company completed the sale of its Versace business"
+    },
+    {
+     "report": "Capri Holdings, annual report filed 2026-05-27",
+     "page": "Consolidated Statements of Operations and Comprehensive (Loss) Income (newest year without it)",
+     "url": "https://www.sec.gov/Archives/edgar/data/1530721/000153072126000047/R5.htm",
+     "quote": "Total revenue | $ 3,474"
+    },
+    {
+     "report": "Capri Holdings, annual report filed 2025-05-28",
+     "page": "Revenue Recognition - Schedule of Revenue Disaggregation (Details) (oldest year with it)",
+     "url": "https://www.sec.gov/Archives/edgar/data/1530721/000153072125000052/R57.htm",
+     "quote": "Versace: Total revenue | $ 1,106"
+    },
+    {
+     "report": "Capri Holdings, annual report filed 2025-05-28",
+     "page": "Consolidated Statements of Operations and Comprehensive (Loss) Income (oldest year as first filed)",
+     "url": "https://www.sec.gov/Archives/edgar/data/1530721/000153072125000052/R5.htm",
+     "quote": "Total revenue $ 4,442 $ 5,170 $ 5,619"
+    }
+   ],
+   "checkedOn": "2026-12-28"
+  },
+  {
+   "caseId": "ecvt-wachstum-20261228",
+   "firm": "Ecovyst",
+   "cik": "0001708035",
+   "listings": [
+    "ECVT"
+   ],
+   "oldest": {
+    "end": "2022-12-31",
+    "revenue": 820159000
+   },
+   "newest": {
+    "end": "2025-12-31",
+    "revenue": 723515000
+   },
+   "left": {
+    "business": "Advanced Materials & Catalysts",
+    "revenueInOldest": 117687000,
+    "covers": "exact",
+    "middleYear": {
+     "end": "2023-12-31",
+     "firstFiled": 691118000,
+     "business": 106273000,
+     "nowFiled": 584845000
+    }
+   },
+   "reason": "Umsatzwachstum über drei Jahre wird nicht gezeigt, weil die beiden Jahre bei Ecovyst nicht vergleichbar sind. Der Umsatz im Geschäftsjahr bis 31.12.2022 (820,2 Mio. USD) enthält noch die zum 31.12.2025 verkaufte Sparte Advanced Materials & Catalysts (117,7 Mio. USD), der Umsatz im Geschäftsjahr bis 31.12.2025 (723,5 Mio. USD) nicht mehr. Geprüft am 28.12.2026.",
+   "sources": [
+    {
+     "report": "Ecovyst, annual report filed 2026-02-27",
+     "page": "Divestitures (the business left)",
+     "url": "https://www.sec.gov/Archives/edgar/data/1708035/000170803526000053/R12.htm",
+     "quote": "completed the sale of its Advanced Materials & Catalysts business effective on December 31, 2025"
+    },
+    {
+     "report": "Ecovyst, annual report filed 2026-02-27",
+     "page": "Consolidated Statements of (Loss) Income (newest year without it)",
+     "url": "https://www.sec.gov/Archives/edgar/data/1708035/000170803526000053/R3.htm",
+     "quote": "Sales: $ 723,515"
+    },
+    {
+     "report": "Ecovyst, annual report filed 2025-02-28",
+     "page": "Reportable Segments - Summary Financial Information by Reportable Segment (Details) (oldest year with it)",
+     "url": "https://www.sec.gov/Archives/edgar/data/1708035/000170803525000070/R92.htm",
+     "quote": "Advanced Materials & Catalysts – Sales | 117,687"
+    },
+    {
+     "report": "Ecovyst, annual report filed 2025-02-28",
+     "page": "Consolidated Statements of (Loss) Income (oldest year as first filed)",
+     "url": "https://www.sec.gov/Archives/edgar/data/1708035/000170803525000070/R3.htm",
+     "quote": "Sales | $ 704,493 | $ 691,118 | $ 820,159"
+    }
+   ],
+   "checkedOn": "2026-12-28"
+  },
+  {
+   "caseId": "hon-wachstum-20261228",
+   "firm": "Honeywell",
+   "cik": "0000773840",
+   "listings": [
+    "HON",
+    "1HON.MI",
+    "ALD0.DE"
+   ],
+   "oldest": {
+    "end": "2022-12-31",
+    "revenue": 35466000000
+   },
+   "newest": {
+    "end": "2025-12-31",
+    "revenue": 37442000000
+   },
+   "left": {
+    "business": "Advanced Materials (Solstice)",
+    "revenueInOldest": 3592000000,
+    "covers": "exact",
+    "middleYear": {
+     "end": "2023-12-31",
+     "firstFiled": 36662000000,
+     "business": 3653000000,
+     "nowFiled": 33009000000
+    }
+   },
+   "reason": "Umsatzwachstum über drei Jahre wird nicht gezeigt, weil die beiden Jahre bei Honeywell nicht vergleichbar sind. Der Umsatz im Geschäftsjahr bis 31.12.2022 (35.466,0 Mio. USD) enthält noch das am 30.10.2025 abgespaltene Geschäft Advanced Materials (3.592,0 Mio. USD), der Umsatz im Geschäftsjahr bis 31.12.2025 (37.442,0 Mio. USD) nicht mehr. Geprüft am 28.12.2026.",
+   "sources": [
+    {
+     "report": "Honeywell, annual report filed 2026-02-17",
+     "page": "Acquisitions, Divestitures, and Discontinued Operations (the business left)",
+     "url": "https://www.sec.gov/Archives/edgar/data/773840/000077384026000013/R10.htm",
+     "quote": "On October 30, 2025, the Company completed the spin-off of its Advanced Materials business"
+    },
+    {
+     "report": "Honeywell, annual report filed 2026-02-17",
+     "page": "Consolidated Statement of Operations (newest year without it)",
+     "url": "https://www.sec.gov/Archives/edgar/data/773840/000077384026000013/R3.htm",
+     "quote": "Net sales | $ 37,442,000,000"
+    },
+    {
+     "report": "Honeywell, annual report filed 2025-02-14",
+     "page": "Revenue Recognition and Contracts with Customers (Details) (oldest year with it)",
+     "url": "https://www.sec.gov/Archives/edgar/data/773840/000077384025000010/R67.htm",
+     "quote": "Advanced Materials | $ 3,592"
+    },
+    {
+     "report": "Honeywell, annual report filed 2025-02-14",
+     "page": "Consolidated Statement of Operations (oldest year as first filed)",
+     "url": "https://www.sec.gov/Archives/edgar/data/773840/000077384025000010/R3.htm",
+     "quote": "Net sales | $ 38,498 | $ 36,662 | $ 35,466"
+    }
+   ],
+   "checkedOn": "2026-12-28"
+  },
+  {
+   "caseId": "trs-wachstum-20261228",
+   "firm": "TriMas",
+   "cik": "0000842633",
+   "listings": [
+    "TRS"
+   ],
+   "oldest": {
+    "end": "2022-12-31",
+    "revenue": 883830000
+   },
+   "newest": {
+    "end": "2025-12-31",
+    "revenue": 645720000
+   },
+   "left": {
+    "business": "Aerospace",
+    "revenueInOldest": 188090000,
+    "covers": "exact",
+    "middleYear": {
+     "end": "2023-12-31",
+     "firstFiled": 893550000,
+     "business": 241400000,
+     "nowFiled": 652150000
+    }
+   },
+   "reason": "Umsatzwachstum über drei Jahre wird nicht gezeigt, weil die beiden Jahre bei TriMas nicht vergleichbar sind. Der Umsatz im Geschäftsjahr bis 31.12.2022 (883,8 Mio. USD) enthält noch die Luftfahrtsparte, deren Verkauf im November 2025 vereinbart wurde (188,1 Mio. USD), der Umsatz im Geschäftsjahr bis 31.12.2025 (645,7 Mio. USD) nicht mehr. Geprüft am 28.12.2026.",
+   "sources": [
+    {
+     "report": "TriMas, annual report filed 2026-03-02",
+     "page": "Discontinued Operations (the business left)",
+     "url": "https://www.sec.gov/Archives/edgar/data/842633/000084263326000012/R13.htm",
+     "quote": "Aerospace met the criteria to be classified as a discontinued operation."
+    },
+    {
+     "report": "TriMas, annual report filed 2026-03-02",
+     "page": "Consolidated Statement of Operations (newest year without it)",
+     "url": "https://www.sec.gov/Archives/edgar/data/842633/000084263326000012/R5.htm",
+     "quote": "Net sales | $ 645,720"
+    },
+    {
+     "report": "TriMas, annual report filed 2025-02-27",
+     "page": "Segment Information (Details) (oldest year with it)",
+     "url": "https://www.sec.gov/Archives/edgar/data/842633/000084263325000015/R113.htm",
+     "quote": "Aerospace [Member] Net sales | 294,210 | 241,400 | 188,090"
+    },
+    {
+     "report": "TriMas, annual report filed 2025-02-27",
+     "page": "Consolidated Statement of Operations (oldest year as first filed)",
+     "url": "https://www.sec.gov/Archives/edgar/data/842633/000084263325000015/R5.htm",
+     "quote": "Net sales: $ 925,010 | $ 893,550 | $ 883,830"
+    }
+   ],
+   "checkedOn": "2026-12-28"
+  },
+  {
+   "caseId": "epc-wachstum-20261228",
+   "firm": "Edgewell",
+   "cik": "0001096752",
+   "listings": [
+    "EPC"
+   ],
+   "oldest": {
+    "end": "2023-09-30",
+    "revenue": 2251600000
+   },
+   "newest": {
+    "end": "2026-09-30",
+    "revenue": 1996500000
+   },
+   "left": {
+    "business": "Feminine Care",
+    "revenueInOldest": 315200000,
+    "covers": "exact",
+    "middleYear": {
+     "end": "2024-09-30",
+     "firstFiled": 2253700000,
+     "business": 283600000,
+     "nowFiled": 1970100000
+    }
+   },
+   "reason": "Umsatzwachstum über drei Jahre wird nicht gezeigt, weil die beiden Jahre bei Edgewell nicht vergleichbar sind. Der Umsatz im Geschäftsjahr bis 30.09.2023 (2.251,6 Mio. USD) enthält noch die am 02.02.2026 verkaufte Sparte Feminine Care (315,2 Mio. USD), der Umsatz im Geschäftsjahr bis 30.09.2026 (1.996,5 Mio. USD) nicht mehr. Geprüft am 28.12.2026.",
+   "sources": [
+    {
+     "report": "Edgewell, annual report filed 2026-11-13",
+     "page": "Background and Basis of Presentation (the business left)",
+     "url": "https://www.sec.gov/Archives/edgar/data/1096752/000162828026073923/R8.htm",
+     "quote": "have been excluded from both continuing operations and segment results for all periods presented"
+    },
+    {
+     "report": "Edgewell, annual report filed 2026-11-13",
+     "page": "Consolidated Statements of Earnings and Comprehensive (Loss) Income (newest year without it)",
+     "url": "https://www.sec.gov/Archives/edgar/data/1096752/000162828026073923/R2.htm",
+     "quote": "Net sales $ 1,996.5"
+    },
+    {
+     "report": "Edgewell, annual report filed 2025-11-18",
+     "page": "Segment and Geographical Data (Schedule of Segment Disclosures) (Details) (oldest year with it)",
+     "url": "https://www.sec.gov/Archives/edgar/data/1096752/000162828025052765/R91.htm",
+     "quote": "261,500,000 | 283,600,000 | 315,200,000"
+    },
+    {
+     "report": "Edgewell, annual report filed 2025-11-18",
+     "page": "Segment and Geographical Data (Schedule of Segment Disclosures) (Details) (oldest year as first filed)",
+     "url": "https://www.sec.gov/Archives/edgar/data/1096752/000162828025052765/R91.htm",
+     "quote": "$ 2,223,500,000 | $ 2,253,700,000 | $ 2,251,600,000"
+    }
+   ],
+   "checkedOn": "2026-12-28"
+  },
+  {
+   "caseId": "ip-wachstum-20261228",
+   "firm": "International Paper",
+   "cik": "0000051434",
+   "listings": [
+    "IP",
+    "1IP.MI",
+    "IPC.L",
+    "IPCO.VI"
+   ],
+   "oldest": {
+    "end": "2022-12-31",
+    "revenue": 21161000000
+   },
+   "newest": {
+    "end": "2025-12-31",
+    "revenue": 23634000000
+   },
+   "left": {
+    "business": "Global Cellulose Fibers",
+    "revenueInOldest": 3219000000,
+    "covers": "exact",
+    "middleYear": {
+     "end": "2023-12-31",
+     "firstFiled": 18916000000,
+     "business": 2883000000,
+     "nowFiled": 16033000000
+    }
+   },
+   "reason": "Umsatzwachstum über drei Jahre wird nicht gezeigt, weil die beiden Jahre bei International Paper nicht vergleichbar sind. Der Umsatz im Geschäftsjahr bis 31.12.2022 (21.161,0 Mio. USD) enthält noch das am 23.01.2026 verkaufte Zellstoffgeschäft Global Cellulose Fibers (3.219,0 Mio. USD), der Umsatz im Geschäftsjahr bis 31.12.2025 (23.634,0 Mio. USD) nicht mehr. Geprüft am 28.12.2026.",
+   "sources": [
+    {
+     "report": "International Paper, annual report filed 2026-02-27",
+     "page": "DIVESTITURE (the business left)",
+     "url": "https://www.sec.gov/Archives/edgar/data/51434/000005143426000055/R18.htm",
+     "quote": "All current and historical operating results of the Global Cellulose Fibers business are presented"
+    },
+    {
+     "report": "International Paper, annual report filed 2026-02-27",
+     "page": "CONSOLIDATED STATEMENT OF OPERATIONS (newest year without it)",
+     "url": "https://www.sec.gov/Archives/edgar/data/51434/000005143426000055/R3.htm",
+     "quote": "Total net sales $ 23,634"
+    },
+    {
+     "report": "International Paper, annual report filed 2025-02-21",
+     "page": "(Information By Industry Segment, External Sales By Major Product) (Details) (oldest year with it)",
+     "url": "https://www.sec.gov/Archives/edgar/data/51434/000005143425000013/R128.htm",
+     "quote": "Global Cellulose Fibers | External Customers ... Net sales 2,784 2,883 3,219"
+    },
+    {
+     "report": "International Paper, annual report filed 2025-02-21",
+     "page": "Consolidated Statement Of Operations (oldest year as first filed)",
+     "url": "https://www.sec.gov/Archives/edgar/data/51434/000005143425000013/R3.htm",
+     "quote": "Net sales $ 18,619 $ 18,916 $ 21,161"
+    }
+   ],
+   "checkedOn": "2026-12-28"
+  },
+  {
+   "caseId": "lkq-wachstum-20261228",
+   "firm": "LKQ",
+   "cik": "0001065696",
+   "listings": [
+    "LKQ",
+    "1LKQ.MI"
+   ],
+   "oldest": {
+    "end": "2022-12-31",
+    "revenue": 12794000000
+   },
+   "newest": {
+    "end": "2025-12-31",
+    "revenue": 13651000000
+   },
+   "left": {
+    "business": "Self Service",
+    "revenueInOldest": 715000000,
+    "covers": "exact",
+    "middleYear": {
+     "end": "2023-12-31",
+     "firstFiled": 13866000000,
+     "business": 597000000,
+     "nowFiled": 13269000000
+    }
+   },
+   "reason": "Umsatzwachstum über drei Jahre wird nicht gezeigt, weil die beiden Jahre bei LKQ nicht vergleichbar sind. Der Umsatz im Geschäftsjahr bis 31.12.2022 (12.794,0 Mio. USD) enthält noch die am 30.09.2025 verkaufte Sparte Self Service (715,0 Mio. USD), der Umsatz im Geschäftsjahr bis 31.12.2025 (13.651,0 Mio. USD) nicht mehr. Geprüft am 28.12.2026.",
+   "sources": [
+    {
+     "report": "LKQ, annual report filed 2026-02-19",
+     "page": "Discontinued Operations and Divestitures (the business left)",
+     "url": "https://www.sec.gov/Archives/edgar/data/1065696/000106569626000012/R12.htm",
+     "quote": "we entered into a definitive agreement to sell our Self Service segment"
+    },
+    {
+     "report": "LKQ, annual report filed 2026-02-19",
+     "page": "Consolidated Statements of Income Statement (newest year without it)",
+     "url": "https://www.sec.gov/Archives/edgar/data/1065696/000106569626000012/R3.htm",
+     "quote": "Revenues $ 13,651"
+    },
+    {
+     "report": "LKQ, annual report filed 2025-02-20",
+     "page": "Revenue Recognition Disaggregation of Revenue (Details) (oldest year with it)",
+     "url": "https://www.sec.gov/Archives/edgar/data/1065696/000106569625000015/R72.htm",
+     "quote": "Revenues | 532 | 597 | 715"
+    },
+    {
+     "report": "LKQ, annual report filed 2025-02-20",
+     "page": "Consolidated Statements of Income Statement (oldest year as first filed)",
+     "url": "https://www.sec.gov/Archives/edgar/data/1065696/000106569625000015/R3.htm",
+     "quote": "$ 14,355 | $ 13,866 | $ 12,794"
+    }
+   ],
+   "checkedOn": "2026-12-28"
+  },
+  {
+   "caseId": "prg-wachstum-20261228",
+   "firm": "PROG Holdings",
+   "cik": "0001808834",
+   "listings": [
+    "PRG"
+   ],
+   "oldest": {
+    "end": "2022-12-31",
+    "revenue": 2597826000
+   },
+   "newest": {
+    "end": "2025-12-31",
+    "revenue": 2409223000
+   },
+   "left": {
+    "business": "Vive",
+    "revenueInOldest": 70911000,
+    "covers": "exact",
+    "middleYear": {
+     "end": "2023-12-31",
+     "firstFiled": 2408264000,
+     "business": 68912000,
+     "nowFiled": 2339352000
+    }
+   },
+   "reason": "Umsatzwachstum über drei Jahre wird nicht gezeigt, weil die beiden Jahre bei PROG Holdings nicht vergleichbar sind. Der Umsatz im Geschäftsjahr bis 31.12.2022 (2.597,8 Mio. USD) enthält noch das 2025 aufgegebene Kreditkartengeschäft Vive (70,9 Mio. USD), der Umsatz im Geschäftsjahr bis 31.12.2025 (2.409,2 Mio. USD) nicht mehr. Geprüft am 28.12.2026.",
+   "sources": [
+    {
+     "report": "PROG Holdings, annual report filed 2026-02-18",
+     "page": "DISCONTINUED OPERATIONS AND SALE OF VIVE (the business left)",
+     "url": "https://www.sec.gov/Archives/edgar/data/1808834/000180883426000012/R10.htm",
+     "quote": "within the Company's consolidated statements of earnings for all periods presented"
+    },
+    {
+     "report": "PROG Holdings, annual report filed 2026-02-18",
+     "page": "CONSOLIDATED STATEMENTS OF EARNINGS (newest year without it)",
+     "url": "https://www.sec.gov/Archives/edgar/data/1808834/000180883426000012/R5.htm",
+     "quote": "$ 2,409,223"
+    },
+    {
+     "report": "PROG Holdings, annual report filed 2025-02-19",
+     "page": "SEGMENTS - Schedule of Revenue, Significant Segment Expenses, Other Segment Items, and Profit and Loss Information (Details) (oldest year with it)",
+     "url": "https://www.sec.gov/Archives/edgar/data/1808834/000180883425000009/R93.htm",
+     "quote": "Total Revenues: 70,911"
+    },
+    {
+     "report": "PROG Holdings, annual report filed 2025-02-19",
+     "page": "CONSOLIDATED STATEMENTS OF EARNINGS (oldest year as first filed)",
+     "url": "https://www.sec.gov/Archives/edgar/data/1808834/000180883425000009/R5.htm",
+     "quote": "Revenues | $ 2,463,496 | $ 2,408,264 | $ 2,597,826"
+    }
+   ],
+   "checkedOn": "2026-12-28"
+  },
+  {
+   "caseId": "visn-wachstum-20261228",
+   "firm": "Vistance Networks",
+   "cik": "0001517228",
+   "listings": [
+    "VISN"
+   ],
+   "oldest": {
+    "end": "2022-12-31",
+    "revenue": 5788800000
+   },
+   "newest": {
+    "end": "2025-12-31",
+    "revenue": 1931600000
+   },
+   "left": {
+    "business": "CCS (cable business)",
+    "revenueInOldest": 3780700000,
+    "covers": "exact",
+    "middleYear": {
+     "end": "2023-12-31",
+     "firstFiled": 4565200000,
+     "business": 2701900000,
+     "nowFiled": 1863800000
+    }
+   },
+   "reason": "Umsatzwachstum über drei Jahre wird nicht gezeigt, weil die beiden Jahre bei Vistance Networks nicht vergleichbar sind. Der Umsatz im Geschäftsjahr bis 31.12.2022 (5.788,8 Mio. USD) enthält noch die am 09.01.2026 verkaufte Kabelsparte CCS (3.780,7 Mio. USD), der Umsatz im Geschäftsjahr bis 31.12.2025 (1.931,6 Mio. USD) nicht mehr. Geprüft am 28.12.2026.",
+   "sources": [
+    {
+     "report": "Vistance Networks, annual report filed 2026-02-26",
+     "page": "Divestitures (the business left)",
+     "url": "https://www.sec.gov/Archives/edgar/data/1517228/000119312526072523/R15.htm",
+     "quote": "directly attributable to the CCS segment have been reclassified to discontinued operations"
+    },
+    {
+     "report": "Vistance Networks, annual report filed 2026-02-26",
+     "page": "Consolidated Statements of Operations (newest year without it)",
+     "url": "https://www.sec.gov/Archives/edgar/data/1517228/000119312526072523/R2.htm",
+     "quote": "Net sales $ 1,931.6"
+    },
+    {
+     "report": "Vistance Networks, annual report filed 2025-02-26",
+     "page": "Industry Segments, Major Customers, Related Party Transactions and Geographic Information - Summary of Net Sales, Cost of Sales, Total Operating Expenses, Adjusted EBITDA, Depreciation Expense and Additions to PP&E by Reportable Segment (Detail) (oldest year with it)",
+     "url": "https://www.sec.gov/Archives/edgar/data/1517228/000095017025027196/R125.htm",
+     "quote": "CCS 2,823.7 2,701.9 3,780.7"
+    },
+    {
+     "report": "Vistance Networks, annual report filed 2025-02-26",
+     "page": "Consolidated Statements of Operations (oldest year as first filed)",
+     "url": "https://www.sec.gov/Archives/edgar/data/1517228/000095017025027196/R2.htm",
+     "quote": "Net sales | $ 4,205.8 | $ 4,565.2 | $ 5,788.8"
+    }
+   ],
+   "checkedOn": "2026-12-28"
+  },
+  {
+   "caseId": "caly-wachstum-20261228",
+   "firm": "Callaway",
+   "cik": "0000837465",
+   "listings": [
+    "CALY"
+   ],
+   "oldest": {
+    "end": "2022-12-31",
+    "revenue": 3995700000
+   },
+   "newest": {
+    "end": "2025-12-31",
+    "revenue": 2060100000
+   },
+   "left": {
+    "business": "Topgolf",
+    "revenueInOldest": 1549000000,
+    "covers": "at least"
+   },
+   "reason": "Umsatzwachstum über drei Jahre wird nicht gezeigt, weil die beiden Jahre bei Callaway nicht vergleichbar sind. Der Umsatz im Geschäftsjahr bis 31.12.2022 (3.995,7 Mio. USD) enthält noch das am 01.01.2026 verkaufte Geschäft Topgolf (mindestens 1.549,0 Mio. USD), der Umsatz im Geschäftsjahr bis 31.12.2025 (2.060,1 Mio. USD) nicht mehr. Geprüft am 28.12.2026.",
+   "sources": [
+    {
+     "report": "Callaway, annual report filed 2026-02-27",
+     "page": "Discontinued Operations (the business left)",
+     "url": "https://www.sec.gov/Archives/edgar/data/837465/000083746526000010/R12.htm",
+     "quote": "these businesses are reported as discontinued operations for all periods presented"
+    },
+    {
+     "report": "Callaway, annual report filed 2026-02-27",
+     "page": "CONSOLIDATED STATEMENTS OF OPERATIONS (newest year without it)",
+     "url": "https://www.sec.gov/Archives/edgar/data/837465/000083746526000010/R5.htm",
+     "quote": "$2,060.1"
+    },
+    {
+     "report": "Callaway, annual report filed 2025-03-03",
+     "page": "Segment Information - Information Utilized by Management to Evaluate Operating Segments (Details) (oldest year with it)",
+     "url": "https://www.sec.gov/Archives/edgar/data/837465/000083746525000024/R122.htm",
+     "quote": "Topgolf 1,809.4 1,761.0 1,549.0"
+    },
+    {
+     "report": "Callaway, annual report filed 2025-03-03",
+     "page": "CONSOLIDATED STATEMENTS OF OPERATIONS (oldest year as first filed)",
+     "url": "https://www.sec.gov/Archives/edgar/data/837465/000083746525000024/R5.htm",
+     "quote": "$ 3,995.7"
+    }
+   ],
+   "checkedOn": "2026-12-28"
+  },
+  {
+   "caseId": "dan-wachstum-20261228",
+   "firm": "Dana",
+   "cik": "0000026780",
+   "listings": [
+    "DAN"
+   ],
+   "oldest": {
+    "end": "2022-12-31",
+    "revenue": 10156000000
+   },
+   "newest": {
+    "end": "2025-12-31",
+    "revenue": 7500000000
+   },
+   "left": {
+    "business": "Off-Highway",
+    "revenueInOldest": 2946000000,
+    "covers": "segment",
+    "middleYear": {
+     "end": "2023-12-31",
+     "firstFiled": 10555000000,
+     "business": 3185000000,
+     "nowFiled": 7613000000
+    }
+   },
+   "reason": "Umsatzwachstum über drei Jahre wird nicht gezeigt, weil die beiden Jahre bei Dana nicht vergleichbar sind. Der Umsatz im Geschäftsjahr bis 31.12.2022 (10.156,0 Mio. USD) enthält noch die am 01.01.2026 verkaufte Sparte Off-Highway (als Sparte 2.946,0 Mio. USD), der Umsatz im Geschäftsjahr bis 31.12.2025 (7.500,0 Mio. USD) nicht mehr. Geprüft am 28.12.2026.",
+   "sources": [
+    {
+     "report": "Dana, annual report filed 2026-02-27",
+     "page": "Note 2 - Discontinued Operations (the business left)",
+     "url": "https://www.sec.gov/Archives/edgar/data/26780/000143774926006076/R14.htm",
+     "quote": "we entered into a definitive agreement to sell our Off-Highway business"
+    },
+    {
+     "report": "Dana, annual report filed 2026-02-27",
+     "page": "Consolidated Statement of Operations (newest year without it)",
+     "url": "https://www.sec.gov/Archives/edgar/data/26780/000143774926006076/R2.htm",
+     "quote": "$ 7,500"
+    },
+    {
+     "report": "Dana, annual report filed 2025-02-20",
+     "page": "Note 19 - Segments, Geographical Area and Major Customer Information - Segment Information (Details) (oldest year with it)",
+     "url": "https://www.sec.gov/Archives/edgar/data/26780/000143774925004554/R120.htm",
+     "quote": "Off-Highway … 2,767 3,185 2,946"
+    },
+    {
+     "report": "Dana, annual report filed 2025-02-20",
+     "page": "Consolidated Statement of Operations (oldest year as first filed)",
+     "url": "https://www.sec.gov/Archives/edgar/data/26780/000143774925004554/R2.htm",
+     "quote": "$10,156"
+    }
+   ],
+   "checkedOn": "2026-12-28"
+  },
+  {
+   "caseId": "gpn-wachstum-20261228",
+   "firm": "Global Payments",
+   "cik": "0001123360",
+   "listings": [
+    "GPN",
+    "1GPN.MI",
+    "GLO.DE",
+    "GPN.VI"
+   ],
+   "oldest": {
+    "end": "2022-12-31",
+    "revenue": 8975515000
+   },
+   "newest": {
+    "end": "2025-12-31",
+    "revenue": 7705878000
+   },
+   "left": {
+    "business": "Issuer Solutions",
+    "revenueInOldest": 2245623000,
+    "covers": "segment",
+    "middleYear": {
+     "end": "2023-12-31",
+     "firstFiled": 9654419000,
+     "business": 2398870000,
+     "nowFiled": 7379784000
+    }
+   },
+   "reason": "Umsatzwachstum über drei Jahre wird nicht gezeigt, weil die beiden Jahre bei Global Payments nicht vergleichbar sind. Der Umsatz im Geschäftsjahr bis 31.12.2022 (8.975,5 Mio. USD) enthält noch die im Januar 2026 verkaufte Sparte Issuer Solutions (als Sparte 2.245,6 Mio. USD), der Umsatz im Geschäftsjahr bis 31.12.2025 (7.705,9 Mio. USD) nicht mehr. Geprüft am 28.12.2026.",
+   "sources": [
+    {
+     "report": "Global Payments, annual report filed 2026-02-20",
+     "page": "BASIS OF PRESENTATION AND SUMMARY OF SIGNIFICANT ACCOUNTING POLICIES (the business left)",
+     "url": "https://www.sec.gov/Archives/edgar/data/1123360/000112336026000008/R10.htm",
+     "quote": "Issuer Solutions business have been reflected as discontinued operations for all periods presented"
+    },
+    {
+     "report": "Global Payments, annual report filed 2026-02-20",
+     "page": "CONSOLIDATED STATEMENTS OF INCOME (newest year without it)",
+     "url": "https://www.sec.gov/Archives/edgar/data/1123360/000112336026000008/R3.htm",
+     "quote": "$ 7,705,878"
+    },
+    {
+     "report": "Global Payments, annual report filed 2025-02-14",
+     "page": "SEGMENT INFORMATION - Schedule of Segment Reporting Information (Details) (oldest year with it)",
+     "url": "https://www.sec.gov/Archives/edgar/data/1123360/000112336025000011/R111.htm",
+     "quote": "Issuer Solutions 2,483,657 2,398,870 2,245,623"
+    },
+    {
+     "report": "Global Payments, annual report filed 2025-02-14",
+     "page": "CONSOLIDATED STATEMENTS OF INCOME (oldest year as first filed)",
+     "url": "https://www.sec.gov/Archives/edgar/data/1123360/000112336025000011/R3.htm",
+     "quote": "$ 8,975,515"
+    }
+   ],
+   "checkedOn": "2026-12-28"
+  },
+  {
+   "caseId": "kmb-wachstum-20261228",
+   "firm": "Kimberly-Clark",
+   "cik": "0000055785",
+   "listings": [
+    "KMB",
+    "1KMB.MI",
+    "KMBC.VI",
+    "KMY.DE"
+   ],
+   "oldest": {
+    "end": "2022-12-31",
+    "revenue": 20175000000
+   },
+   "newest": {
+    "end": "2025-12-31",
+    "revenue": 16447000000
+   },
+   "left": {
+    "business": "International Family Care and Professional",
+    "revenueInOldest": 3651000000,
+    "covers": "segment",
+    "middleYear": {
+     "end": "2023-12-31",
+     "firstFiled": 20431000000,
+     "business": 3544000000,
+     "nowFiled": 17146000000
+    }
+   },
+   "reason": "Umsatzwachstum über drei Jahre wird nicht gezeigt, weil die beiden Jahre bei Kimberly-Clark nicht vergleichbar sind. Der Umsatz im Geschäftsjahr bis 31.12.2022 (20.175,0 Mio. USD) enthält noch das internationale Geschäft mit Haushaltspapier und Firmenkunden, für dessen Mehrheit im Juni 2025 ein Verkauf vereinbart wurde (als Sparte 3.651,0 Mio. USD), der Umsatz im Geschäftsjahr bis 31.12.2025 (16.447,0 Mio. USD) nicht mehr. Geprüft am 28.12.2026.",
+   "sources": [
+    {
+     "report": "Kimberly-Clark, annual report filed 2026-02-12",
+     "page": "Accounting Policies (the business left)",
+     "url": "https://www.sec.gov/Archives/edgar/data/55785/000162828026007567/R10.htm",
+     "quote": "excluded from both continuing operations and segment results for all periods presented"
+    },
+    {
+     "report": "Kimberly-Clark, annual report filed 2026-02-12",
+     "page": "Consolidated Income Statement (newest year without it)",
+     "url": "https://www.sec.gov/Archives/edgar/data/55785/000162828026007567/R3.htm",
+     "quote": "$16,447"
+    },
+    {
+     "report": "Kimberly-Clark, annual report filed 2025-02-13",
+     "page": "Business Segment and Geographic Data Information (Information Concerning Consolidated Operations by Business Segment) (Details) (oldest year with it)",
+     "url": "https://www.sec.gov/Archives/edgar/data/55785/000005578525000013/R86.htm",
+     "quote": "IFP … 3,335 3,544 3,651"
+    },
+    {
+     "report": "Kimberly-Clark, annual report filed 2025-02-13",
+     "page": "Consolidated Income Statement (oldest year as first filed)",
+     "url": "https://www.sec.gov/Archives/edgar/data/55785/000005578525000013/R3.htm",
+     "quote": "$ 20,175"
+    }
+   ],
+   "checkedOn": "2026-12-28"
+  },
+  {
+   "caseId": "lyb-wachstum-20261228",
+   "firm": "LyondellBasell",
+   "cik": "0001489393",
+   "listings": [
+    "LYB",
+    "1LYB.MI"
+   ],
+   "oldest": {
+    "end": "2022-12-31",
+    "revenue": 50451000000
+   },
+   "newest": {
+    "end": "2025-12-31",
+    "revenue": 30153000000
+   },
+   "left": {
+    "business": "Refining",
+    "revenueInOldest": 10975000000,
+    "covers": "segment",
+    "middleYear": {
+     "end": "2023-12-31",
+     "firstFiled": 41107000000,
+     "business": 9179000000,
+     "nowFiled": 33336000000
+    }
+   },
+   "reason": "Umsatzwachstum über drei Jahre wird nicht gezeigt, weil die beiden Jahre bei LyondellBasell nicht vergleichbar sind. Der Umsatz im Geschäftsjahr bis 31.12.2022 (50.451,0 Mio. USD) enthält noch die im Februar 2025 geschlossene Raffinerie (als Sparte 10.975,0 Mio. USD), der Umsatz im Geschäftsjahr bis 31.12.2025 (30.153,0 Mio. USD) nicht mehr. Geprüft am 28.12.2026.",
+   "sources": [
+    {
+     "report": "LyondellBasell, annual report filed 2026-02-20",
+     "page": "Summary of Significant Accounting Policies (the business left)",
+     "url": "https://www.sec.gov/Archives/edgar/data/1489393/000148939326000012/R11.htm",
+     "quote": "refining business are reported as discontinued operations for all periods presented"
+    },
+    {
+     "report": "LyondellBasell, annual report filed 2026-02-20",
+     "page": "Consolidated Statements of Income (Loss) (newest year without it)",
+     "url": "https://www.sec.gov/Archives/edgar/data/1489393/000148939326000012/R3.htm",
+     "quote": "Sales and other operating revenues $30,153"
+    },
+    {
+     "report": "LyondellBasell, annual report filed 2025-02-27",
+     "page": "Segment and Related Information - Summarized financial information (Details) (oldest year with it)",
+     "url": "https://www.sec.gov/Archives/edgar/data/1489393/000148939325000008/R129.htm",
+     "quote": "Refining … 8,080 9,179 10,975"
+    },
+    {
+     "report": "LyondellBasell, annual report filed 2025-02-27",
+     "page": "Consolidated Statements of Income (oldest year as first filed)",
+     "url": "https://www.sec.gov/Archives/edgar/data/1489393/000148939325000008/R3.htm",
+     "quote": "$50,451"
+    }
+   ],
+   "checkedOn": "2026-12-28"
+  },
+  {
+   "caseId": "vsec-wachstum-20261228",
+   "firm": "VSE",
+   "cik": "0000102752",
+   "listings": [
+    "VSEC"
+   ],
+   "oldest": {
+    "end": "2022-12-31",
+    "revenue": 669448000
+   },
+   "newest": {
+    "end": "2025-12-31",
+    "revenue": 1112275000
+   },
+   "left": {
+    "business": "Fleet",
+    "revenueInOldest": 261336000,
+    "covers": "exact",
+    "middleYear": {
+     "end": "2023-12-31",
+     "firstFiled": 860488000,
+     "business": 316468000,
+     "nowFiled": 544020000
+    }
+   },
+   "reason": "Umsatzwachstum über drei Jahre wird nicht gezeigt, weil die beiden Jahre bei VSE nicht vergleichbar sind. Der Umsatz im Geschäftsjahr bis 31.12.2022 (669,4 Mio. USD) enthält noch die am 01.04.2025 verkaufte Sparte Fleet (261,3 Mio. USD), der Umsatz im Geschäftsjahr bis 31.12.2025 (1.112,3 Mio. USD) nicht mehr. Geprüft am 28.12.2026.",
+   "sources": [
+    {
+     "report": "VSE, annual report filed 2026-02-27",
+     "page": "Nature of Business and Significant Accounting Policies (the business left)",
+     "url": "https://www.sec.gov/Archives/edgar/data/102752/000010275226000015/R10.htm",
+     "quote": "Fleet segment as discontinued operations for all periods presented"
+    },
+    {
+     "report": "VSE, annual report filed 2026-02-27",
+     "page": "Consolidated Statements of Operations (newest year without it)",
+     "url": "https://www.sec.gov/Archives/edgar/data/102752/000010275226000015/R5.htm",
+     "quote": "$1,112,275"
+    },
+    {
+     "report": "VSE, annual report filed 2025-03-03",
+     "page": "Business Segments and Customer Information - Segment Information (Details) (oldest year with it)",
+     "url": "https://www.sec.gov/Archives/edgar/data/102752/000010275225000014/R85.htm",
+     "quote": "Fleet 293,876 316,468 261,336"
+    },
+    {
+     "report": "VSE, annual report filed 2025-03-03",
+     "page": "Consolidated Statements of Income (oldest year as first filed)",
+     "url": "https://www.sec.gov/Archives/edgar/data/102752/000010275225000014/R5.htm",
+     "quote": "$669,448"
+    }
+   ],
+   "checkedOn": "2026-12-28"
+  },
+  {
+   "caseId": "cci-wachstum-20261228",
+   "firm": "Crown Castle",
+   "cik": "0001051470",
+   "listings": [
+    "CCI",
+    "CCIN.VI"
+   ],
+   "oldest": {
+    "end": "2022-12-31",
+    "revenue": 6986000000
+   },
+   "newest": {
+    "end": "2025-12-31",
+    "revenue": 4264000000
+   },
+   "left": {
+    "business": "Fiber",
+    "revenueInOldest": 1979000000,
+    "covers": "exact",
+    "middleYear": {
+     "end": "2023-12-31",
+     "firstFiled": 6981000000,
+     "business": 2247000000,
+     "nowFiled": 4734000000
+    }
+   },
+   "reason": "Umsatzwachstum über drei Jahre wird nicht gezeigt, weil die beiden Jahre bei Crown Castle nicht vergleichbar sind. Der Umsatz im Geschäftsjahr bis 31.12.2022 (6.986,0 Mio. USD) enthält noch das Glasfasergeschäft, dessen Verkauf im März 2025 vereinbart wurde (1.979,0 Mio. USD), der Umsatz im Geschäftsjahr bis 31.12.2025 (4.264,0 Mio. USD) nicht mehr. Geprüft am 28.12.2026.",
+   "sources": [
+    {
+     "report": "Crown Castle, annual report filed 2026-02-23",
+     "page": "Discontinued Operations and Disposal Groups (the business left)",
+     "url": "https://www.sec.gov/Archives/edgar/data/1051470/000105147026000016/R10.htm",
+     "quote": "comparable prior periods have been recast to reflect this change"
+    },
+    {
+     "report": "Crown Castle, annual report filed 2026-02-23",
+     "page": "Consolidated Statement of Operations and Comprehensive Income (Loss) (newest year without it)",
+     "url": "https://www.sec.gov/Archives/edgar/data/1051470/000105147026000016/R5.htm",
+     "quote": "Net Revenues | 4,264"
+    },
+    {
+     "report": "Crown Castle, annual report filed 2025-03-14",
+     "page": "Operating Segments ... Operating Segment Results (Details) (oldest year with it)",
+     "url": "https://www.sec.gov/Archives/edgar/data/1051470/000105147025000089/R78.htm",
+     "quote": "Fiber | Net Revenues | 2,110 | 2,247 | 1,979"
+    },
+    {
+     "report": "Crown Castle, annual report filed 2025-03-14",
+     "page": "Consolidated Statement of Operations and Comprehensive Income (Loss) (oldest year as first filed)",
+     "url": "https://www.sec.gov/Archives/edgar/data/1051470/000105147025000089/R5.htm",
+     "quote": "Net Revenues | 6,568 | 6,981 | 6,986"
+    }
+   ],
+   "checkedOn": "2026-12-28"
+  },
+  {
+   "caseId": "dd-wachstum-20261228",
+   "firm": "DuPont",
+   "cik": "0001666700",
+   "listings": [
+    "DD",
+    "1DD.MI",
+    "6D8.DE"
+   ],
+   "oldest": {
+    "end": "2022-12-31",
+    "revenue": 13017000000
+   },
+   "newest": {
+    "end": "2025-12-31",
+    "revenue": 6849000000
+   },
+   "left": {
+    "business": "Semiconductor Technologies and Interconnect Solutions (Qnity)",
+    "revenueInOldest": 4284000000,
+    "covers": "at least"
+   },
+   "reason": "Umsatzwachstum über drei Jahre wird nicht gezeigt, weil die beiden Jahre bei DuPont nicht vergleichbar sind. Der Umsatz im Geschäftsjahr bis 31.12.2022 (13.017,0 Mio. USD) enthält noch das am 01.11.2025 abgespaltene Elektronikgeschäft Qnity (mindestens 4.284,0 Mio. USD), der Umsatz im Geschäftsjahr bis 31.12.2025 (6.849,0 Mio. USD) nicht mehr. Geprüft am 28.12.2026.",
+   "sources": [
+    {
+     "report": "DuPont, annual report filed 2026-02-17",
+     "page": "SUMMARY OF SIGNIFICANT ACCOUNTING POLICIES (the business left)",
+     "url": "https://www.sec.gov/Archives/edgar/data/1666700/000166670026000013/R11.htm",
+     "quote": "the Consolidated Financial Statements have been recast for all periods presented."
+    },
+    {
+     "report": "DuPont, annual report filed 2026-02-17",
+     "page": "Consolidated Statements of Operations (newest year without it)",
+     "url": "https://www.sec.gov/Archives/edgar/data/1666700/000166670026000013/R3.htm",
+     "quote": "Net sales | $ 6,849,000,000 | $ 6,719,000,000 | $ 6,614,000,000"
+    },
+    {
+     "report": "DuPont, annual report filed 2025-02-14",
+     "page": "REVENUE - Schedule of Net Trade Revenue (Details) (oldest year with it)",
+     "url": "https://www.sec.gov/Archives/edgar/data/1666700/000166670025000005/R68.htm",
+     "quote": "Semiconductor Technologies 2,186 1,893 2,239; Interconnect Solutions 1,822 1,688 2,045"
+    },
+    {
+     "report": "DuPont, annual report filed 2025-02-14",
+     "page": "Consolidated Statements of Operations (oldest year as first filed)",
+     "url": "https://www.sec.gov/Archives/edgar/data/1666700/000166670025000005/R3.htm",
+     "quote": "Net sales | $ 12,386,000,000 | $ 12,068,000,000 | $ 13,017,000,000"
+    }
+   ],
+   "checkedOn": "2026-12-28"
+  },
+  {
+   "caseId": "ftv-wachstum-20261228",
+   "firm": "Fortive",
+   "cik": "0001659166",
+   "listings": [
+    "FTV",
+    "1FTV.MI",
+    "F03.DE"
+   ],
+   "oldest": {
+    "end": "2022-12-31",
+    "revenue": 5825700000
+   },
+   "newest": {
+    "end": "2025-12-31",
+    "revenue": 4159100000
+   },
+   "left": {
+    "business": "Precision Technologies (Ralliant)",
+    "revenueInOldest": 2152300000,
+    "covers": "segment",
+    "middleYear": {
+     "end": "2023-12-31",
+     "firstFiled": 6065300000,
+     "business": 2223700000,
+     "nowFiled": 3913900000
+    }
+   },
+   "reason": "Umsatzwachstum über drei Jahre wird nicht gezeigt, weil die beiden Jahre bei Fortive nicht vergleichbar sind. Der Umsatz im Geschäftsjahr bis 31.12.2022 (5.825,7 Mio. USD) enthält noch die am 28.06.2025 abgespaltene Sparte Ralliant (als Sparte 2.152,3 Mio. USD), der Umsatz im Geschäftsjahr bis 31.12.2025 (4.159,1 Mio. USD) nicht mehr. Geprüft am 28.12.2026.",
+   "sources": [
+    {
+     "report": "Fortive, annual report filed 2026-02-25",
+     "page": "BUSINESS OVERVIEW AND BASIS FOR PRESENTATION (the business left)",
+     "url": "https://www.sec.gov/Archives/edgar/data/1659166/000165916626000007/R9.htm",
+     "quote": "all periods presented reflect this business as a discontinued operation."
+    },
+    {
+     "report": "Fortive, annual report filed 2026-02-25",
+     "page": "CONSOLIDATED STATEMENTS OF EARNINGS (newest year without it)",
+     "url": "https://www.sec.gov/Archives/edgar/data/1659166/000165916626000007/R5.htm",
+     "quote": "Total sales | $ 4,159.1 | $ 4,080.9 | $ 3,913.9"
+    },
+    {
+     "report": "Fortive, annual report filed 2025-02-25",
+     "page": "SEGMENT INFORMATION - Detailed Segment Data (Details) (oldest year with it)",
+     "url": "https://www.sec.gov/Archives/edgar/data/1659166/000165916625000024/R99.htm",
+     "quote": "Precision Technologies | $ 2,152.3"
+    },
+    {
+     "report": "Fortive, annual report filed 2025-02-25",
+     "page": "Consolidated Statements of Earnings (oldest year as first filed)",
+     "url": "https://www.sec.gov/Archives/edgar/data/1659166/000165916625000024/R5.htm",
+     "quote": "Total sales | $ 6,231.8 | $ 6,065.3 | $ 5,825.7"
+    }
+   ],
+   "checkedOn": "2026-12-28"
+  },
+  {
+   "caseId": "hlit-wachstum-20261228",
+   "firm": "Harmonic",
+   "cik": "0000851310",
+   "listings": [
+    "HLIT"
+   ],
+   "oldest": {
+    "end": "2022-12-31",
+    "revenue": 624957000
+   },
+   "newest": {
+    "end": "2025-12-31",
+    "revenue": 360523000
+   },
+   "left": {
+    "business": "Video",
+    "revenueInOldest": 274189000,
+    "covers": "exact",
+    "middleYear": {
+     "end": "2023-12-31",
+     "firstFiled": 607907000,
+     "business": 219425000,
+     "nowFiled": 388482000
+    }
+   },
+   "reason": "Umsatzwachstum über drei Jahre wird nicht gezeigt, weil die beiden Jahre bei Harmonic nicht vergleichbar sind. Der Umsatz im Geschäftsjahr bis 31.12.2022 (625,0 Mio. USD) enthält noch das Videogeschäft, das seit Dezember 2025 zum Verkauf steht (274,2 Mio. USD), der Umsatz im Geschäftsjahr bis 31.12.2025 (360,5 Mio. USD) nicht mehr. Geprüft am 28.12.2026.",
+   "sources": [
+    {
+     "report": "Harmonic, annual report filed 2026-02-24",
+     "page": "DESCRIPTION OF BUSINESS (the business left)",
+     "url": "https://www.sec.gov/Archives/edgar/data/851310/000119312526067506/R12.htm",
+     "quote": "in its consolidated statements of operations for all periods presented."
+    },
+    {
+     "report": "Harmonic, annual report filed 2026-02-24",
+     "page": "CONSOLIDATED STATEMENTS OF OPERATIONS (newest year without it)",
+     "url": "https://www.sec.gov/Archives/edgar/data/851310/000119312526067506/R4.htm",
+     "quote": "Total net revenue | $ 360,523"
+    },
+    {
+     "report": "Harmonic, annual report filed 2025-02-14",
+     "page": "SEGMENT INFORMATION ... Schedule of Financial Information by Reportable Segments (Details) (oldest year with it)",
+     "url": "https://www.sec.gov/Archives/edgar/data/851310/000085131025000021/R93.htm",
+     "quote": "Revenue – Video | $ 274,189"
+    },
+    {
+     "report": "Harmonic, annual report filed 2025-02-14",
+     "page": "CONSOLIDATED STATEMENTS OF OPERATIONS (oldest year as first filed)",
+     "url": "https://www.sec.gov/Archives/edgar/data/851310/000085131025000021/R5.htm",
+     "quote": "Total net revenue | $678,722 | $607,907 | $624,957"
+    }
+   ],
+   "checkedOn": "2026-12-28"
+  },
+  {
+   "caseId": "levi-wachstum-20261228",
+   "firm": "Levi Strauss",
+   "cik": "0000094845",
+   "listings": [
+    "LEVI",
+    "1LEVI.MI",
+    "LEVI.VI"
+   ],
+   "oldest": {
+    "end": "2022-11-27",
+    "revenue": 6168600000
+   },
+   "newest": {
+    "end": "2025-11-30",
+    "revenue": 6282000000
+   },
+   "left": {
+    "business": "Dockers",
+    "revenueInOldest": 334400000,
+    "covers": "exact",
+    "middleYear": {
+     "end": "2023-11-26",
+     "firstFiled": 6179000000,
+     "business": 336900000,
+     "nowFiled": 5842100000
+    }
+   },
+   "reason": "Umsatzwachstum über drei Jahre wird nicht gezeigt, weil die beiden Jahre bei Levi Strauss nicht vergleichbar sind. Der Umsatz im Geschäftsjahr bis 27.11.2022 (6.168,6 Mio. USD) enthält noch die Marke Dockers, die seit 2025 als aufgegebenes Geschäft geführt wird (334,4 Mio. USD), der Umsatz im Geschäftsjahr bis 30.11.2025 (6.282,0 Mio. USD) nicht mehr. Geprüft am 28.12.2026.",
+   "sources": [
+    {
+     "report": "Levi Strauss, annual report filed 2026-01-28",
+     "page": "Discontinued Operations (the business left)",
+     "url": "https://www.sec.gov/Archives/edgar/data/94845/000009484526000008/R11.htm",
+     "quote": "the Company classified the Dockers® business as discontinued operations in its consolidated statements of income"
+    },
+    {
+     "report": "Levi Strauss, annual report filed 2026-01-28",
+     "page": "Consolidated Statements of Income (newest year without it)",
+     "url": "https://www.sec.gov/Archives/edgar/data/94845/000009484526000008/R5.htm",
+     "quote": "Net revenues | $ 6,282.0 | $ 6,032.0 | $ 5,842.1"
+    },
+    {
+     "report": "Levi Strauss, annual report filed 2025-01-29",
+     "page": "Business Segment Information (Details) (oldest year with it)",
+     "url": "https://www.sec.gov/Archives/edgar/data/94845/000009484525000005/R103.htm",
+     "quote": "Dockers … 323.3 … 336.9 … 334.4"
+    },
+    {
+     "report": "Levi Strauss, annual report filed 2025-01-29",
+     "page": "Consolidated Statements of Income (oldest year as first filed)",
+     "url": "https://www.sec.gov/Archives/edgar/data/94845/000009484525000005/R5.htm",
+     "quote": "Net revenues | $ 6,355.3 | $ 6,179.0 | $ 6,168.6"
+    }
+   ],
+   "checkedOn": "2026-12-28"
+  },
+  {
+   "caseId": "midd-wachstum-20261228",
+   "firm": "Middleby",
+   "cik": "0000769520",
+   "listings": [
+    "MIDD",
+    "MBY.DE"
+   ],
+   "oldest": {
+    "end": "2022-12-31",
+    "revenue": 4032853000
+   },
+   "newest": {
+    "end": "2026-01-03",
+    "revenue": 3201202000
+   },
+   "left": {
+    "business": "Residential Kitchen",
+    "revenueInOldest": 1048122000,
+    "covers": "exact",
+    "middleYear": {
+     "end": "2023-12-30",
+     "firstFiled": 4036605000,
+     "business": 794516000,
+     "nowFiled": 3242090000
+    }
+   },
+   "reason": "Umsatzwachstum über drei Jahre wird nicht gezeigt, weil die beiden Jahre bei Middleby nicht vergleichbar sind. Der Umsatz im Geschäftsjahr bis 31.12.2022 (4.032,9 Mio. USD) enthält noch die am 02.02.2026 verkaufte Sparte Küchengeräte für Privathaushalte (1.048,1 Mio. USD), der Umsatz im Geschäftsjahr bis 03.01.2026 (3.201,2 Mio. USD) nicht mehr. Geprüft am 28.12.2026.",
+   "sources": [
+    {
+     "report": "Middleby, annual report filed 2026-03-04",
+     "page": "Nature of Operations (the business left)",
+     "url": "https://www.sec.gov/Archives/edgar/data/769520/000076952026000011/R10.htm",
+     "quote": "These changes have been applied to all periods presented"
+    },
+    {
+     "report": "Middleby, annual report filed 2026-03-04",
+     "page": "CONSOLIDATED STATEMENTS OF EARNINGS (newest year without it)",
+     "url": "https://www.sec.gov/Archives/edgar/data/769520/000076952026000011/R5.htm",
+     "quote": "Net sales | $ 3,201,202 | $ 3,150,239 | $ 3,242,090"
+    },
+    {
+     "report": "Middleby, annual report filed 2025-02-26",
+     "page": "Segment Information - Results of Business Segments (Details) (oldest year with it)",
+     "url": "https://www.sec.gov/Archives/edgar/data/769520/000076952025000009/R80.htm",
+     "quote": "Residential Kitchen | $1,048,122,000"
+    },
+    {
+     "report": "Middleby, annual report filed 2025-02-26",
+     "page": "CONSOLIDATED STATEMENTS OF EARNINGS (oldest year as first filed)",
+     "url": "https://www.sec.gov/Archives/edgar/data/769520/000076952025000009/R5.htm",
+     "quote": "Net sales | $ 3,875,162 | $ 4,036,605 | $ 4,032,853"
+    }
+   ],
+   "checkedOn": "2026-12-28"
+  },
+  {
+   "caseId": "oxy-wachstum-20261228",
+   "firm": "Occidental Petroleum",
+   "cik": "0000797468",
+   "listings": [
+    "OXY",
+    "1OXY.MI",
+    "OPC.DE",
+    "OXY.SW",
+    "OXYP.VI"
+   ],
+   "oldest": {
+    "end": "2022-12-31",
+    "revenue": 36634000000
+   },
+   "newest": {
+    "end": "2025-12-31",
+    "revenue": 21593000000
+   },
+   "left": {
+    "business": "OxyChem",
+    "revenueInOldest": 6738000000,
+    "covers": "segment",
+    "middleYear": {
+     "end": "2023-12-31",
+     "firstFiled": 28257000000,
+     "business": 5315000000,
+     "nowFiled": 23156000000
+    }
+   },
+   "reason": "Umsatzwachstum über drei Jahre wird nicht gezeigt, weil die beiden Jahre bei Occidental Petroleum nicht vergleichbar sind. Der Umsatz im Geschäftsjahr bis 31.12.2022 (36.634,0 Mio. USD) enthält noch die am 02.01.2026 verkaufte Chemiesparte OxyChem (als Sparte 6.738,0 Mio. USD), der Umsatz im Geschäftsjahr bis 31.12.2025 (21.593,0 Mio. USD) nicht mehr. Geprüft am 28.12.2026.",
+   "sources": [
+    {
+     "report": "Occidental Petroleum, annual report filed 2026-02-18",
+     "page": "INDUSTRY SEGMENTS AND GEOGRAPHIC AREAS (the business left)",
+     "url": "https://www.sec.gov/Archives/edgar/data/797468/000162828026009059/R24.htm",
+     "quote": "the chemical segment results are presented separately as discontinued operations."
+    },
+    {
+     "report": "Occidental Petroleum, annual report filed 2026-02-18",
+     "page": "Consolidated Statements of Operations (newest year without it)",
+     "url": "https://www.sec.gov/Archives/edgar/data/797468/000162828026009059/R5.htm",
+     "quote": "Net sales | $ 21,593 | $ 22,019 | $ 23,156"
+    },
+    {
+     "report": "Occidental Petroleum, annual report filed 2025-02-18",
+     "page": "REVENUE - DISAGGREGATION OF REVENUE (Details) (oldest year with it)",
+     "url": "https://www.sec.gov/Archives/edgar/data/797468/000079746825000029/R55.htm",
+     "quote": "Chemical | Operating segments | 4,920 | 5,315 | 6,738"
+    },
+    {
+     "report": "Occidental Petroleum, annual report filed 2025-02-18",
+     "page": "Consolidated Statements of Operations (oldest year as first filed)",
+     "url": "https://www.sec.gov/Archives/edgar/data/797468/000079746825000029/R5.htm",
+     "quote": "Net sales | $26,725 | $28,257 | $36,634"
+    }
+   ],
+   "checkedOn": "2026-12-28"
+  },
+  {
+   "caseId": "tfx-wachstum-20261228",
+   "firm": "Teleflex",
+   "cik": "0000096943",
+   "listings": [
+    "TFX",
+    "1TFX.MI"
+   ],
+   "oldest": {
+    "end": "2022-12-31",
+    "revenue": 2791041000
+   },
+   "newest": {
+    "end": "2025-12-31",
+    "revenue": 1992713000
+   },
+   "left": {
+    "business": "OEM and Interventional Urology",
+    "revenueInOldest": 595456000,
+    "covers": "at least"
+   },
+   "reason": "Umsatzwachstum über drei Jahre wird nicht gezeigt, weil die beiden Jahre bei Teleflex nicht vergleichbar sind. Der Umsatz im Geschäftsjahr bis 31.12.2022 (2.791,0 Mio. USD) enthält noch die Ende 2025 zum Verkauf gestellten Geschäfte OEM und interventionelle Urologie (mindestens 595,5 Mio. USD), der Umsatz im Geschäftsjahr bis 31.12.2025 (1.992,7 Mio. USD) nicht mehr. Geprüft am 28.12.2026.",
+   "sources": [
+    {
+     "report": "Teleflex, annual report filed 2026-02-27",
+     "page": "Discontinued Operations (the business left)",
+     "url": "https://www.sec.gov/Archives/edgar/data/96943/000009694326000019/R15.htm",
+     "quote": "have been excluded from continuing operations for all periods presented."
+    },
+    {
+     "report": "Teleflex, annual report filed 2026-02-27",
+     "page": "CONSOLIDATED STATEMENTS OF INCOME (LOSS) (newest year without it)",
+     "url": "https://www.sec.gov/Archives/edgar/data/96943/000009694326000019/R3.htm",
+     "quote": "Net revenues | $ 1,992,713 | $ 1,699,546 | $ 1,712,441"
+    },
+    {
+     "report": "Teleflex, annual report filed 2025-02-28",
+     "page": "Net revenues (Details) (oldest year with it)",
+     "url": "https://www.sec.gov/Archives/edgar/data/96943/000009694325000031/R54.htm",
+     "quote": "OEM 344,511 326,008 272,624; Interventional urology 331,092 319,785 322,832"
+    },
+    {
+     "report": "Teleflex, annual report filed 2025-02-28",
+     "page": "CONSOLIDATED STATEMENTS OF INCOME (oldest year as first filed)",
+     "url": "https://www.sec.gov/Archives/edgar/data/96943/000009694325000031/R3.htm",
+     "quote": "Net revenues | $ 3,047,324 | $ 2,974,489 | $ 2,791,041"
+    }
+   ],
+   "checkedOn": "2026-12-28"
+  },
+  {
+   "caseId": "gel-wachstum-20261228",
+   "firm": "Genesis Energy",
+   "cik": "0001022321",
+   "listings": [
+    "GEL"
+   ],
+   "oldest": {
+    "end": "2022-12-31",
+    "revenue": 2788957000
+   },
+   "newest": {
+    "end": "2025-12-31",
+    "revenue": 1630415000
+   },
+   "left": {
+    "business": "Alkali Business",
+    "revenueInOldest": 922263000,
+    "covers": "exact",
+    "oldestWithout": 1866694000
+   },
+   "reason": "Umsatzwachstum über drei Jahre wird nicht gezeigt, weil die beiden Jahre bei Genesis Energy nicht vergleichbar sind. Der Umsatz im Geschäftsjahr bis 31.12.2022 (2.789,0 Mio. USD) enthält noch das am 28.02.2025 verkaufte Sodageschäft (922,3 Mio. USD), der Umsatz im Geschäftsjahr bis 31.12.2025 (1.630,4 Mio. USD) nicht mehr. Geprüft am 28.12.2026.",
+   "sources": [
+    {
+     "report": "Genesis Energy, annual report filed 2026-02-18",
+     "page": "Discontinued Operations and Disposal Groups (the business left)",
+     "url": "https://www.sec.gov/Archives/edgar/data/1022321/000102232126000008/R12.htm",
+     "quote": "On February 28, 2025, we completed the sale of the Alkali Business."
+    },
+    {
+     "report": "Genesis Energy, annual report filed 2026-02-18",
+     "page": "Consolidated Statements of Operations (newest year without it)",
+     "url": "https://www.sec.gov/Archives/edgar/data/1022321/000102232126000008/R5.htm",
+     "quote": "Total revenues | $ 1,630,415,000"
+    },
+    {
+     "report": "Genesis Energy, filing of 2025-03-05",
+     "page": "Unaudited Pro Forma Consolidated Statement of Operations (oldest year with it)",
+     "url": "https://www.sec.gov/Archives/edgar/data/1022321/000119312525047270/d870215dex993.htm",
+     "quote": "Total revenues | 2,788,957 | (922,263) | 1,866,694"
+    },
+    {
+     "report": "Genesis Energy, annual report filed 2025-03-03",
+     "page": "Consolidated Statements of Operations (oldest year as first filed)",
+     "url": "https://www.sec.gov/Archives/edgar/data/1022321/000102232125000023/R5.htm",
+     "quote": "Total revenues | $ 2,788,957,000"
+    }
+   ],
+   "checkedOn": "2026-12-28"
+  },
+  {
+   "caseId": "plus-wachstum-20261228",
+   "firm": "ePlus",
+   "cik": "0001022408",
+   "listings": [
+    "PLUS"
+   ],
+   "oldest": {
+    "end": "2023-03-31",
+    "revenue": 2067718000
+   },
+   "newest": {
+    "end": "2026-03-31",
+    "revenue": 2442549000
+   },
+   "left": {
+    "business": "domestic financing business",
+    "revenueInOldest": 51614000,
+    "covers": "exact",
+    "oldestWithout": 2016104000
+   },
+   "reason": "Umsatzwachstum über drei Jahre wird nicht gezeigt, weil die beiden Jahre bei ePlus nicht vergleichbar sind. Der Umsatz im Geschäftsjahr bis 31.03.2023 (2.067,7 Mio. USD) enthält noch das am 30.06.2025 verkaufte Finanzierungsgeschäft in den USA (51,6 Mio. USD), der Umsatz im Geschäftsjahr bis 31.03.2026 (2.442,5 Mio. USD) nicht mehr. Geprüft am 28.12.2026.",
+   "sources": [
+    {
+     "report": "ePlus, annual report filed 2026-05-28",
+     "page": "Discontinued Operations (the business left)",
+     "url": "https://www.sec.gov/Archives/edgar/data/1022408/000114036126023171/R13.htm",
+     "quote": "we completed the sale of HoldCo, thereby selling our domestic financing business."
+    },
+    {
+     "report": "ePlus, annual report filed 2026-05-28",
+     "page": "Consolidated Statements of Operations (newest year without it)",
+     "url": "https://www.sec.gov/Archives/edgar/data/1022408/000114036126023171/R4.htm",
+     "quote": "Net sales: Total | $ 2,442,549"
+    },
+    {
+     "report": "ePlus, filing of 2025-07-07",
+     "page": "Unaudited Pro Forma Condensed Consolidated Financial Information (oldest year with it)",
+     "url": "https://www.sec.gov/Archives/edgar/data/1022408/000114036125025044/ef20051627_ex99-2.htm",
+     "quote": "Total | 2,067,718 | (51,614) | 2,016,104"
+    },
+    {
+     "report": "ePlus, annual report filed 2025-05-22",
+     "page": "Consolidated Statements of Operations (oldest year as first filed)",
+     "url": "https://www.sec.gov/Archives/edgar/data/1022408/000114036125020204/R5.htm",
+     "quote": "Net sales, Total | $ 2,068,789 | $ 2,225,302 | $ 2,067,718"
+    }
+   ],
+   "checkedOn": "2026-12-28"
+  },
+  {
+   "caseId": "btsg-wachstum-20261228",
+   "firm": "BrightSpring",
+   "cik": "0001865782",
+   "listings": [
+    "BTSG"
+   ],
+   "oldest": {
+    "end": "2022-12-31",
+    "revenue": 7720560000
+   },
+   "newest": {
+    "end": "2025-12-31",
+    "revenue": 12910564000
+   },
+   "left": {
+    "business": "Community Living",
+    "revenueInOldest": 1083104000,
+    "covers": "exact",
+    "oldestWithout": 6637456000
+   },
+   "reason": "Umsatzwachstum über drei Jahre wird nicht gezeigt, weil die beiden Jahre bei BrightSpring nicht vergleichbar sind. Der Umsatz im Geschäftsjahr bis 31.12.2022 (7.720,6 Mio. USD) enthält noch die Sparte Community Living, deren Verkauf im Januar 2025 vereinbart wurde (1.083,1 Mio. USD), der Umsatz im Geschäftsjahr bis 31.12.2025 (12.910,6 Mio. USD) nicht mehr. Geprüft am 28.12.2026.",
+   "sources": [
+    {
+     "report": "BrightSpring, annual report filed 2026-02-27",
+     "page": "Discontinued Operations (the business left)",
+     "url": "https://www.sec.gov/Archives/edgar/data/1865782/000119312526079454/R14.htm",
+     "quote": "On January 17, 2025, BrightSpring entered into a definitive agreement to sell"
+    },
+    {
+     "report": "BrightSpring, annual report filed 2026-02-27",
+     "page": "Consolidated Statements of Operations (newest year without it)",
+     "url": "https://www.sec.gov/Archives/edgar/data/1865782/000119312526079454/R4.htm",
+     "quote": "Total revenues $ 12,910,564"
+    },
+    {
+     "report": "BrightSpring, filing of 2025-06-10",
+     "page": "INDEX TO CONSOLIDATED FINANCIAL STATEMENTS (EX-99.2) (oldest year with it)",
+     "url": "https://www.sec.gov/Archives/edgar/data/1865782/000095017025084281/btsg-ex99_2.htm",
+     "quote": "Services revenue | $1,194,258 | $1,135,159 | $1,083,104"
+    },
+    {
+     "report": "BrightSpring, annual report filed 2025-03-06",
+     "page": "Revenues (oldest year as first filed)",
+     "url": "https://www.sec.gov/Archives/edgar/data/1865782/000095017025034196/R14.htm",
+     "quote": "$7,720.6"
+    }
+   ],
+   "checkedOn": "2026-12-28"
+  },
+  {
+   "caseId": "cyrx-wachstum-20261228",
+   "firm": "Cryoport",
+   "cik": "0001124524",
+   "listings": [
+    "CYRX"
+   ],
+   "oldest": {
+    "end": "2022-12-31",
+    "revenue": 237277000
+   },
+   "newest": {
+    "end": "2025-12-31",
+    "revenue": 176177000
+   },
+   "left": {
+    "business": "CRYOPDP",
+    "revenueInOldest": 61194000,
+    "covers": "exact",
+    "oldestWithout": 176083000
+   },
+   "reason": "Umsatzwachstum über drei Jahre wird nicht gezeigt, weil die beiden Jahre bei Cryoport nicht vergleichbar sind. Der Umsatz im Geschäftsjahr bis 31.12.2022 (237,3 Mio. USD) enthält noch das am 11.06.2025 verkaufte Kuriergeschäft CRYOPDP (61,2 Mio. USD), der Umsatz im Geschäftsjahr bis 31.12.2025 (176,2 Mio. USD) nicht mehr. Geprüft am 28.12.2026.",
+   "sources": [
+    {
+     "report": "Cryoport, annual report filed 2026-03-05",
+     "page": "Discontinued Operations (the business left)",
+     "url": "https://www.sec.gov/Archives/edgar/data/1124524/000110465926024180/R12.htm",
+     "quote": "On June 11, 2025, the Company completed the previously disclosed divestiture"
+    },
+    {
+     "report": "Cryoport, annual report filed 2026-03-05",
+     "page": "Consolidated Statements of Operations (newest year without it)",
+     "url": "https://www.sec.gov/Archives/edgar/data/1124524/000110465926024180/R4.htm",
+     "quote": "Total revenue $ 176,177"
+    },
+    {
+     "report": "Cryoport, filing of 2025-06-13",
+     "page": "Unaudited Pro Forma Condensed Consolidated Financial Information (oldest year with it)",
+     "url": "https://www.sec.gov/Archives/edgar/data/1124524/000155837025008613/cyrx-20250611xex99d2.htm",
+     "quote": "Total revenue | 237,277 | (61,194) | — | 176,083"
+    },
+    {
+     "report": "Cryoport, annual report filed 2025-03-07",
+     "page": "Consolidated Statements of Operations (oldest year as first filed)",
+     "url": "https://www.sec.gov/Archives/edgar/data/1124524/000155837025002509/R4.htm",
+     "quote": "Total revenue $ 237,277"
+    }
+   ],
+   "checkedOn": "2026-12-28"
+  },
+  {
+   "caseId": "gff-wachstum-20261228",
+   "firm": "Griffon",
+   "cik": "0000050725",
+   "listings": [
+    "GFF"
+   ],
+   "oldest": {
+    "end": "2023-09-30",
+    "revenue": 2685183000
+   },
+   "newest": {
+    "end": "2026-09-30",
+    "revenue": 1848378000
+   },
+   "left": {
+    "business": "AMES North America, Australasia and U.K.",
+    "revenueInOldest": 813955000,
+    "covers": "exact",
+    "oldestWithout": 1871228000
+   },
+   "reason": "Umsatzwachstum über drei Jahre wird nicht gezeigt, weil die beiden Jahre bei Griffon nicht vergleichbar sind. Der Umsatz im Geschäftsjahr bis 30.09.2023 (2.685,2 Mio. USD) enthält noch das 2026 abgegebene Werkzeuggeschäft AMES (814,0 Mio. USD), der Umsatz im Geschäftsjahr bis 30.09.2026 (1.848,4 Mio. USD) nicht mehr. Geprüft am 28.12.2026.",
+   "sources": [
+    {
+     "report": "Griffon, annual report filed 2026-11-17",
+     "page": "DISCONTINUED OPERATIONS (the business left)",
+     "url": "https://www.sec.gov/Archives/edgar/data/50725/000162828026074580/R17.htm",
+     "quote": "the AMES U.S., Canada, Australia, and U.K. operations have been reported as discontinued operations"
+    },
+    {
+     "report": "Griffon, annual report filed 2026-11-17",
+     "page": "CONSOLIDATED STATEMENTS OF OPERATIONS AND COMPREHENSIVE INCOME (LOSS) (newest year without it)",
+     "url": "https://www.sec.gov/Archives/edgar/data/50725/000162828026074580/R5.htm",
+     "quote": "Revenue $ 1,848,378"
+    },
+    {
+     "report": "Griffon, filing of 2026-08-04",
+     "page": "Unaudited Pro Forma Consolidated Financial Statements (EX-99.2) (oldest year with it)",
+     "url": "https://www.sec.gov/Archives/edgar/data/50725/000162828026052181/exhibit992-griffoncorporat.htm",
+     "quote": "Revenue | $2,685,183 | $(813,955) | $— | | $1,871,228"
+    },
+    {
+     "report": "Griffon, annual report filed 2025-11-19",
+     "page": "CONSOLIDATED STATEMENTS OF OPERATIONS AND COMPREHENSIVE INCOME (LOSS) (oldest year as first filed)",
+     "url": "https://www.sec.gov/Archives/edgar/data/50725/000162828025053242/R5.htm",
+     "quote": "Revenue $ 2,519,926 $ 2,623,520 $ 2,685,183"
+    }
+   ],
+   "checkedOn": "2026-12-28"
+  },
+  {
+   "caseId": "evcm-wachstum-20261228",
+   "firm": "EverCommerce",
+   "cik": "0001853145",
+   "listings": [
+    "EVCM"
+   ],
+   "oldest": {
+    "end": "2022-12-31",
+    "revenue": 620746000
+   },
+   "newest": {
+    "end": "2025-12-31",
+    "revenue": 588907000
+   },
+   "left": {
+    "business": "marketing technology solutions",
+    "revenueInOldest": 134596000,
+    "covers": "at least"
+   },
+   "reason": "Umsatzwachstum über drei Jahre wird nicht gezeigt, weil die beiden Jahre bei EverCommerce nicht vergleichbar sind. Der Umsatz im Geschäftsjahr bis 31.12.2022 (620,7 Mio. USD) enthält noch das am 31.10.2025 verkaufte Marketinggeschäft (mindestens 134,6 Mio. USD), der Umsatz im Geschäftsjahr bis 31.12.2025 (588,9 Mio. USD) nicht mehr. Geprüft am 28.12.2026.",
+   "sources": [
+    {
+     "report": "EverCommerce, annual report filed 2026-03-12",
+     "page": "Acquisition and Dispositions (the business left)",
+     "url": "https://www.sec.gov/Archives/edgar/data/1853145/000185314526000010/R11.htm",
+     "quote": "the Company completed the sale of its marketing technology solutions business"
+    },
+    {
+     "report": "EverCommerce, annual report filed 2026-03-12",
+     "page": "Consolidated Statements of Operations and Comprehensive Income (Loss) (newest year without it)",
+     "url": "https://www.sec.gov/Archives/edgar/data/1853145/000185314526000010/R5.htm",
+     "quote": "$ 588,907"
+    },
+    {
+     "report": "EverCommerce, filing of 2025-03-13",
+     "page": "Consolidated Statements of Operations and Comprehensive Loss (oldest year with it)",
+     "url": "https://www.sec.gov/Archives/edgar/data/1853145/000185314525000009/R5.htm",
+     "quote": "Marketing technology solutions | Total revenues | 129,271 | 133,162 | 134,596"
+    },
+    {
+     "report": "EverCommerce, annual report filed 2025-03-13",
+     "page": "Revenue - Disaggregation of Revenue (Details) (oldest year as first filed)",
+     "url": "https://www.sec.gov/Archives/edgar/data/1853145/000185314525000009/R55.htm",
+     "quote": "$ 620,746"
+    }
+   ],
+   "checkedOn": "2026-12-28"
+  },
+  {
+   "caseId": "mkl-wachstum-20261228",
+   "firm": "Markel",
+   "cik": "0001096343",
+   "listings": [
+    "MKL"
+   ],
+   "oldest": {
+    "end": "2022-12-31",
+    "revenue": 11675335000
+   },
+   "newest": {
+    "end": "2025-12-31",
+    "revenue": 15513233000
+   },
+   "recast": {
+    "basis": "net investment gains and losses no longer in operating revenues",
+    "oldestRevenue": 13271000000
+   },
+   "reason": "Umsatzwachstum über drei Jahre wird nicht gezeigt, weil Markel seinen Umsatz seit 2025 anders abgrenzt. Der Umsatz im Geschäftsjahr bis 31.12.2022 (11.675,3 Mio. USD) enthält noch die Verluste aus Kapitalanlagen, der Umsatz im Geschäftsjahr bis 31.12.2025 (15.513,2 Mio. USD) nicht mehr. Nach der neuen Abgrenzung waren es 2022 13.271 Mio. USD. Geprüft am 28.12.2026.",
+   "sources": [
+    {
+     "report": "Markel, annual report filed 2026-02-26",
+     "page": "Results of Operations",
+     "url": "https://www.sec.gov/Archives/edgar/data/1096343/000109634326000020/mkl-20251231.htm",
+     "quote": "we updated the presentation of operating revenues to no longer include net investment gains and losses"
+    },
+    {
+     "report": "Markel, annual report filed 2026-02-26",
+     "page": "Item 1, Key Financial Metrics, page 3",
+     "url": "https://www.sec.gov/Archives/edgar/data/1096343/000109634326000020/mkl-20251231.htm",
+     "quote": "Operating revenues $ 15,513 $ 14,814 $ 14,280 $ 13,271 $ 10,868"
+    }
+   ],
+   "checkedOn": "2026-12-28"
+  },
+  {
+   "caseId": "mlm-wachstum-20261228",
+   "firm": "Martin Marietta",
+   "cik": "0000916076",
+   "listings": [
+    "MLM",
+    "1MLM.MI"
+   ],
+   "oldest": {
+    "end": "2022-12-31",
+    "revenue": 6161000000
+   },
+   "newest": {
+    "end": "2025-12-31",
+    "revenue": 6150000000
+   },
+   "left": {
+    "business": "Midlothian cement plant, cement terminals and Texas ready mixed concrete",
+    "covers": "named",
+    "middleYear": {
+     "end": "2023-12-31",
+     "firstFiled": 6777000000,
+     "business": 1021000000,
+     "nowFiled": 5851000000
+    }
+   },
+   "reason": "Umsatzwachstum über drei Jahre wird nicht gezeigt, weil die beiden Jahre bei Martin Marietta nicht vergleichbar sind. Der Umsatz im Geschäftsjahr bis 31.12.2022 (6.161,0 Mio. USD) enthält noch das Zementwerk Midlothian und das Transportbetongeschäft in Texas, deren Abgabe an Quikrete im August 2025 vereinbart wurde, der Umsatz im Geschäftsjahr bis 31.12.2025 (6.150,0 Mio. USD) nicht mehr. Für 2022 liegt uns der Umsatz dieses Geschäfts nicht vor, 2023 waren es 1.021,0 Mio. USD. Geprüft am 28.12.2026.",
+   "sources": [
+    {
+     "report": "Martin Marietta, annual report filed 2026-02-19",
+     "page": "Business Combinations, Divestitures, Discontinued Operations and Assets and Liabilities Held for Sale (the business left)",
+     "url": "https://www.sec.gov/Archives/edgar/data/916076/000119312526059193/R15.htm",
+     "quote": "their associated financial results are reported as discontinued operations"
+    },
+    {
+     "report": "Martin Marietta, annual report filed 2026-02-19",
+     "page": "Consolidated Statements of Earnings (newest year without it)",
+     "url": "https://www.sec.gov/Archives/edgar/data/916076/000119312526059193/R2.htm",
+     "quote": "Revenues | $ 6,150"
+    },
+    {
+     "report": "Martin Marietta, annual report filed 2023-02-24",
+     "page": "Item 1, Business, pages 3 and 4 (oldest year with it, working)",
+     "url": "https://www.sec.gov/Archives/edgar/data/916076/000095017023004361/mlm-20221231.htm",
+     "quote": "production facilities in Midlothian, Texas … 94 ready mix plants in Arizona, California and Texas"
+    },
+    {
+     "report": "Martin Marietta, annual report filed 2023-02-24",
+     "page": "Consolidated Statements of Earnings (oldest year as first filed)",
+     "url": "https://www.sec.gov/Archives/edgar/data/916076/000095017023004361/R2.htm",
+     "quote": "Total Revenues $ 6,160.7"
+    },
+    {
+     "report": "Martin Marietta, annual report filed 2026-02-19",
+     "page": "Business Combinations, Divestitures, Discontinued Operations and Assets and Liabilities Held for Sale (its revenue in 2023, printed anew)",
+     "url": "https://www.sec.gov/Archives/edgar/data/916076/000119312526059193/R15.htm",
+     "quote": "Revenues $ 845 $ 874 $ 1,021"
+    }
+   ],
+   "checkedOn": "2026-12-28"
+  },
+  {
+   "caseId": "ngvt-wachstum-20261228",
+   "firm": "Ingevity",
+   "cik": "0001653477",
+   "listings": [
+    "NGVT"
+   ],
+   "oldest": {
+    "end": "2022-12-31",
+    "revenue": 1668300000
+   },
+   "newest": {
+    "end": "2025-12-31",
+    "revenue": 1167600000
+   },
+   "left": {
+    "business": "industrial specialties product line except lignin dispersant and alternative fatty acid based products, with the crude tall oil refinery",
+    "covers": "named",
+    "middleYear": {
+     "end": "2023-12-31",
+     "firstFiled": 1692100000,
+     "business": 476600000,
+     "nowFiled": 1215500000
+    }
+   },
+   "reason": "Umsatzwachstum über drei Jahre wird nicht gezeigt, weil die beiden Jahre bei Ingevity nicht vergleichbar sind. Der Umsatz im Geschäftsjahr bis 31.12.2022 (1.668,3 Mio. USD) enthält noch den am 01.01.2026 verkauften Großteil des Geschäfts mit Industriechemikalien, der Umsatz im Geschäftsjahr bis 31.12.2025 (1.167,6 Mio. USD) nicht mehr. Für 2022 liegt uns der Umsatz dieses Geschäfts nicht vor, 2023 waren es 476,6 Mio. USD. Geprüft am 28.12.2026.",
+   "sources": [
+    {
+     "report": "Ingevity, annual report filed 2026-02-26",
+     "page": "Background (the business left)",
+     "url": "https://www.sec.gov/Archives/edgar/data/1653477/000165347726000014/R11.htm",
+     "quote": "reclassified and presented as discontinued operations for all periods presented"
+    },
+    {
+     "report": "Ingevity, annual report filed 2026-02-26",
+     "page": "Consolidated Statements of Operations (newest year without it)",
+     "url": "https://www.sec.gov/Archives/edgar/data/1653477/000165347726000014/R3.htm",
+     "quote": "$ 1,167.6"
+    },
+    {
+     "report": "Ingevity, annual report filed 2023-02-28",
+     "page": "Item 1, Business, industrial specialties product line, Customers (oldest year with it, working)",
+     "url": "https://www.sec.gov/Archives/edgar/data/1653477/000165347723000010/ngvt-20221231.htm",
+     "quote": "our ten largest customers accounted for 36 percent of the product line's sales"
+    },
+    {
+     "report": "Ingevity, annual report filed 2023-02-28",
+     "page": "Consolidated Statements of Operations (oldest year as first filed)",
+     "url": "https://www.sec.gov/Archives/edgar/data/1653477/000165347723000010/R3.htm",
+     "quote": "Net sales $ 1,668.3 $ 1,391.5 $ 1,216.1"
+    },
+    {
+     "report": "Ingevity, annual report filed 2026-02-26",
+     "page": "Discontinued Operations - Discontinued Product Line (Details) (its revenue in 2023, printed anew)",
+     "url": "https://www.sec.gov/Archives/edgar/data/1653477/000165347726000014/R132.htm",
+     "quote": "Net sales $121.6 $206.3 $476.6"
+    }
+   ],
+   "checkedOn": "2026-12-28"
+  },
+  {
+   "caseId": "oc-wachstum-20261228",
+   "firm": "Owens Corning",
+   "cik": "0001370946",
+   "listings": [
+    "OC",
+    "1OWC.MI"
+   ],
+   "oldest": {
+    "end": "2022-12-31",
+    "revenue": 9761000000
+   },
+   "newest": {
+    "end": "2025-12-31",
+    "revenue": 10103000000
+   },
+   "left": {
+    "business": "glass reinforcements",
+    "covers": "named",
+    "middleYear": {
+     "end": "2023-12-31",
+     "firstFiled": 9677000000,
+     "business": 1305000000,
+     "nowFiled": 8372000000
+    }
+   },
+   "reason": "Umsatzwachstum über drei Jahre wird nicht gezeigt, weil die beiden Jahre bei Owens Corning nicht vergleichbar sind. Der Umsatz im Geschäftsjahr bis 31.12.2022 (9.761,0 Mio. USD) enthält noch das Geschäft mit Glasfaserverstärkungen, dessen Verkauf im Februar 2025 vereinbart wurde, der Umsatz im Geschäftsjahr bis 31.12.2025 (10.103,0 Mio. USD) nicht mehr. Für 2022 liegt uns der Umsatz dieses Geschäfts nicht vor, 2023 waren es 1.305,0 Mio. USD. Geprüft am 28.12.2026.",
+   "sources": [
+    {
+     "report": "Owens Corning, annual report filed 2026-02-25",
+     "page": "Discontinued Operations (the business left)",
+     "url": "https://www.sec.gov/Archives/edgar/data/1370946/000137094626000067/R12.htm",
+     "quote": "reflected in the Company's consolidated financial statements as discontinued operations for all periods presented"
+    },
+    {
+     "report": "Owens Corning, annual report filed 2026-02-25",
+     "page": "Consolidated Statements of Earnings (newest year without it)",
+     "url": "https://www.sec.gov/Archives/edgar/data/1370946/000137094626000067/R3.htm",
+     "quote": "$10,103"
+    },
+    {
+     "report": "Owens Corning, annual report filed 2023-02-15",
+     "page": "Segment Information (oldest year with it, working)",
+     "url": "https://www.sec.gov/Archives/edgar/data/1370946/000137094623000010/R12.htm",
+     "quote": "the Company manufactures, fabricates and sells glass reinforcements in the form of fiber"
+    },
+    {
+     "report": "Owens Corning, annual report filed 2023-02-15",
+     "page": "Consolidated Statements of Earnings (Loss) (oldest year as first filed)",
+     "url": "https://www.sec.gov/Archives/edgar/data/1370946/000137094623000010/R3.htm",
+     "quote": "NET SALES $ 9,761 $ 8,498 $ 7,055"
+    },
+    {
+     "report": "Owens Corning, annual report filed 2026-02-25",
+     "page": "Discontinued Operations (its revenue in 2023, printed anew)",
+     "url": "https://www.sec.gov/Archives/edgar/data/1370946/000137094626000067/R12.htm",
+     "quote": "NET SALES $1,176 $1,124 $1,305"
+    }
+   ],
+   "checkedOn": "2026-12-28"
+  }
+ ],
+ "growthLooked": [
+  {
+   "ticker": "LION",
+   "cik": "0002052959",
+   "end": "2026-03-31",
+   "result": "Starz is not in the oldest year; the years differ in how sales to Starz are eliminated, and no filing prints the oldest year on the new basis",
+   "checkedOn": "2026-12-28"
+  },
+  {
+   "ticker": "PAG",
+   "cik": "0001019849",
+   "end": "2025-12-31",
+   "result": "a sister company was bought and the years from 2023 recast; 2022 is not printed anew. Growth by purchase is growth, nothing refuted",
+   "checkedOn": "2026-12-28"
+  },
+  {
+   "ticker": "BKV",
+   "cik": "0001838406",
+   "end": "2025-12-31",
+   "result": "a sister company was bought and the years from 2023 recast; 2022 is not printed anew. Growth by purchase is growth, nothing refuted",
+   "checkedOn": "2026-12-28"
+  },
+  {
+   "ticker": "GRBK",
+   "cik": "0001373670",
+   "end": "2025-12-31",
+   "result": "the 10-K/A corrects the years 2023 to 2025; it says nothing about 2022",
+   "checkedOn": "2026-12-28"
+  }
+ ],
+ "growthReprinted": [
+  {
+   "caseId": "mkl-wachstum-20261228",
+   "years": [
+    {
+     "end": "2023-12-31",
+     "firstFiled": 15803630000,
+     "nowFiled": 14279576000
+    },
+    {
+     "end": "2024-12-31",
+     "firstFiled": 16620763000,
+     "nowFiled": 14813544000
+    }
+   ],
+   "sources": [
+    {
+     "report": "Markel, annual report filed 2025-02-24",
+     "page": "us-gaap:Revenues",
+     "url": "https://data.sec.gov/api/xbrl/companyfacts/CIK0001096343.json"
+    },
+    {
+     "report": "Markel, annual report filed 2026-02-26",
+     "page": "us-gaap:Revenues",
+     "url": "https://data.sec.gov/api/xbrl/companyfacts/CIK0001096343.json"
+    }
+   ],
+   "checkedOn": "2026-12-29"
+  }
+ ],
+ "growthWatch": [
+  {
+   "firm": "Aptiv",
+   "listings": [
+    "APTV"
+   ],
+   "yearEnd": "2025-12-31",
+   "why": "the wiring business left in 2026"
+  },
+  {
+   "firm": "Resideo Technologies",
+   "listings": [
+    "REZI"
+   ],
+   "yearEnd": "2025-12-31",
+   "why": "ADI was spun off on 03.08.2026"
+  },
+  {
+   "firm": "Vistance Networks",
+   "listings": [
+    "VISN"
+   ],
+   "yearEnd": "2025-12-31",
+   "why": "Ruckus was sold in 2026"
+  },
+  {
+   "firm": "NeuroPace",
+   "listings": [
+    "NPCE"
+   ],
+   "yearEnd": "2025-12-31",
+   "why": "the distribution of DIXI Medical products ended"
+  },
+  {
+   "firm": "Arcosa",
+   "listings": [
+    "ACA"
+   ],
+   "yearEnd": "2025-12-31",
+   "why": "the barge business was sold in April 2026"
+  },
+  {
+   "firm": "Certara",
+   "listings": [
+    "CERT"
+   ],
+   "yearEnd": "2025-12-31",
+   "why": "Regulatory and Medical Writing was sold in 2026"
+  },
+  {
+   "firm": "Ziff Davis",
+   "listings": [
+    "ZD"
+   ],
+   "yearEnd": "2025-12-31",
+   "why": "Connectivity was sold in 2026"
+  },
+  {
+   "firm": "Middleby",
+   "listings": [
+    "MIDD",
+    "MBY.DE"
+   ],
+   "yearEnd": "2026-01-03",
+   "why": "Food Processing was spun off on 06.07.2026"
+  },
+  {
+   "firm": "Myers Industries",
+   "listings": [
+    "MYE"
+   ],
+   "yearEnd": "2025-12-31",
+   "why": "Myers Tire Supply was sold on 31.08.2026"
+  },
+  {
+   "firm": "BILL Holdings",
+   "listings": [
+    "BILL",
+    "0M5.DE",
+    "1BILL.MI"
+   ],
+   "yearEnd": "2026-06-30",
+   "why": "card rebates are deducted from revenue since 01.07.2026"
+  },
+  {
+   "firm": "Hecla Mining",
+   "listings": [
+    "HL",
+    "HL.SW",
+    "1HL.MI",
+    "HCL.DE",
+    "HLMI.VI"
+   ],
+   "yearEnd": "2025-12-31",
+   "why": "the mine Casa Berardi was sold in March 2026"
+  },
+  {
+   "firm": "Honeywell",
+   "listings": [
+    "HON",
+    "1HON.MI",
+    "ALD0.DE"
+   ],
+   "yearEnd": "2025-12-31",
+   "why": "Honeywell Aerospace left in 2026"
+  },
+  {
+   "firm": "Etsy",
+   "listings": [
+    "ETSY"
+   ],
+   "yearEnd": "2025-12-31",
+   "why": "Depop was sold on 30.07.2026"
+  },
+  {
+   "firm": "ASP Isotopes",
+   "listings": [
+    "ASPI"
+   ],
+   "yearEnd": "2025-12-31",
+   "why": "the months of 2025 are printed anew without a sold part"
+  },
+  {
+   "firm": "International Flavors & Fragrances",
+   "listings": [
+    "IFF"
+   ],
+   "yearEnd": "2025-12-31",
+   "why": "a business was announced or put up for sale in 2026"
+  },
+  {
+   "firm": "AdaptHealth",
+   "listings": [
+    "AHCO"
+   ],
+   "yearEnd": "2025-12-31",
+   "why": "a business was announced or put up for sale in 2026"
+  },
+  {
+   "firm": "Kontoor Brands",
+   "listings": [
+    "KTB"
+   ],
+   "yearEnd": "2026-01-03",
+   "why": "a business was announced or put up for sale in 2026"
+  },
+  {
+   "firm": "Clarivate",
+   "listings": [
+    "CLVT"
+   ],
+   "yearEnd": "2025-12-31",
+   "why": "a business was announced or put up for sale in 2026"
+  },
+  {
+   "firm": "OPKO Health",
+   "listings": [
+    "OPK"
+   ],
+   "yearEnd": "2025-12-31",
+   "why": "a business was announced or put up for sale in 2026"
+  },
+  {
+   "firm": "Sylvamo",
+   "listings": [
+    "SLVM"
+   ],
+   "yearEnd": "2025-12-31",
+   "why": "a business was announced or put up for sale in 2026"
+  },
+  {
+   "firm": "Tripadvisor",
+   "listings": [
+    "TRIP"
+   ],
+   "yearEnd": "2025-12-31",
+   "why": "a business was announced or put up for sale in 2026"
+  },
+  {
+   "firm": "Titan International",
+   "listings": [
+    "TWI"
+   ],
+   "yearEnd": "2025-12-31",
+   "why": "a business was announced or put up for sale in 2026"
+  }
+ ]
+}
