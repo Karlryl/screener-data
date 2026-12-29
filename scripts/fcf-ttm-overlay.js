@@ -384,7 +384,7 @@ function apply(dirs, jsonOut, day = runDay()) {
     if (choice.suppressed) counts.suppressed++;
     if (choice.reason) counts.reasons[choice.reason] = (counts.reasons[choice.reason] || 0) + 1;
     if (choice.value === null) counts.empty++; else counts[choice.source]++;
-    plan.push({ file, ticker, snap, choice, before, hit: own.hit, packet: listed.length ? refuted.judgePacket(snap, firmSec, quarter) : null });
+    plan.push({ file, ticker, snap, choice, before, hit: own.hit, packet: listed.length ? refuted.judgePacket(snap, firmSec, quarter, row) : null });
   }
   // Guard before anything is written: with many US listings and almost no SEC margin the SEC path is broken.
   if (counts.usListings >= SEC_FLOOR.usListings && counts['sec-ttm'] < SEC_FLOOR.minSecMargins) {

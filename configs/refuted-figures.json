@@ -2116,7 +2116,7 @@
     "covers": "segment",
     "middleYear": {
      "end": "2023-12-31",
-     "firstFiled": 28325000000,
+     "firstFiled": 28257000000,
      "business": 5315000000,
      "nowFiled": 23156000000
     }
@@ -2148,7 +2148,7 @@
      "quote": "Net sales | $26,725 | $28,257 | $36,634"
     }
    ],
-   "checkedOn": "2026-12-28"
+   "checkedOn": "2026-12-29"
   },
   {
    "caseId": "tfx-wachstum-20261228",
@@ -2516,7 +2516,19 @@
    },
    "recast": {
     "basis": "net investment gains and losses no longer in operating revenues",
-    "oldestRevenue": 13271000000
+    "oldestRevenue": 13271000000,
+    "middleYears": [
+     {
+      "end": "2023-12-31",
+      "firstFiled": 15803630000,
+      "nowFiled": 14279576000
+     },
+     {
+      "end": "2024-12-31",
+      "firstFiled": 16620763000,
+      "nowFiled": 14813544000
+     }
+    ]
    },
    "reason": "Umsatzwachstum über drei Jahre wird nicht gezeigt, weil Markel seinen Umsatz seit 2025 anders abgrenzt. Der Umsatz im Geschäftsjahr bis 31.12.2022 (11.675,3 Mio. USD) enthält noch die Verluste aus Kapitalanlagen, der Umsatz im Geschäftsjahr bis 31.12.2025 (15.513,2 Mio. USD) nicht mehr. Nach der neuen Abgrenzung waren es 2022 13.271 Mio. USD. Geprüft am 28.12.2026.",
    "sources": [
@@ -2531,9 +2543,21 @@
      "page": "Item 1, Key Financial Metrics, page 3",
      "url": "https://www.sec.gov/Archives/edgar/data/1096343/000109634326000020/mkl-20251231.htm",
      "quote": "Operating revenues $ 15,513 $ 14,814 $ 14,280 $ 13,271 $ 10,868"
+    },
+    {
+     "report": "Markel, annual report filed 2025-02-24",
+     "page": "Consolidated Statements of Income (years in between as first filed)",
+     "url": "https://www.sec.gov/Archives/edgar/data/1096343/000109634325000027/R4.htm",
+     "quote": "Total operating revenues | $ 16,620,763 | $ 15,803,630 | $ 11,675,335"
+    },
+    {
+     "report": "Markel, annual report filed 2026-02-26",
+     "page": "Consolidated Statements of Income (years in between printed anew)",
+     "url": "https://www.sec.gov/Archives/edgar/data/1096343/000109634326000020/R4.htm",
+     "quote": "Total Operating Revenues | 15,513,233 | 14,813,544 | 14,279,576"
     }
    ],
-   "checkedOn": "2026-12-28"
+   "checkedOn": "2026-12-29"
   },
   {
    "caseId": "mlm-wachstum-20261228",

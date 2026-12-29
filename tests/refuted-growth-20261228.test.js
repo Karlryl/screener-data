@@ -97,3 +97,12 @@ test('the report: active rows, rows that ended, and firms whose new annual repor
   assert.deepEqual(at([zd('2025-12-31', '2022-12-31')]).growthOpen, []);
   const open = at([zd('2026-12-31', '2023-12-31')]).growthOpen; assert.deepEqual(open.map((g) => [g.ticker, g.newest.end, g.oldest.revenue]), [['ZD', '2026-12-31', 1364 * M]]);
 });
+
+test('Markel: the report names a firm whose oldest year still stands as first filed when the newest year moves on; no figure is emptied for it', () => {
+  const at = (ticker, newest, oldest) => report({ sec: {}, vendor: {}, snaps: new Map([[ticker, packet(ticker, newest, oldest)]]), day: '2027-03-01' }).growthOpen, next = { end: '2026-12-31', revenue: 16200 * M };
+  const [g, ...more] = at('MKL', next, { end: '2023-12-31', revenue: 15803630000 }); assert.deepEqual([g.firm, g.ticker, g.oldBasis, more.length], ['Markel', 'MKL', true, 0]);
+  assert.deepEqual(at('MKL', next, { end: '2023-12-31', revenue: 14279576000 }), [], 'the oldest year is printed anew'); assert.deepEqual(at('MKL', of('MKL').newest, of('MKL').oldest), [], 'the year of the row');
+  assert.equal(at('MKL', { end: '2027-12-31', revenue: 17000 * M }, { end: '2024-12-31', revenue: 16620763000 }).length, 1, 'the second year in between');
+  assert.equal(at('KMB', next, { end: '2023-12-31', revenue: 20431 * M }).length, 1); assert.deepEqual(at('KMB', next, { end: '2023-12-31', revenue: 17146 * M }), []);
+  assert.equal(line(packet('MKL', next, { end: '2023-12-31', revenue: 15803630000 }), '2027-03-01T12:00:00Z').g3 !== null, true);
+});

@@ -78,13 +78,35 @@ test('a foreign listing is judged without the packet of the US listing', () => {
   assert.deepEqual(shown(out['MBY.DE']), [10, null, null], 'margin stays, both ratios are empty');
 });
 
-test('the amount alone proves nothing: another period or another amount is another figure', () => {
+test('another amount is another figure, in the same period and in a later one', () => {
   // ZD, later: the packet already has March 2027 with 1,400 m, near the refuted 1,420.8 m of September 2026.
   assert.deepEqual(shown(run([packet('ZD', 1400 * M, '2027-03-31')], { '0001084048': entry(1300 * M, '2026-12-31', { tickers: ['ZD'] }) }, {}, '2027-05-10').out.ZD), [10, 1.6, 2.1]);
-  assert.deepEqual(shown(run([packet('ZD', 1420822000, '2027-03-31')], {}, { ZD: entry(1420822000, '2027-03-31') }, '2027-05-10').out.ZD), [10, 1.6, 2.1], 'the very same amount of another period');
   assert.deepEqual(shown(run([packet('ZD', 1360849000, '2026-09-30')], {}, { ZD: entry(1360849000, '2026-09-30') }).out.ZD), [10, 1.6, 2.1], 'the right revenue');
   assert.deepEqual(shown(run([packet('MYE', 838396000, '2026-09-30')]).out.MYE), [null, 1.6, 2.1], 'nearest right revenue of the table, 2.3 % away');
-  const noDay = run([packet('ZD', 1420822000, null)]).out.ZD; assert.deepEqual(shown(noDay, RATIOS), [1.6, 2.1], 'no period, no verdict');
+  assert.deepEqual(shown(run([packet('ZD', 1360849000, null)]).out.ZD, RATIOS), [1.6, 2.1], 'the right revenue without a quarter end');
+  // Near is not the same: 0.001 % beside the refuted sum needs its quarter, only the sum itself does not.
+  assert.deepEqual([1.00001, 1 + 5e-7].map((k) => shown(run([packet('ZD', 1420822000 * k, '2027-03-31')]).out.ZD, RATIOS)), [[1.6, 2.1], [null, null]]);
+  assert.deepEqual(['2026-09-30', '2027-03-31'].map((end) => shown(run([packet('ZD', 1420822000 * 1.003, end)]).out.ZD, RATIOS)), [[null, null], [1.6, 2.1]], 'a rounded sum in its own quarter');
+});
+
+test('the refuted sum stays empty beside a newer, an older and no quarter end; the sentence keeps the period of the row', () => {
+  for (const r of R.TABLE.rows) for (const end of ['2026-12-31', '2027-03-31', '2026-03-31', null]) {
+    const { out } = run(r.listings.map((t) => packet(t, r.revenue * (1 + 3e-8), end)), {}, {}, '2027-02-15');
+    for (const t of r.listings) {
+      for (const f of [...RATIOS, 'grossMargin', 'ebitdaMargins']) assert.equal(out[t].metrics[f].value === null, r.fields.includes(f), `${t} ${f} beside ${end}`);
+      const why = reasons(out[t]); assert.equal(why.length, 1, t); assert.ok(r.reason || why[0].includes('bis ' + r.end.split('-').reverse().join('.')), `${t}: ${why[0]}`);
+    }
+  }
+  for (const [t, v] of [['MAR', 7581000192], ['VST', 20588e6]]) for (const end of ['2026-12-31', null]) assert.deepEqual(shown(run([packet(t, v, end)]).out[t], RATIOS), [1.6, 2.1], t);
+});
+
+test('packet of Hecla of 06.08.2026: its quarter list was one report ahead of its revenue; that pattern keeps the whole firm empty', () => {
+  const r = row('ZD'), right = { ...entry(1360849000, '2026-12-31'), tickers: ['ZD'] }, now = entry(r.revenue, r.end, { tickers: ['ZD'] });
+  for (const [sec, vendor, fcf] of [[now, now, null], [right, now, 10], [right, right, 10]]) { // stores: both old, SEC new, both new
+    const s = run([packet('ZD', r.revenue, '2026-12-31')], { [r.cik]: sec }, { ZD: vendor }, '2027-02-15').out.ZD; assert.deepEqual(shown(s), [fcf, null, null]);
+    assert.ok(reasons(s).some((x) => /^(FCF-Marge, )?P\/S und EV\/Sales werden nicht gezeigt, weil .* bis 30\.09\.2026 zwei Abgrenzungen mischt/.test(x)), reasons(s).join());
+  }
+  assert.deepEqual(shown(run([packet('ZD', 1360849000, '2026-12-31')], { [r.cik]: right }, { ZD: right }, '2027-02-15').out.ZD), [10, 1.6, 2.1], 'pulled again');
 });
 
 test('an amended annual report that moves the year by 1,000 USD does not bring the refuted margin back (Certara)', () => {
@@ -179,6 +201,27 @@ test('BILL: mixed today, and the fiscal year of August 2026 keeps the next three
   for (const t of names) assert.equal(shown(full[t], held).filter((x) => x === null).length, 0, 'August 2027: the new year is on one rule ' + t);
 });
 
+test('BILL: the newest period known for the firm opens the window, also when the quarter list of the packet lags or is missing', () => {
+  const r = row('BILL'), CIK = r.cik, names = r.listings, held = [...RATIOS, 'grossMargin', 'ebitdaMargins'], all = [1.6, 2.1, 60, 20], none = [null, null, null, null];
+  const mixed = 1729844000, fixed = mixed - 347604000, dec = '2026-12-31', year = { end: '2026-06-30', revenue: 1653160000 }, sec = { ...entry(mixed, dec), year }, old = { ...entry(r.revenue, r.end), year };
+  const at = (rev, end, s, v, day = '2027-02-12') => run(names.map((t) => packet(t, rev, end)), s ? { [CIK]: s } : {}, v ? Object.fromEntries(names.map((t) => [t, v])) : {}, day).out;
+  for (const end of ['2026-09-30', null, dec]) {
+    for (const [what, s, v] of [['both stores new', sec, entry(mixed, dec)], ['only the SEC entry new', sec, old], ['only the Yahoo row new', old, entry(mixed, dec)]]) {
+      const out = at(mixed, end, s, v); for (const t of names) assert.deepEqual(shown(out[t], held), none, `${t} ${what}, quarter ${end}`);
+      assert.ok(reasons(out.BILL).some((x) => /P\/S.* bis 31\.12\.2026 nicht auf einheitlicher Grundlage belegt ist\./.test(x)), reasons(out.BILL).join());
+    }
+    for (const t of names) assert.deepEqual(shown(at(fixed, end, sec, entry(mixed, dec))[t], held), all, `${t}: proved by the SEC sum less the offset, quarter ${end}`);
+    for (const t of names) assert.deepEqual(shown(at(1344880000, end, sec, entry(mixed, dec))[t], held), all, `${t}: the checked right sum to September, quarter ${end}`);
+  }
+  // A new annual report ends the window; a packet whose quarter list still lags is shown once its revenue is the sum of that report.
+  const june = entry(1480 * M, '2027-06-30'); assert.deepEqual(shown(at(1480 * M, '2027-03-31', june, june, '2027-08-25').BILL, held), all); assert.deepEqual(shown(at(1750 * M, '2027-03-31', june, june, '2027-08-25').BILL, held), none);
+});
+
+test('BILL: a fiscal year printed anew proves its own sum only, for the ratios and for the margin of a foreign listing', () => {
+  const CIK = row('BILL').cik, dec = '2026-12-31', sec = { ...entry(1382 * M, dec), year: { end: '2026-06-30', revenue: 1305556000 } }, at = (rev) => run([packet('0M5.DE', rev, dec)], { [CIK]: sec }, { '0M5.DE': entry(rev, dec) }, '2027-02-12').out['0M5.DE'];
+  assert.deepEqual(shown(at(1382 * M)), [10, 1.6, 2.1]); assert.deepEqual(shown(at(1730 * M)), [null, null, null]);
+});
+
 test('applying twice equals applying once, and a repaired packet gets its own values back', () => {
   const r = row('APTV'), sec = { [r.cik]: entry(r.revenue, r.end, { tickers: ['APTV'] }) }, first = run([packet('APTV', r.revenue, r.end)], sec).out.APTV, again = run([first], sec);
   assert.deepEqual(again.out.APTV, first); assert.equal(again.counts.changed, 0);
@@ -202,5 +245,13 @@ test('the report: unchecked firms, rows that end, old sums that remain; a judged
   assert.ok(at(next, '2027-03-01').candidates.some((c) => c.ticker === 'ETSY'));
   const b = (end) => report({ sec: { [row('BILL').cik]: { ...entry(1, end), scope: null } }, vendor: {}, snaps: new Map(), day: '2027-02-15' }).rows.find((r) => r.firm === 'BILL Holdings').state;
   assert.deepEqual([b('2026-12-31'), b('2027-06-30')], ['active', 'ended'], 'BILL waits for its next annual report');
-  assert.match(report({ sec: {}, vendor: {}, snaps: new Map([['ZD', packet('ZD', 1, null)]]), day: DAY }).rows.find((r) => r.firm === 'Ziff Davis').notes.join(), /not judged/);
+  assert.match(report({ sec: {}, vendor: {}, snaps: new Map([['ZD', packet('ZD', 1, null)]]), day: DAY }).rows.find((r) => r.firm === 'Ziff Davis').notes.join(), /without quarter end, only the refuted amount itself is recognised/);
+});
+
+test('the report names a listing whose packet still carries the old sum, whatever the stores say', () => {
+  const zd = row('ZD'), old = entry(zd.revenue, zd.end), right = entry(1360849000, '2026-12-31'), at = (sec, v, end) => report({ sec: { [zd.cik]: sec }, vendor: { ZD: v }, snaps: new Map([['ZD', packet('ZD', zd.revenue, end)]]), day: '2027-02-15' }).rows.find((r) => r.firm === 'Ziff Davis');
+  for (const [sec, v, state] of [[old, old, 'no newer report, look why'], [right, old, 'new report, old sum still in ZD (Yahoo row), ZD (packet)'], [right, right, 'new report, old sum still in ZD (packet)']]) {
+    const x = at(sec, v, '2026-12-31'); assert.equal(x.state, state); assert.match(x.notes.join(), /old sum beside another quarter, its ratios stay empty: ZD \(newest quarter 2026-12-31\)/);
+  }
+  assert.match(at(right, right, null).notes.join(), /ZD \(newest quarter not named\)/); assert.deepEqual(at(old, old, zd.end).notes, []);
 });

@@ -44,17 +44,21 @@ function report({ sec, vendor, snaps, day, table = R.TABLE, found = {} }) {
   const rows = table.rows.map((r) => {
     const e = r.cik && sec[r.cik], last = r.yearLeg ? r.yearLeg.until : r.end, notes = [];
     const passed = (d) => !!d && Date.parse(d) - Date.parse(last) > (r.yearLeg ? -1 : 1) * R.SAME_PERIOD_DAYS * DAY;
-    const still = [];
+    const still = [], beside = [];
     for (const t of r.listings) {
       const v = vendor[t], s = snaps.get(t);
       if (v && v.ok && R.samePeriod(v.end, r.end) && R.near(v.revenue, r.revenue)) still.push(t + ' (Yahoo row)');
       if (!s) { if (snaps.size) notes.push(t + ': no packet'); continue; }
       const end = s.timeseries && s.timeseries.revenueQEnds && s.timeseries.revenueQEnds[0], rev = s.metrics && s.metrics.revenueTTM && s.metrics.revenueTTM.value;
-      if (!end || typeof rev !== 'number') notes.push(t + ': packet without quarter end or revenue, its ratios are not judged');
-      else if (R.samePeriod(String(end).slice(0, 10), r.end) && R.near(rev, r.revenue)) still.push(t + ' (packet)');
+      const quarter = end ? String(end).slice(0, 10) : null, same = R.samePeriod(quarter, r.end), old = R.near(rev, r.revenue, R.SAME_SUM_TOL);
+      if (typeof rev !== 'number') notes.push(t + ': packet without revenue, its ratios are not judged');
+      else if (!quarter && !old) notes.push(t + ': packet without quarter end, only the refuted amount itself is recognised');
+      if (old || (same && R.near(rev, r.revenue))) still.push(t + ' (packet)');
+      if (old && !same) beside.push(`${t} (newest quarter ${quarter || 'not named'})`);
     }
     const next = passed(e && e.end), state = next ? (still.length ? 'new report, old sum still in ' + still.join(', ') : 'ended')
       : Date.parse(day) - Date.parse(last) > REPORT_DUE_DAYS * DAY ? 'no newer report, look why' : Date.parse(day) - Date.parse(last) > 30 * DAY ? 'ends with the next report' : 'active';
+    if (beside.length) notes.push('the packet still carries the old sum beside another quarter, its ratios stay empty: ' + beside.join(', '));
     if (next && found[r.cik] && found[r.cik].scope) notes.push('the new sum mixes two bases again');
     return { caseId: r.caseId, firm: r.firm, listings: r.listings, end: r.end, secEnd: e ? e.end || null : null, state, notes };
   });
@@ -70,6 +74,13 @@ function report({ sec, vendor, snaps, day, table = R.TABLE, found = {} }) {
     const judged = [...(table.growth || []).filter((r) => r.listings.includes(t)).map((r) => r.newest.end), ...(table.growthLooked || []).filter((l) => l.ticker === t).map((l) => l.end)];
     return judged.some((e) => R.samePeriod(e, y.newest.end)) ? [] : [{ firm: f.firm, ticker: t, newest: y.newest, oldest: y.oldest }];
   });
+  // A firm of the growth table whose newest year has moved on while its new oldest year still stands as first filed (Markel: 2023 on the old definition).
+  for (const r of table.growth || []) {
+    const t = r.listings.find((x) => snaps.has(x)), y = t && years(t), twice = [r.left && r.left.middleYear, ...((r.recast && r.recast.middleYears) || [])].filter(Boolean);
+    if (!y || !y.newest.end || Date.parse(y.newest.end) - Date.parse(r.newest.end) <= R.SAME_PERIOD_DAYS * DAY || growthOpen.some((g) => r.listings.includes(g.ticker))) continue;
+    const judged = [...table.growth.filter((g) => g.listings.includes(t)).map((g) => g.newest.end), ...(table.growthLooked || []).filter((l) => l.ticker === t).map((l) => l.end)];
+    if (twice.some((m) => R.samePeriod(m.end, y.oldest.end) && R.near(y.oldest.revenue, m.firstFiled)) && !judged.some((e) => R.samePeriod(e, y.newest.end))) growthOpen.push({ firm: r.firm, ticker: t, newest: y.newest, oldest: y.oldest, oldBasis: true });
+  }
   return { candidates: candidates(found, table), rows, growth, growthOpen };
 }
 
@@ -93,8 +104,8 @@ async function main() {
   for (const c of out.candidates) console.log(`  ${c.ticker}  to ${c.end}: revenue ${m(c.revenue)}, months of last year ${m(c.scope.gap)} lower (${(c.scope.share * 100).toFixed(1)} %), assets for sale at year end ${m(c.scope.heldAtYearEnd)}, now ${m(c.scope.heldNow)}${c.scope.yearRest < 0.75 ? '; the fiscal year seems to leave the business out already' : ''}`);
   console.log(`\nRows of the table (${out.rows.length})`);
   for (const r of out.rows) console.log(`  ${r.firm} [${r.listings.join(', ')}] to ${r.end}: ${r.state}${r.notes.length ? '; ' + r.notes.join('; ') : ''}`);
-  console.log(`\nThree-year growth not checked yet (${out.growthOpen.length}): a business left and the next annual report is in`);
-  for (const g of out.growthOpen) console.log(`  ${g.firm} [${g.ticker}]: ${m(g.newest.revenue)} to ${g.newest.end} against ${m(g.oldest.revenue)} to ${g.oldest.end}`);
+  console.log(`\nThree-year growth not checked yet (${out.growthOpen.length}): a business left or the revenue was defined anew, and the next annual report is in`);
+  for (const g of out.growthOpen) console.log(`  ${g.firm} [${g.ticker}]: ${m(g.newest.revenue)} to ${g.newest.end} against ${m(g.oldest.revenue)} to ${g.oldest.end}${g.oldBasis ? ', which still stands as first filed, on the old basis' : ''}`);
   console.log(`\nThree-year growth, rows of the table (${out.growth.length})`);
   for (const g of out.growth) console.log(`  ${g.firm} [${g.listings.join(', ')}] to ${g.end}: ${g.state}`);
 }
