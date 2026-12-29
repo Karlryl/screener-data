@@ -154,6 +154,11 @@ test('property, and what others own of a firm, is no business under a tag for bu
   for (const label of ['Acquisition of property and businesses, net of cash acquired', 'Acquisitions of businesses and real property', 'Acquisitions of businesses/intangibles', 'Acquisitions and purchases of noncontrolling interests, net of cash acquired', 'Purchases of consolidated and unconsolidated affiliates, net of cash acquired']) assert.equal(bought([BOUGHT, label, 90]), 'together-with-other-purchases', label);
   // Cash comes only with a firm that is consolidated from then on (Prologis 10-K 0001564590-18-002228).
   assert.equal(bought(['PaymentsToAcquireBusinessesAndInterestInAffiliates', 'Acquisition of a controlling interest in an unconsolidated venture, net of cash received', 90]), 90);
+  assert.equal(bought(['PaymentsToAcquireBusinessesAndInterestInAffiliates', 'Acquisition of investment in unconsolidated subsidiary, net of cash received', 90]), 'not-on-the-statement');
+  // Branches that bring cash are a business (Signet 10-K 0001193125-13-130663: 56.7); shares, loans and software that bring in cash are none.
+  assert.equal(bought([BOUGHT, 'Acquisition of Ultra Stores, Inc., net of cash received', 56.7]), 56.7);
+  for (const label of ['Net cash received in branch acquisition', 'Cash received from acquisition of branch']) assert.equal(bought([CAME, label, 57]), -57, label);
+  for (const label of ['Cash received from issuance of preferred stock', 'Cash received from taxable property loans receivable', 'Cash received from acquisition of BTX software']) assert.equal(bought([CAME, label, 4]), 'label-and-tag-disagree', label);
   // The cash that came with an interest bought before, or with a firm that has a thing in its name.
   for (const label of ['Cash acquired in step acquisition of unconsolidated subsidiaries', 'Cash acquired from Santa Teresa Minerals']) assert.equal(bought([BOUGHT, 'Acquisitions of businesses', 90], [CAME, label, 4]), 86, label);
   const EITHER = 'PaymentsToAcquireBusinessesAndInterestInAffiliates';
