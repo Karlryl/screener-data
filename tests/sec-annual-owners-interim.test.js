@@ -5,6 +5,7 @@
  */
 const assert = require('node:assert/strict');
 const H = require('../lib/sec-annual-history.js');
+const { interimOf } = require('../lib/sec-interim.js');
 const { expand, fixture } = require('./helpers/sec-annual-history-fixture.js');
 
 let failed = 0, passed = 0;
@@ -278,6 +279,48 @@ test('without an operating income: pretax income and interest expense of both pe
   assert.deepEqual([x.measure, x.reason, x.operatingIncome, x.pretaxIncome, x.priorPretaxIncome, x.interestExpense, x.priorInterestExpense, x.tag, x.interestTag], ['pretaxIncome', 'no-such-line-on-the-statement', null, 40, 30, 11, 9, PRE, INT]);
   const minus = run([annual([[PRE, 80], [INT, 20], [SALES, 1000]]), quarter('2021-08-01', [[PRE, ...HALF(2021), 40], [INT, ...HALF(2021), -11]])]).interim;
   assert.deepEqual([minus.interestExpense, gap(minus, 'interestExpense')], [null, 'expense-with-a-minus']);
+});
+
+// Annual income statement from the operating income to the income before taxes: with the net interest between them its sign shows.
+const NET = 'InterestIncomeExpenseNet', NETS = (y, raw) => report('10-K', (y + 1) + '-02-15', [['Assets', null, y + '-12-31', 1000], ['IncomeTaxExpenseBenefit', ...Y(y), 7], [SALES, ...Y(y), 90000], [OP, ...Y(y), 10000], [NET, ...Y(y), raw], [PRE, ...Y(y), 8000]],
+  [['BS', 1, 0, 'Assets', 'Total assets'], ['IS', 1, 0, SALES, 'Sales'], ['IS', 2, 0, OP, 'Operating income'], ['IS', 3, 0, NET, 'Interest expense, net'], ['IS', 4, 0, PRE, 'Income before taxes']]);
+const both = (tag, now, then) => [[tag, ...HALF(2021), now], [tag, ...HALF(2020), then]];
+
+test('pretax income and both kinds of interest also beside an operating income; the tag stays that of the measure', () => {
+  const both3 = report('10-K', '2021-02-15', [['Assets', null, '2020-12-31', 1000], ['IncomeTaxExpenseBenefit', ...Y(2020), 7], [OP, ...Y(2020), 10000], [INT, ...Y(2020), 2500], [NET, ...Y(2020), -2000], [PRE, ...Y(2020), 8000]],
+    [['BS', 1, 0, 'Assets', 'Total assets'], ['IS', 2, 0, OP, 'Operating income'], ['IS', 3, 0, NET, 'Interest expense, net'], ['IS', 4, 0, PRE, 'Income before taxes']]);
+  const x = run([both3, quarter('2021-08-01', [...both(OP, 60, 50), ...both(PRE, 52, 41), ...both(INT, 11, 12), ...both(NET, -8, -9)])]).interim;
+  assert.deepEqual([x.measure, x.tag, x.reason, x.operatingIncome, x.priorOperatingIncome], ['operatingIncome', OP, undefined, 60, 50]);
+  assert.deepEqual([x.pretaxIncome, x.priorPretaxIncome, x.interestExpense, x.priorInterestExpense, x.interestTag], [52, 41, 11, 12, INT]);
+  assert.deepEqual([x.interestExpenseNet, x.priorInterestExpenseNet, x.interestNetTag], [8, 9, NET]);
+  // A gross expense smaller than the net one is a part.
+  const part = run([both3, quarter('2021-08-01', [...both(OP, 60, 50), ...both(INT, 5, 6), ...both(NET, -8, -9)])]).interim;
+  assert.deepEqual([part.interestExpense, part.priorInterestExpense, gap(part, 'interestExpense'), part.interestExpenseNet], [null, null, 'only-parts-of-the-interest', 8]);
+});
+
+test('net interest only: turned to an expense as in the annual report, never put into the gross field', () => {
+  const x = run([NETS(2020, -2000), quarter('2021-08-01', [...both(OP, 60, 50), ...both(NET, -8, 3)])]).interim;
+  assert.deepEqual([x.interestExpenseNet, x.priorInterestExpenseNet, x.interestNetTag], [8, -3, NET]);
+  assert.deepEqual([x.interestExpense, x.priorInterestExpense, x.interestTag, gap(x, 'interestExpense')], [null, null, null, 'only-net-of-interest-income']);
+  assert.deepEqual([x.pretaxIncome, gap(x, 'pretaxIncome'), gap(x, 'priorPretaxIncome')], [null, 'not-reported', 'not-reported']);
+  // The annual report gives an income tag the sign of an expense: whether the quarterly report does so too does not show.
+  const odd = run([NETS(2020, 2000), quarter('2021-08-01', [...both(OP, 60, 50), ...both(NET, 8, 0)])]).interim;
+  assert.deepEqual([odd.interestExpenseNet, gap(odd, 'interestExpenseNet'), odd.priorInterestExpenseNet], [null, 'sign-of-the-net-interest-not-shown', 0]);
+});
+
+test('the periods are those of the measure; a field beside it for another period stays empty', () => {
+  const year = annual([[OP, 100], [PRE, 80], [INT, 20], [SALES, 1000]]), late = ['2021-01-05', '2021-06-30'], lateThen = ['2020-01-05', '2020-06-30'];
+  const x = run([year, quarter('2021-08-01', [...both(OP, 60, 50), [PRE, ...late, 40], [PRE, ...lateThen, 30], ...both(INT, 11, 9)])]).interim;
+  assert.deepEqual([x.start, x.end, x.priorStart, x.priorEnd], [...HALF(2021), ...HALF(2020)]);
+  assert.deepEqual([x.pretaxIncome, x.priorPretaxIncome, gap(x, 'pretaxIncome'), gap(x, 'priorPretaxIncome')], [null, null, 'other-period-than-the-measure', 'other-period-than-the-measure']);
+  assert.deepEqual([x.interestExpense, x.priorInterestExpense], [11, 9]);
+});
+
+test('an annual figure under no single tag has no counterpart', () => {
+  const cell = (tag, v = null) => ({ v, filed: '2021-02-15', v1: v, tag }), none = cell(null);
+  const year = { end: '2020-12-31', start: '2020-01-01', f: { revenue: cell(SALES + '-' + OP, 900), operatingIncome: cell(OP, 100), pretaxIncome: none, interestExpense: none, interestExpenseNet: none, assets: none } };
+  const x = interimOf(expand(1, 'Test', { '0000000001-21-000001': quarter('2021-08-01', [...both(OP, 60, 50), ...both(SALES, 600, 500)]) }).facts, year, []);
+  assert.deepEqual([x.operatingIncome, x.revenue, gap(x, 'revenue'), gap(x, 'priorRevenue')], [60, null, 'annual-figure-under-no-single-tag', 'annual-figure-under-no-single-tag']);
 });
 
 test('a tag that has become one row of several is no revenue any more', () => {

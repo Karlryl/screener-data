@@ -73,7 +73,7 @@
       measure, tag, operatingIncome, priorOperatingIncome, priorOperatingIncomeFirst, reason?,
       revenueTag, revenue, priorRevenue, priorRevenueFirst,
       priorStart, priorEnd, priorFiled?,
-      pretaxIncome?, priorPretaxIncome?, interestTag?, interestExpense?, priorInterestExpense?,
+      pretaxIncome, priorPretaxIncome, interestTag, interestExpense, priorInterestExpense, interestNetTag, interestExpenseNet, priorInterestExpenseNet,
       assetsAtYearEnd?, assetsAtYearEndFirst?,
       newerReport?: { end, filed, form },
       gaps: [ { field, reason } ] }
@@ -81,7 +81,8 @@
 * The figures are the year to date from the first day after the annual report to `end`, as printed. Quarters are never added up; where only the quarter is given, the field is `null` (`no-figure-for-the-year-to-date`).
 * `prior...` is the same period of the year before as the newest quarterly report shows it, `prior...First` as the first quarterly report of that year showed it (filed on `priorFiled`). They differ when a filer restates, mostly because a business has left it. The annual figures in `years` are then still those with that business.
 * Each figure is read under the tag that the annual report uses for the field, so a definition does not change between the two. A field that is empty in the newest year is empty here for the same reason. A tag for revenue from contracts beside a larger `Revenues` in the same report is not taken (`revenue-tags-disagree`).
-* `measure` is `operatingIncome`, or `pretaxIncome` where there is no operating income: then `tag` is that of the pretax income, `reason` says why the operating income is missing, and pretax income and interest expense stand beside it. It is `null` where neither is given.
+* `measure` is `operatingIncome`, or `pretaxIncome` where there is no operating income: then `tag` is that of the pretax income, and `reason` says why the operating income is missing. It is `null` where neither is given.
+* `pretaxIncome`, `interestExpense` (gross) and `interestExpenseNet` stand beside every measure, with the year before. `tag` stays that of the measure; the tag of the pretax income is the one of the newest year. The periods are those of the measure; a field given for another one stays empty (`other-period-than-the-measure`). Net interest has the sign of an expense, turned as the annual cell is; where the annual sign does not show or contradicts the name of its tag, it stays empty (`sign-of-the-net-interest-not-shown`).
 * `assetsAtYearEnd` is total assets of the newest year end in the newest quarterly report, `assetsAtYearEndFirst` in the annual report. Neither is there after a transition report.
 * Without a quarterly report since the annual one, `interim` is only `{ reason: 'no-interim-report' }`. Any other `reason` means there is one, and `end` and `filed` are its days.
 * Company facts lack the later quarterly reports of some filers, mostly parent companies that report together with their subsidiaries. Where SEC's statement sets know a newer report, it is named in `newerReport`, or, with nothing newer in company facts at all, the reason is `report-not-in-company-facts`. The sets come once a quarter, so the newest reports of these filers can still go unnoticed; compare `end` with the calendar.
