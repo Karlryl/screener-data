@@ -5,7 +5,7 @@
 ## How a row works (`lib/refuted-figures.js`)
 - It acts on its `listings` only, never on another firm with the same revenues.
 - The filter leaves the growth out and shows the one German sentence of the row. Every other field stays.
-- The loader refuses a row whose amounts do not prove it, and the filter step then stops.
+- The loader refuses a row whose amounts do not prove it, and a missing or damaged table. The filter file of that day is then not published and findash shows no filter instead of an unchecked figure. The daily run only prints a warning for that (`Build and check filter universe` in `daily-pull.yml` is fail-soft), it does not turn red.
 
 ## Three-year growth (`growth`, called by `scripts/write-filter-universe.js`)
 After a sale the annual report prints the newest three years without the business. The fourth year, the oldest one of the growth, stays as it was first filed, with the business. A row acts only while both year ends agree within 20 days and both revenues within 0.5 %, so the next annual report ends it.
