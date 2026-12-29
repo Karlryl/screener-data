@@ -920,5 +920,278 @@ test('a split without weighted counts of one period in two reports: earnings per
   assert.deepEqual(twice({ was: [[2018, 0.04], [2017, 0.06]], is: [[2018, 0.02], [2017, 0.03]] }), []);
 });
 
+// Part 3: counts derived from net income and earnings per share, and counts of one class
+
+const DERIVED = 'dilutedSharesDerived', SHARES_OF = 'CommonStockSharesOutstanding';
+const derivedOf = (row, end) => { const c = year(row, end).f[DERIVED]; return c?.v ?? why(row, end, DERIVED); };
+/** History of a fixture without its printed weighted counts. */
+const withoutCounts = (name) => {
+  const x = fixture(name), count = /^WeightedAverageNumber/, gaap = x.facts.facts['us-gaap'];
+  for (const t of Object.keys(gaap)) if (count.test(t)) delete gaap[t];
+  for (const a of Object.keys(x.figures || {})) x.figures[a] = x.figures[a].filter((f) => !count.test(f.tag));
+  return H.annualHistory(x.facts, { rows: x.rows, figures: x.figures });
+};
+
+/** Diluted counts of class A (with class B as converted) and class C in the note "Net Income Per Share", thousands, before the split of 2022; the last three figures are millions after it. */
+const ALPHABET = {
+  '2017-12-31': [345942 + 357642, '0001652044-18-000007'], '2018-12-31': [346101 + 357184, '0001652044-20-000008'], '2019-12-31': [346342 + 352214, '0001652044-20-000008'],
+  '2020-12-31': [346084 + 340944, '0001652044-22-000019'], '2021-12-31': [345755 + 331919, '0001652044-22-000019'],
+};
+test('derived count against the note of the same report (Alphabet 10-K 0001652044-18-000007, -20-000008, -22-000019; after the split -23-000016: 6,922 + 6,819 and -24-000022: 6,915 + 6,638)', () => {
+  const row = historyOf('alphabetshares');
+  for (const [end, [thousands]] of Object.entries(ALPHABET)) {
+    const c = year(row, end).f[DERIVED];
+    assert.equal(year(row, end).f.dilutedShares.v, null);
+    assert.ok(c.roundLow1 <= thousands * 1e3 && thousands * 1e3 <= c.roundHigh1, end + ' ' + JSON.stringify(c));
+  }
+  for (const [end, millions] of [['2020-12-31', 6922 + 6819], ['2021-12-31', 6915 + 6638]]) {
+    const c = year(row, end).f[DERIVED];
+    assert.ok(c.roundLow <= millions * M && millions * M <= c.roundHigh, end);
+  }
+});
+
+test('a derived count carries its inputs, their days and both bases (Alphabet: 40,269 / 58.61 filed 2022-02-02, 40,269 / 2.93 filed 2023-02-03)', () => {
+  const c = year(historyOf('alphabetshares'), '2020-12-31').f[DERIVED];
+  assert.deepEqual([c.netIncome1, c.eps1, c.filed1, c.v1], [40269 * M, 58.61, '2022-02-02', Math.round(40269 * M / 58.61)]);
+  assert.deepEqual([c.netIncome, c.eps, c.filed, c.v, c.tag], [40269 * M, 2.93, '2023-02-03', Math.round(40269 * M / 2.93), 'NetIncomeLoss/EarningsPerShareDiluted']);
+});
+
+test('the split of 20 for 1 goes into every derived count once (Alphabet, July 2022)', () => {
+  const row = historyOf('alphabetshares');
+  for (const [end, [thousands]] of Object.entries(ALPHABET)) assert.ok(Math.abs(year(row, end).f[DERIVED].adj / (thousands * 1e3 * 20) - 1) < 0.001, end + ' ' + year(row, end).f[DERIVED].adj);
+  // Only reports from before the split, and one later number of shares outstanding (12,849 million): the counts stay as derived, and none passes as today's.
+  const x = fixture('alphabetshares', ['0001652044-18-000007', '0001652044-20-000008']);
+  x.facts.facts['us-gaap'].CommonStockSharesOutstanding.units.shares.push({ end: '2022-12-31', val: 12849 * M, accn: '0001652044-23-000016', form: '10-Q', filed: '2023-02-03' });
+  const early = H.annualHistory(x.facts, { rows: x.rows, figures: x.figures });
+  for (const end of ['2019-12-31', '2018-12-31', '2017-12-31']) assert.deepEqual([Math.round(year(early, end).f[DERIVED].v / 1e8), year(early, end).f[DERIVED].adj, why(early, end, DERIVED + '.adj')], [7, null, 'basis-of-the-shares-not-shown']);
+});
+
+test('no derived count where the classes earned different amounts (Alphabet 2015: 22.84 and 24.34) or operations were discontinued (2014)', () => {
+  const row = historyOf('alphabetshares');
+  assert.equal(derivedOf(row, '2015-12-31'), 'earnings-per-share-differ-by-class');
+  assert.equal(derivedOf(row, '2014-12-31'), 'discontinued-operations-in-the-earnings-per-share');
+});
+
+test('a split shows in the classes the total is read from (Visa 10-K 0001384108-12-000011: 678, 707; 0001403161-15-000013: 4 for 1, 2,457)', () => {
+  const row = historyOf('visasplit');
+  assert.deepEqual(row.splits.map((s) => [s.factor, ...s.betweenFiled]), [[4, '2014-11-21', '2015-11-20']]);
+  for (const [end, v] of [['2012-09-30', 678], ['2011-09-30', 707]]) assert.deepEqual([year(row, end).f.dilutedShares.v, year(row, end).f.dilutedShares.adj], [v * M, 4 * v * M]);
+  assert.equal(year(row, '2015-09-30').f.dilutedShares.adj, 2457 * M);
+});
+
+test('one class is not the whole (Clearway 10-K 0001628280-26-010952: class A 35, class C 84; 0001567683-23-000011: 35 and 82)', () => {
+  const row = historyOf('clearway');
+  for (const end of ['2025-12-31', '2022-12-31']) assert.deepEqual([year(row, end).f.dilutedShares.v, why(row, end, 'dilutedShares')], [null, 'only-by-class-of-shares']);
+});
+
+test('no derived count: the figure of the continuing part (Westwater 0001558370-22-001060: 1.58 and 1.10), of the investment income (MSC Income Fund 0001535778-26-000026: 1.33 and 1.91), with interest added back (AirTran 0000948846-11-000013)', () => {
+  assert.equal(derivedOf(withoutCounts('westwater'), '2020-12-31'), 'discontinued-operations-in-the-earnings-per-share');
+  assert.equal(derivedOf(withoutCounts('mscincome'), '2025-12-31'), 'report-of-an-investment-company');
+  assert.equal(derivedOf(withoutCounts('airtran'), '2009-12-31'), 'convertible-debt-in-the-report');
+});
+
+const PROFIT = 5123457, B = 'EarningsPerShareBasic', WHOLE = Math.round(PROFIT / 5);
+/** One report without weighted counts: a profit of 5,123,457 and 5.00 a share on about 1,024,691 shares; `f` replaces or adds. */
+const plain = (y, { eps = 5, basic = 5.01, income = PROFIT, sheet = WHOLE, flows = {}, instants = {}, more = [], rows = [IS(E, 'Diluted')], figures, ...rest } = {}) => report(y, { ...(income !== null && { NetIncomeLoss: income }), ...flows }, instants, rows, {
+  shares: {}, more: [...(eps === null ? [] : [[E, ...Y(y), eps, 'USD/shares']]), ...(basic === null ? [] : [[B, ...Y(y), basic, 'USD/shares']]), ...(sheet ? [[SHARES_OF, null, Y(y)[1], sheet, 'shares']] : []), ...more], figures: figures || [['Assets', Y(y)[1], 0, 'USD', '', 1000]], ...rest });
+const one = (f) => derivedOf(run([plain(2020, f)]), '2020-12-31');
+const classes = (tag, ...values) => values.map((v, i) => [tag, E20, 1, 'USD/shares', 'ClassOfStock=' + 'ABCD'[i], v]);
+
+test('derived count: net income over diluted earnings per share, with what the rounding of the two allows', () => {
+  const c = run([plain(2020)]).years[0].f[DERIVED];
+  assert.deepEqual([c.v, c.roundLow, c.roundHigh, c.adj], [WHOLE, Math.floor((PROFIT - 0.5) / 5.005), Math.ceil((PROFIT + 0.5) / 4.995), WHOLE]);
+  assert.equal(one({ income: -PROFIT, eps: -5, basic: -5 }), WHOLE);
+  // Net income with cents.
+  assert.equal(run([plain(2020, { income: PROFIT + 0.25 })]).years[0].f[DERIVED].roundHigh, Math.ceil((PROFIT + 0.255) / 4.995));
+  // Net income in millions: half a million more or less.
+  assert.equal(run([plain(2020, { income: 500e6, sheet: 1e8 })]).years[0].f[DERIVED].roundHigh, Math.ceil(500.5e6 / 4.995));
+});
+
+test('a printed count keeps the derived one out, and a derived one never enters the printed column', () => {
+  const row = run([plain(2020, { more: [[D, ...Y(2020), WHOLE + 5, 'shares']] }), plain(2021, { more: [[E, ...Y(2020), 5, 'USD/shares']] })]);
+  assert.equal(DERIVED in year(row, '2020-12-31').f, false);
+  assert.deepEqual([year(row, '2021-12-31').f.dilutedShares.v, year(row, '2021-12-31').f.dilutedShares.adj, why(row, '2021-12-31', 'dilutedShares')], [null, null, 'not-reported']);
+  assert.equal(derivedOf(row, '2021-12-31'), WHOLE);
+  assert.equal(derivedOf(run([plain(2020, { more: [[D, ...Y(2020), 0.1, 'shares']] })]), '2020-12-31'), 'printed-count-in-doubt');
+});
+
+test('derived count: every class of the report must show the same earnings per share', () => {
+  const by = (list, f = {}) => one({ eps: null, basic: null, figures: list, ...f });
+  assert.equal(by(classes(E, 5, 5)), WHOLE);
+  assert.equal(by(classes(E, 5, 5), { sheet: 0 }), WHOLE);
+  assert.equal(by(classes(E, 5, 5.01)), 'earnings-per-share-differ-by-class');
+  assert.equal(by([...classes(E, 5, 5), ...classes(B, 5.1, 5.2)]), 'earnings-per-share-differ-by-class');
+  assert.equal(by(classes(E, 5, 4), { eps: 5 }), 'earnings-per-share-differ-by-class');
+  assert.equal(by(classes(E, 5)), 'earnings-per-share-of-one-class-only');
+});
+
+test('derived count: refusals, one by one', () => {
+  const flow = (tag, v = 100) => ({ flows: { [tag]: v } }), day = (tag, v = 100) => ({ instants: { [tag]: v } });
+  const want = [
+    ['statement-rows-unknown', { rows: [] }],
+    ['no-diluted-earnings-per-share', { eps: null }],
+    ['something-between-net-income-and-earnings-per-share', flow('NetIncomeLossAvailableToCommonStockholdersDiluted', PROFIT - 9)],
+    ['something-between-net-income-and-earnings-per-share', flow('UndistributedEarningsAllocatedToParticipatingSecurities')],
+    ['something-between-net-income-and-earnings-per-share', flow('PreferredStockDividendsIncomeStatementImpact')],
+    ['something-between-net-income-and-earnings-per-share', { eps: 5.02 }],
+    ['something-between-net-income-and-earnings-per-share', { income: -PROFIT, eps: -5, basic: -4.9 }],
+    ['preferred-shares-outstanding', day('PreferredStockValue')],
+    ['interests-of-others-that-can-be-redeemed', day('RedeemableNoncontrollingInterestEquityCarryingAmount')],
+    ['net-income-of-the-common-shares-not-shown', { income: null, flows: { ProfitLoss: PROFIT }, instants: { MinorityInterest: 1, StockholdersEquity: 1000 } }],
+    ['net-income-and-earnings-per-share-of-different-signs-or-nought', { income: -PROFIT }],
+    ['convertible-debt-in-the-report', day('ConvertibleNotesPayable')],
+    ['report-of-an-investment-company', flow('GrossInvestmentIncomeOperating')],
+    ['discontinued-operations-in-the-earnings-per-share', flow('IncomeLossFromDiscontinuedOperationsNetOfTax')],
+    ['earnings-per-share-too-small', { income: 990000, eps: 0.99, basic: 1, sheet: 1e6 }],
+    ['classes-of-shares-not-shown', { sheet: 0 }],
+    ['far-from-the-shares-on-the-balance-sheet', { sheet: WHOLE * 3 }],
+    ['far-from-the-shares-on-the-balance-sheet', { sheet: Math.round(WHOLE / 3) }],
+  ];
+  for (const [reason, f] of want) assert.equal(one(f), reason, JSON.stringify(f));
+  // Beside each: what does not stand in the way.
+  const fine = [flow('NetIncomeLossAvailableToCommonStockholdersDiluted', PROFIT), flow('UndistributedEarningsAllocatedToParticipatingSecurities', 0), day('PreferredStockValue', 0), { income: -PROFIT, eps: -5, basic: -5, instants: { ConvertibleNotesPayable: 100 } },
+    { ...flow('IncomeLossFromDiscontinuedOperationsNetOfTax'), more: [['IncomeLossFromContinuingOperationsPerDilutedShare', ...Y(2020), 4.9, 'USD/shares'], ['IncomeLossFromDiscontinuedOperationsNetOfTaxPerDilutedShare', ...Y(2020), 0.1, 'USD/shares']] }];
+  for (const f of fine) assert.equal(one(f), WHOLE, JSON.stringify(f));
+});
+
+test('derived count: the tags that show another income, other owners or convertible debt, and those that do not', () => {
+  const other = 'something-between-net-income-and-earnings-per-share', preferred = 'preferred-shares-outstanding', redeemable = 'interests-of-others-that-can-be-redeemed', owners = 'net-income-of-the-common-shares-not-shown', convertible = 'convertible-debt-in-the-report', investment = 'report-of-an-investment-company';
+  const flows = {
+    [other]: ['PreferredStockRedemptionPremium', 'PreferredStockRedemptionAmount', 'PreferredStockAccretion', 'PreferredStockDiscount', 'PreferredStockRedemptionDiscount', 'PreferredStockAccretionOfRedemptionDiscount', 'PreferredStockConvertibleInducedConversionExpense', 'PreferredStockDeemedDividend', 'DeemedDividendOnWarrants', 'DividendsPreferredStock', 'AccretionToRedemptionValue', 'InterestOnConvertibleDebtNetOfTax',
+      'NetIncomeLossAttributableToParentDiluted', 'DilutiveSecuritiesEffectOnBasicEarningsPerShare', 'NetIncomeLossAllocatedToGeneralPartners', 'NetIncomeLossAllocatedToLimitedPartners'],
+    [investment]: ['InvestmentCompanyDividendDistribution', 'InvestmentOwnedAtCostChange'], [convertible]: ['StockIssuedDuringPeriodValueConversionOfNotes', 'ConversionOfDebtAmount'],
+    'discontinued-operations-in-the-earnings-per-share': ['DiscontinuedOperationGainLossOnDisposalOfDiscontinuedOperationNetOfTax'],
+  };
+  const instants = { [preferred]: ['PreferredStockSharesOutstanding', 'PreferredStockSharesIssued', 'PreferredStockIncludingAdditionalPaidInCapital', 'ConvertiblePreferredStockValue', 'TemporaryEquityCarryingAmount', 'TemporaryEquitySharesOutstanding'],
+    [redeemable]: ['TemporaryEquityRedemptionValue', 'TemporaryEquityAccretionToDate', 'TemporaryEquityCarryingAmountIncludingPortionAttributableToNoncontrollingInterests'], [convertible]: ['ConvertibleDebtNoncurrent'] };
+  for (const [reason, tags] of Object.entries(flows)) for (const tag of tags) assert.equal(one({ flows: { [tag]: 100 } }), reason, tag);
+  for (const [reason, tags] of Object.entries(instants)) for (const tag of tags) assert.ok([reason, ...(reason === redeemable ? [preferred] : [])].includes(one({ instants: { [tag]: 100 } })), tag);
+  for (const flow of ['MinorityInterestDecreaseFromDistributions', 'NetIncomeLossAttributableToNoncontrollingInterest']) assert.equal(one({ income: null, flows: { ProfitLoss: PROFIT, [flow]: 100 } }), owners, flow);
+  // Words of these tags in the name of something else: numbers of shares, loans, cash, terms of a contract, results before other owners.
+  for (const tag of ['PreferredStockDividendsSharesIssued', 'PreferredStockDividendsPerShareDeclared', 'LoansParticipatingInsuranceLoans', 'ParticipatingPolicyDividends', 'ParticipatingPoliciesAmount', 'PaymentsOfDividendsPreferredStock', 'ProceedsFromParticipatingMortgages', 'ConvertiblePreferredDividendsPayableRights',
+    'DebtInstrumentConvertibleConversionRatio', 'DebtInstrumentConvertibleConversionPrice', 'DebtInstrumentConvertibleInterestRate', 'DebtInstrumentConvertiblePercentage', 'DebtInstrumentConvertibleTerm', 'DebtInstrumentConvertibleTradingDays', 'ConvertibleSharesAuthorized', 'ConvertiblePreferredStockConverted', 'ConvertibleDebtPerShareAmount']) assert.equal(one({ flows: { [tag]: 100 } }), WHOLE, tag);
+  for (const tag of ['IncomeLossFromContinuingOperationsBeforeIncomeTaxesMinorityInterestAndIncomeLossFromEquityMethodInvestments', 'ResultBeforeIncomeTaxesAndNoncontrollingInterest']) assert.equal(one({ income: null, flows: { ProfitLoss: PROFIT, [tag]: 100 } }), WHOLE, tag);
+});
+
+test('derived count: what one report refuses about a year holds for the later reports of it, shared earnings for the whole filer', () => {
+  const again = (more = []) => ({ more: [[E, ...Y(2019), 5, 'USD/shares'], [B, ...Y(2019), 5.01, 'USD/shares'], ['NetIncomeLoss', ...Y(2019), PROFIT], [SHARES_OF, null, '2019-12-31', WHOLE, 'shares'], ...more] });
+  const two = (f, more) => derivedOf(run([plain(2019, f), plain(2020, again(more))]), '2019-12-31'), e19 = (tag, ...values) => values.map((v, i) => [tag, '2019-12-31', 1, 'USD/shares', 'ClassOfStock=' + 'AB'[i], v]);
+  assert.equal(two({}), WHOLE);
+  const told = {
+    'convertible-debt-in-the-report': { instants: { ConvertibleNotesPayable: 100 } }, 'report-of-an-investment-company': { flows: { GrossInvestmentIncomeOperating: 100 } }, 'preferred-shares-outstanding': { instants: { PreferredStockValue: 100 } },
+    'interests-of-others-that-can-be-redeemed': { instants: { RedeemableNoncontrollingInterestEquityCarryingAmount: 100 } }, 'net-income-of-the-common-shares-not-shown': { income: null, flows: { ProfitLoss: PROFIT, IncomeLossAttributableToNoncontrollingInterest: 1 } },
+    'earnings-per-share-differ-by-class': { eps: null, figures: e19(E, 5, 5.1) }, 'earnings-per-share-of-one-class-only': { eps: null, figures: e19(E, 5) }, 'something-between-net-income-and-earnings-per-share': { flows: { PreferredStockDividendsIncomeStatementImpact: 100 } },
+  };
+  for (const [reason, f] of Object.entries(told)) assert.equal(two(f), reason);
+  // What only this report does not show is no word about the year.
+  assert.equal(two({ eps: null }), WHOLE);
+  assert.equal(two({}, [['UndistributedEarningsAllocatedToParticipatingSecurities', ...Y(2020), 100]]), 'something-between-net-income-and-earnings-per-share');
+});
+
+test('derived count: figures that contradict each other, a balance sheet that proves nothing, and the smallest figure per share', () => {
+  assert.equal(one({ more: [[E, ...Y(2020), 5.4, 'USD/shares']] }), 'two-values-in-one-filing');
+  assert.equal(one({ income: null }), 'net-income:not-reported');
+  assert.equal(one({ basic: null }), WHOLE);
+  assert.equal(derivedOf(run([plain(2019), plain(2020, { rows: [] })]), '2020-12-31'), 'statement-rows-unknown');
+  assert.equal(one({ income: 1100000, eps: 1, basic: 1, sheet: 1e6 }), 1100000);
+  // One class beside the figure for all: the same amount is no contradiction. By class the balance sheet may give one class only.
+  assert.equal(one({ figures: classes(E, 5) }), WHOLE);
+  assert.equal(one({ eps: null, basic: null, figures: classes(E, 5, 5), sheet: Math.round(WHOLE / 5) }), WHOLE);
+});
+
+test('derived count: two reports of one year that do not meet, and a basis no count shows', () => {
+  const pair = (f1, f2, more) => run([plain(2019, f1), plain(2020, { ...f2, more: [[E, ...Y(2019), 5, 'USD/shares'], ['NetIncomeLoss', ...Y(2019), PROFIT * (more || 1)]] })]);
+  assert.equal(derivedOf(pair({}, {}, 1.1), '2019-12-31'), 'derived-counts-of-two-reports-disagree');
+  // Within the rounding of the two figures they meet.
+  assert.ok(derivedOf(pair({}, {}, 1.001), '2019-12-31') > 0);
+  // A step of three between two years: a split nobody restated, or a real change. The older count keeps its value and gets no basis.
+  const step = run([plain(2019, { eps: 15, basic: 15, sheet: WHOLE / 3 }), plain(2020)]);
+  assert.deepEqual([derivedOf(step, '2019-12-31'), year(step, '2019-12-31').f[DERIVED].adj, why(step, '2019-12-31', DERIVED + '.adj')], [Math.round(PROFIT / 15), null, 'basis-of-the-shares-not-shown']);
+  assert.equal(year(step, '2020-12-31').f[DERIVED].adj, WHOLE);
+  // The same for the newest year against the shares outstanding of a later quarter.
+  const later = run([plain(2020), { form: '10-Q', filed: '2021-05-01', fy: 2021, facts: { [SHARES_OF]: { shares: [[null, '2021-03-31', WHOLE * 20]] } }, rows: [] }]);
+  assert.deepEqual([derivedOf(later, '2020-12-31'), year(later, '2020-12-31').f[DERIVED].adj], [WHOLE, null]);
+  const adj = (reports) => Object.fromEntries(run(reports).years.map((y) => [y.end.slice(0, 4), y.f[DERIVED]?.adj]));
+  const counted = (y, n) => plain(y, { sheet: n, eps: null, basic: null, more: [[D, ...Y(y), n, 'shares']] }), third = (y) => plain(y, { eps: 15, basic: 15, sheet: WHOLE / 3 });
+  // Behind the step nothing has a basis, until a printed count gives one again.
+  assert.deepEqual(adj([third(2018), third(2019), plain(2020)]), { 2018: null, 2019: null, 2020: WHOLE });
+  assert.deepEqual(adj([third(2017), counted(2018, WHOLE / 3), third(2019), plain(2020)]), { 2017: Math.round(PROFIT / 15), 2018: undefined, 2019: null, 2020: WHOLE });
+  assert.equal(adj([plain(2019), third(2020)])[2019], null);
+  // Four years without a count between two of them.
+  const none = (y) => plain(y, { eps: null, basic: null });
+  assert.equal(adj([plain(2017), none(2018), none(2019), plain(2020)])[2017], WHOLE);
+  assert.equal(adj([plain(2016), none(2017), none(2018), none(2019), plain(2020)])[2016], null);
+});
+
+test('a count without a class that repeats one of several classes', () => {
+  const part = (tag, cls, v, unit) => [tag, E20, 1, unit, 'ClassOfStock=' + cls, v], n = (cls, v) => part(D, cls, v, 'shares'), basic = (cls, v) => part('WeightedAverageNumberOfSharesOutstandingBasic', cls, v, 'shares'), eps = (cls, v) => part(E, cls, v, 'USD/shares');
+  const of = (v, income, ...figures) => only({ NetIncomeLoss: income }, {}, [IS(D, 'Diluted shares'), IS(E, 'Diluted earnings per share', 2)], 'dilutedShares', { shares: { [D]: v }, figures });
+  assert.equal(of(700, 1800, n('A', 700), n('B', 200), basic('A', 700), basic('B', 200), eps('A', 2), eps('B', 2)), 900);
+  assert.equal(of(700, 1800, n('A', 700), n('B', 200), basic('A', 700), basic('B', 200)), 'only-by-class-of-shares');
+  assert.equal(of(700, 1800, n('A', 700), n('B', 200), basic('A', 690), basic('B', 200)), 'only-by-class-of-shares');
+  // Class A as converted holds class B; a named sum of classes is the whole.
+  assert.equal(of(905, 1800, n('A', 905), n('B', 200), basic('A', 700), basic('B', 200)), 905);
+  assert.equal(of(900, 1800, n('A', 700), n('B', 200), n('AandB', 900), basic('A', 700), basic('B', 200), basic('AandB', 900)), 900);
+  assert.equal(of(500, 1800, n('A', 500), n('B', 500), basic('A', 500), basic('B', 500)), 'only-by-class-of-shares');
+  // Net income over earnings per share says that class B has no part in the earnings.
+  assert.equal(only({ NetIncomeLoss: 1400 }, {}, [IS(D, 'Diluted shares'), IS(E, 'Diluted earnings per share', 2)], 'dilutedShares', { shares: { [D]: 700, [E]: 2 }, figures: [n('A', 700), n('B', 200), basic('A', 700), basic('B', 200)] }), 700);
+  assert.equal(of(700, 1800, n('A', 700)), 700);
+  assert.equal(of(600, 1800, n('A', 700), n('B', 200), basic('A', 700), basic('B', 200)), 600);
+  assert.equal(only({}, {}, [IS(D, 'Diluted shares')], 'dilutedShares', { shares: { [D]: 0.1 } }), 'no-positive-count');
+});
+
+/** Two reports that give the same past years: `was` and `is` hold [year, diluted count, basic count, earnings per share]. Net income is the same in both. */
+const restated = (was, is, tail = []) => {
+  const put = (list) => list.flatMap(([y, n, b, eps]) => [[D, ...Y(y), n, 'shares'], ['WeightedAverageNumberOfSharesOutstandingBasic', ...Y(y), b, 'shares'], ...(eps === undefined ? [] : [[E, ...Y(y), eps, 'USD/shares']])]);
+  return run([report(2018, { NetIncomeLoss: 200 }, {}, [], { more: put(was) }), report(2019, { NetIncomeLoss: 220 }, {}, [], { more: put(is) }), ...tail]);
+};
+const factors = (row) => row.splits.map((s) => s.factor), many = (k, but = {}) => [2018, 2017, 2016, 2015, 2014].map((y, i) => [y, Math.round((100000 + i * 7000) * (but[y] || k)), Math.round((90000 + i * 7000) * k)]);
+
+test('a count with decimals is no count of shares (Stanley Black & Decker 0000093556-22-000006 gives 5.9 under the tag, 0000093556-22-000036 158,081,000)', () => {
+  assert.deepEqual(factors(restated([[2018, 5.9, 5.9, 5.8], [2017, 3.04, 3.04, 2.98]], [[2018, 158081000, 158081000, 5.8], [2017, 157490000, 157490000, 2.98]])), []);
+  assert.deepEqual(H.findSplits(fixture('stanleysplits').facts), []);
+  assert.deepEqual(factors(restated([[2018, 1580810, 1580810, 5.8], [2017, 1574900, 1574900, 2.98]], [[2018, 158081000, 158081000, 0.058], [2017, 157490000, 157490000, 0.0298]])), [100]);
+});
+
+test('restated counts that do not agree on a factor: none is given, and no count before it has a basis', () => {
+  const row = restated([[2018, 100000, 90000], [2017, 90000, 80000], [2016, 80000, 70000], [2015, 70000, 60000], [2014, 60000, 50000]], [[2018, 200000, 180000], [2017, 180000, 160000], [2016, 344000, 301000], [2015, 210000, 330000], [2014, 78000, 320000]]);
+  assert.deepEqual(factors(row), [null]);
+  assert.deepEqual([year(row, '2018-12-31').f.dilutedShares.adj, H.adjustForSplits(5, '2018-01-01', row.splits), H.adjustForSplits(5, '2020-02-15', row.splits)], [200000, null, 5]);
+  const old = run([report(2016, { NetIncomeLoss: 9 }, {}, [], { shares: { [D]: 7 } })]);
+  assert.equal(old.years[0].f.dilutedShares.adj, 7);
+});
+
+test('one period restated by a split-like ratio while the others stayed is no split (Capri 10-K 0001530721-19-000023: the quarters under the days of the year before)', () => {
+  assert.deepEqual(H.findSplits(fixture('caprisplits').facts), []);
+  const was = many(1).slice(0, 4), is = was.map((x, i) => (i === 0 ? [x[0], x[1] * 2, x[2] * 2, 1] : [...x, 3]));
+  assert.deepEqual(factors(restated(was.map((x, i) => [...x, i ? 3 : 2]), is)), []);
+});
+
+test('a factor a little under one: every restated period must agree (SL Green), else it was a correction (Town Sports)', () => {
+  assert.deepEqual(factors(restated(many(1), many(1 / 1.03))), [1 / 1.03]);
+  assert.deepEqual(factors(restated(many(1), many(1 / 1.03, { 2015: 0.98 }))), [null]);
+  assert.deepEqual(factors(restated(many(1).slice(0, 4), many(1 / 1.03).slice(0, 4))), [null]);
+  // A little over one is a stock dividend.
+  assert.deepEqual(factors(restated(many(1), many(1.03, { 2015: 1.036 }))), [1.03]);
+});
+
+test('a diluted count worked out anew beside a basic one that doubled (Herbalife 2011)', () => {
+  assert.deepEqual(factors(restated(many(1), many(2, { 2018: 2.03, 2017: 2.03, 2016: 2.03, 2015: 2.03 }))), [2]);
+});
+
+test('earnings per share in thousandths are no split of a thousand and five in a hundred (Landmark Bancorp 0001144204-14-066633)', () => {
+  const eps = (y, f) => report(y, { NetIncomeLoss: 200 }, {}, [], { more: f.flatMap(([p, v]) => [[E, ...Y(p), v, 'USD/shares'], ['NetIncomeLoss', ...Y(p), 200 + p]]) });
+  assert.deepEqual(factors(run([eps(2018, [[2017, 1850], [2016, 2100]]), eps(2019, [[2017, 1.76], [2016, 2]])])), []);
+  assert.deepEqual(factors(run([eps(2018, [[2017, 1850], [2016, 2100]]), eps(2019, [[2017, 18.5], [2016, 21]])])), [100]);
+});
+
+test('why a count has no figure on today’s basis: the days of the split, or restated counts that do not agree', () => {
+  const at = (filed, pairs) => { const row = run([{ ...report(2012, { NetIncomeLoss: 200 }, {}, [], { shares: { [D]: 50000 } }), filed }, ...pairs]); return [year(row, '2012-12-31').f.dilutedShares.adj, why(row, '2012-12-31', 'dilutedShares.adj')]; };
+  const two = (k) => [report(2018, { NetIncomeLoss: 9 }, {}, [], { more: many(1).flatMap(([y, n, b]) => [[D, ...Y(y), n, 'shares'], ['WeightedAverageNumberOfSharesOutstandingBasic', ...Y(y), b, 'shares']]) }), report(2019, { NetIncomeLoss: 9 }, {}, [], { more: many(k[0]).flatMap(([y, n, b], i) => [[D, ...Y(y), Math.round(n * (k[1 + i] || 1)), 'shares'], ['WeightedAverageNumberOfSharesOutstandingBasic', ...Y(y), Math.round(b * (k[1 + i] || 1)), 'shares']]) })];
+  assert.deepEqual(at('2018-02-15', two([2])), [100000, undefined]);
+  assert.deepEqual(at('2019-06-15', two([2])), [null, 'filed-while-the-split-took-effect']);
+  assert.deepEqual(at('2018-02-15', two([2, 1, 1, 1.7, 1.37, 2.6])), [null, 'restated-counts-disagree']);
+});
+
 console.log(passed + ' passed, ' + failed + ' failed');
 process.exit(failed ? 1 : 0);
