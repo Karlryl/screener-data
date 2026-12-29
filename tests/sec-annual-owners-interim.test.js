@@ -159,6 +159,9 @@ test('property, and what others own of a firm, is no business under a tag for bu
   assert.equal(bought([BOUGHT, 'Acquisition of Ultra Stores, Inc., net of cash received', 56.7]), 56.7);
   for (const label of ['Net cash received in branch acquisition', 'Cash received from acquisition of branch']) assert.equal(bought([CAME, label, 57]), -57, label);
   for (const label of ['Cash received from issuance of preferred stock', 'Cash received from taxable property loans receivable', 'Cash received from acquisition of BTX software']) assert.equal(bought([CAME, label, 4]), 'label-and-tag-disagree', label);
+  // Occidental 10-K 0000797468-11-000026 prints businesses between other things.
+  assert.equal(bought(['PaymentsToAcquireAssetsInvestingActivities', 'Purchases of assets, businesses and equity investments, net', 90]), 'together-with-other-purchases');
+  assert.equal(bought(['Mine', 'Acquisiton of G4', 90, 1]), 90);
   // The cash that came with an interest bought before, or with a firm that has a thing in its name.
   for (const label of ['Cash acquired in step acquisition of unconsolidated subsidiaries', 'Cash acquired from Santa Teresa Minerals']) assert.equal(bought([BOUGHT, 'Acquisitions of businesses', 90], [CAME, label, 4]), 86, label);
   const EITHER = 'PaymentsToAcquireBusinessesAndInterestInAffiliates';
@@ -184,7 +187,7 @@ test('rows the cut keeps, and rows that count for nothing', () => {
 
 test('every row a rule can read is kept by the cut, also one whose label or tag alone shows the thing', () => {
   const keep = [['PaymentsToAcquireBusinessTwoNetOfCashAcquired', false, 'Van Brunt'], ['PaymentsToAcquireInterestInSubsidiariesAndAffiliates', false, 'Investment in Northern'], ['Mine', true, 'Purchase of cable systems'], ['Mine', true, 'Purchase of Corner, Inc. (see Note 2)'],
-    ['ProceedsFromRepurchaseOfEquity', false, 'Common shares'], ['PaymentsForBusinessAcquisition', true, 'Van Brunt'], ['Mine', true, 'Redemption of shares'], ['Mine', true, 'Shares redeemed']];
+    ['ProceedsFromRepurchaseOfEquity', false, 'Common shares'], ['PaymentsForBusinessAcquisition', true, 'Van Brunt'], ['Mine', true, 'Redemption of shares'], ['Mine', true, 'Shares redeemed'], ['Mine', true, 'Shares purchased']];
   assert.deepEqual(keep.map((x) => H.isUsefulRow('CF', ...x)), keep.map(() => true));
   for (const x of [['Mine', true, 'Investment in Northern'], ['Mine', true, 'Purchase of supplies'], ['Mine', true, 'Shares issued']]) assert.equal(H.isUsefulRow('CF', ...x), false, x[2]);
 });
@@ -316,6 +319,13 @@ test('repurchases: words about the programme, the cost and the notes change noth
 test('borrowing under repurchase facilities and bought-back options are no repurchased shares', () => {
   for (const [tag, label, own] of [['Mine', 'Proceeds from warehouse repurchase facilities', 1], ['Mine', 'Repayment of warehouse repurchase facilities', 1], ['Mine', 'Repurchase program borrowings', 1], ['Mine', 'Stock option buyback', 1], ['RepaymentsOfDebt', 'Repurchase of senior notes', 0]]) assert.equal(back([tag, label, 80, own]), 'not-on-the-statement', label);
   assert.equal(back(['ProceedsFromRepurchaseOfEquity', 'Common stock', 80]), 'only-net-of-issues');
+  // General Electric 10-K 0001193125-11-047479 nets both directions; funds print the price of redeemed shares under a tag for costs (0001213900-26-037527).
+  assert.equal(back(['Mine', 'Net dispositions (purchases) of GE shares for treasury', 9, 1]), 'only-net-of-issues');
+  assert.equal(back(['PaymentsOfStockIssuanceCosts', 'Cost of shares redeemed', 9]), 9);
+  const bringBack = ['Payments to redeem common stock', 'Payment to redeeming stockholders', 'Redemption of 10,534,895 ordinary shares', 'Capital share redemptions', 'Purchase and retirement of Company stock', 'Redeemed shares', 'Redemption payment for Public Shares', 'Cash paid for stock redemption'];
+  for (const label of bringBack) assert.equal(back(['Mine', label, 9, 1]), 9, label);
+  for (const label of ['Payments to non-redeeming stockholders', 'Deferred share units redemption', 'Incentive units redeemed', 'Preferred share redemptions', 'Shares redeemed for employee tax withholdings']) assert.equal(back(['Mine', label, 9, 1]), 'not-on-the-statement', label);
+  assert.deepEqual(bringBack.map((label) => H.isUsefulRow('CF', 'Mine', true, label)), bringBack.map(() => true));
 });
 
 test('outside owners in a subsidiary’s preferred stock: a row, and not a clear one', () => {
