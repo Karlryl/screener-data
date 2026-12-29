@@ -139,6 +139,8 @@ const sheetOf = (sheet, field, other) => flows([], [], field, { sheet, other });
 test('rows the cut keeps, and rows that count for nothing', () => {
   for (const [statement, tag, own, label, keep] of [['BS', 'Mine', true, 'Minority interest', true], ['BS', NCI, false, 'Others', true], ['BS', 'Mine', true, 'Inventories in hand', false], ['CF', 'Mine', true, 'Dividends paid', true], ['CF', 'Mine', true, 'Purchase of treasury stock', true],
     ['CF', 'Mine', true, 'Change in inventories', false], ['IS', 'Mine', true, 'Dividends per share', false]]) assert.equal(H.isUsefulRow(statement, tag, own, label), keep, label);
+  // The filer's own tag counts receipts as positive.
+  assert.equal(bought([BOUGHT, 'Acquisitions', 90], ['ProceedsPaymentsFromToAcquireBusinessesGross', 'Acquisition of D, net of cash acquired', 3, 1]), 'direction-of-the-payment-not-shown');
   // A row printed twice, a row without a figure in any column, and receipts or changes whose label sounds like a payment.
   assert.equal(bought([BOUGHT, 'Acquisitions', 90], [BOUGHT, 'Acquisitions', 90]), 90);
   assert.equal(bought([BOUGHT, 'Acquisitions', 90], ['Head', 'Acquisitions of businesses:', 'nothing', 1]), 90);
@@ -154,6 +156,18 @@ test('repurchased units are the own shares of a partnership, not of a firm with 
   const alone = (v) => flows([], [['PaymentsForRepurchaseOfOtherEquity', 'Repurchase of units', v]], 'sharesRepurchased', { sheet: [[EQ, 'Total stockholders’ equity', 500]] });
   assert.equal(alone(6), 'only-units-of-a-partnership');
   assert.equal(alone(null), 'not-on-the-statement');
+});
+
+test('beside dividends of a firm with stockholders, members are outside owners', () => {
+  const MEMBERS = 'DistributionMadeToLimitedLiabilityCompanyLLCMemberCashDistributionsPaid', of = (theirs) => ({ sheet: [[EQ, 'Total stockholders’ equity', 500], [NCI, 'Noncontrolling interests', theirs], [EQ_ALL, 'Total equity', 500 + theirs]] }), holders = of(40);
+  const paid = (rows, sheet = holders) => flows([], [...rows, ['PaymentsToMinorityShareholders', 'Distributions to non-controlling interests', 1]], 'dividendsPaid', sheet);
+  assert.equal(paid([[DIV, 'Dividends paid', 30], [MEMBERS, 'Members distributions paid', 12]]), 30);
+  assert.equal(paid([[MEMBERS, 'Members distributions paid', 12]]), 'may-go-to-outside-owners');
+  assert.equal(paid([[DIV, 'Dividends paid', 0], [MEMBERS, 'Members distributions paid', 12]]), 'may-go-to-outside-owners');
+  assert.equal(paid([[MEMBERS, 'Members distributions paid', 12]], { sheet: [[EQ, 'Total members’ equity', 500]] }), 12);
+  assert.equal(paid([[DIV_COMMON, 'Dividends paid to common stock and unitholders', 30]]), 'may-go-to-outside-owners');
+  // Without outside owners on the balance sheet both are the own ones.
+  assert.equal(paid([[DIV, 'Dividends paid', 30], [MEMBERS, 'Members distributions paid', 12]], of(0)), 42);
 });
 
 test('unknown rows, two values and empty cells of the owners’ fields', () => {
@@ -176,6 +190,8 @@ test('unknown rows, two values and empty cells of the owners’ fields', () => {
 test('outside owners: the printed rows, checked against the two totals of the equity', () => {
   assert.equal(sheetOf([[EQ, 'Total equity of the company', 900], [NCI, 'Noncontrolling interests', 50], [EQ_ALL, 'Total equity', 950]], 'minorityInterest'), 50);
   assert.equal(sheetOf([[RED, 'Redeemable noncontrolling interests', 20], [EQ, 'Equity', 900], [NCI, 'Noncontrolling interests', 50], [EQ_ALL, 'Total equity', 950]], 'minorityInterest'), 70);
+  // A total of what can be redeemed, and another row below it.
+  assert.equal(sheetOf([['RedeemableNoncontrollingInterestEquityCommonCarryingAmount', 'Class A units of the noncontrolling interests', 15], ['RedeemableNoncontrollingInterestEquityPreferredCarryingAmount', 'Preferred units of the noncontrolling interests', 5], [RED, 'Total redeemable noncontrolling interests', 20], [EQ, 'Equity', 900], [NCI, 'Noncontrolling interests', 50], [EQ_ALL, 'Total equity', 950]], 'minorityInterest'), 70);
   assert.equal(sheetOf([[EQ, 'Equity', 900], [NCI, 'Noncontrolling interests', 60], [EQ_ALL, 'Total equity', 950]], 'minorityInterest'), 'rows-and-equity-totals-disagree');
   assert.equal(sheetOf([[EQ, 'Equity', 900], [EQ_ALL, 'Total equity', 950]], 'minorityInterest'), 'equity-totals-differ-without-a-row');
   assert.equal(sheetOf([[EQ, 'Total equity', 900]], 'minorityInterest'), 'not-on-the-statement');

@@ -799,6 +799,12 @@ test('a row of one division or entity: the parts that make up the whole of a bal
   // One part of another axis is larger than the sum: the tag stands for a second row. A fair value says nothing.
   assert.equal(of([...parts, [LONG[0], E20, 0, 'USD', 'RelatedParty=Other', 60]]), 'printed-row-without-a-figure');
   assert.equal(of([...parts, [LONG[0], E20, 0, 'USD', 'FairValueByMeasurementBasis=Estimate', 60]]), 58);
+  // What is offset between the parts stands on an axis of its own; the equity of guarantors is in that of the parent.
+  assert.equal(of([...parts, [LONG[0], E20, 0, 'USD', 'ConsolidationItems=ConsolidationEliminations', -4]]), 'printed-row-without-a-figure');
+  assert.equal(of(parts.map(([t, e, f, u, p, v]) => [t, e, f, u, p.replace('=A', '=GuarantorSubsidiaries'), v])), 'printed-row-without-a-figure');
+  // The part of convertible notes that stands with the equity is no debt.
+  const notes = [TOP, BS(LONG[0], LONG[1], 40), BS('DebtInstrumentConvertibleCarryingAmountOfTheEquityComponent', 'Convertible senior notes', 45), END];
+  assert.equal(only({}, { [LONG[0]]: 50, LongTermDebtCurrent: 5, DebtInstrumentConvertibleCarryingAmountOfTheEquityComponent: 4 }, [...notes, BS(DUE[0], DUE[1], 21), CURRENT], 'totalDebt'), 55);
 });
 
 test('short-term investments: the printed name decides between cash and the total of current assets', () => {
