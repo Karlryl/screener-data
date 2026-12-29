@@ -104,5 +104,6 @@ test('Markel: the report names a firm whose oldest year still stands as first fi
   assert.deepEqual(at('MKL', next, { end: '2023-12-31', revenue: 14279576000 }), [], 'the oldest year is printed anew'); assert.deepEqual(at('MKL', of('MKL').newest, of('MKL').oldest), [], 'the year of the row');
   assert.equal(at('MKL', { end: '2027-12-31', revenue: 17000 * M }, { end: '2024-12-31', revenue: 16620763000 }).length, 1, 'the second year in between');
   assert.equal(at('KMB', next, { end: '2023-12-31', revenue: 20431 * M }).length, 1); assert.deepEqual(at('KMB', next, { end: '2023-12-31', revenue: 17146 * M }), []);
+  assert.deepEqual(at('CALY', next, { end: '2023-12-31', revenue: 2133 * M }).map((x) => x.oldBasis), [false], 'no amounts in the row: named as well');
   assert.equal(line(packet('MKL', next, { end: '2023-12-31', revenue: 15803630000 }), '2027-03-01T12:00:00Z').g3 !== null, true);
 });

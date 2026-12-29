@@ -79,7 +79,8 @@ function report({ sec, vendor, snaps, day, table = R.TABLE, found = {} }) {
     const t = r.listings.find((x) => snaps.has(x)), y = t && years(t), twice = [r.left && r.left.middleYear, ...((r.recast && r.recast.middleYears) || [])].filter(Boolean);
     if (!y || !y.newest.end || Date.parse(y.newest.end) - Date.parse(r.newest.end) <= R.SAME_PERIOD_DAYS * DAY || growthOpen.some((g) => r.listings.includes(g.ticker))) continue;
     const judged = [...table.growth.filter((g) => g.listings.includes(t)).map((g) => g.newest.end), ...(table.growthLooked || []).filter((l) => l.ticker === t).map((l) => l.end)];
-    if (twice.some((m) => R.samePeriod(m.end, y.oldest.end) && R.near(y.oldest.revenue, m.firstFiled)) && !judged.some((e) => R.samePeriod(e, y.newest.end))) growthOpen.push({ firm: r.firm, ticker: t, newest: y.newest, oldest: y.oldest, oldBasis: true });
+    const printed = twice.filter((m) => R.samePeriod(m.end, y.oldest.end)), old = printed.some((m) => R.near(y.oldest.revenue, m.firstFiled)); // no amount in the row: nothing says which print it is
+    if ((old || !printed.length) && !judged.some((e) => R.samePeriod(e, y.newest.end))) growthOpen.push({ firm: r.firm, ticker: t, newest: y.newest, oldest: y.oldest, oldBasis: old });
   }
   return { candidates: candidates(found, table), rows, growth, growthOpen };
 }
@@ -105,7 +106,7 @@ async function main() {
   console.log(`\nRows of the table (${out.rows.length})`);
   for (const r of out.rows) console.log(`  ${r.firm} [${r.listings.join(', ')}] to ${r.end}: ${r.state}${r.notes.length ? '; ' + r.notes.join('; ') : ''}`);
   console.log(`\nThree-year growth not checked yet (${out.growthOpen.length}): a business left or the revenue was defined anew, and the next annual report is in`);
-  for (const g of out.growthOpen) console.log(`  ${g.firm} [${g.ticker}]: ${m(g.newest.revenue)} to ${g.newest.end} against ${m(g.oldest.revenue)} to ${g.oldest.end}${g.oldBasis ? ', which still stands as first filed, on the old basis' : ''}`);
+  for (const g of out.growthOpen) console.log(`  ${g.firm} [${g.ticker}]: ${m(g.newest.revenue)} to ${g.newest.end} against ${m(g.oldest.revenue)} to ${g.oldest.end}${g.oldBasis ? ', which still stands as first filed, on the old basis' : g.oldBasis === false ? ', the row has no amounts to tell on which basis' : ''}`);
   console.log(`\nThree-year growth, rows of the table (${out.growth.length})`);
   for (const g of out.growth) console.log(`  ${g.firm} [${g.listings.join(', ')}] to ${g.end}: ${g.state}`);
 }
