@@ -1,20 +1,30 @@
 {
   "schema": "findash-export/v1",
-  "generated_at": "2026-12-26T10:07:17.682Z",
+  "generated_at": "2026-12-29T11:08:36.938Z",
   "branch": "utilities",
   "boardStatus": "diagnostic",
   "coverage": {
     "status": "ok",
     "degraded": false,
     "blocked": false,
-    "coverage_pct": 91.8,
-    "generated_at": "2026-12-26T09:47:02.383Z",
-    "honest_coverage_pct": 98.1,
-    "n_addressable": 16233,
-    "n_ok": 15926,
-    "n_total": 17341,
-    "n_failed": 78,
-    "reporting_ccy_held": [],
+    "coverage_pct": 92,
+    "generated_at": "2026-12-29T10:45:05.001Z",
+    "honest_coverage_pct": 98.2,
+    "n_addressable": 16240,
+    "n_ok": 15952,
+    "n_total": 17337,
+    "n_failed": 79,
+    "reporting_ccy_held": [
+      {
+        "ticker": "PSQL",
+        "type": "new-period",
+        "owner": "Claude-Tageslauf-Master",
+        "firstSeen": "2026-12-29",
+        "pruefungBis": "2027-01-12",
+        "overdue": false,
+        "reason": "statement period 2026-09-30 after row bound 2026-06-30 - re-verify row"
+      }
+    ],
     "manifest_partial": false
   },
   "profitable": [
@@ -28,8 +38,10 @@
       "track": "profitable",
       "lamps": [
         "burning",
-        "shortRunway",
         "lowRoic"
+      ],
+      "lampsUnjudged": [
+        "shortRunway"
       ],
       "overview": {
         "kind": "gp",
@@ -104,11 +116,11 @@
       "ath": null,
       "athReason": "not-seeded",
       "price12m": {
-        "fromDate": "2025-12-24",
-        "fromClose": 31.7687,
-        "toDate": "2026-12-24",
-        "toClose": 30.91,
-        "changePct": -2.7,
+        "fromDate": "2025-12-26",
+        "fromClose": 31.5161,
+        "toDate": "2026-12-28",
+        "toClose": 30.74,
+        "changePct": -2.5,
         "source": "yahoo-price-store"
       },
       "fcfMarginPct": -13.8,
@@ -167,8 +179,10 @@
       "track": "profitable",
       "lamps": [
         "burning",
-        "shortRunway",
         "lowRoic"
+      ],
+      "lampsUnjudged": [
+        "shortRunway"
       ],
       "overview": {
         "kind": "gp",

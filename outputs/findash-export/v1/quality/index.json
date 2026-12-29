@@ -1,21 +1,31 @@
 {
   "schema": "findash-export/v1",
-  "generated_at": "2026-12-26T10:07:16.044Z",
+  "generated_at": "2026-12-29T11:08:34.946Z",
   "coverage": {
     "status": "ok",
     "degraded": false,
     "blocked": false,
-    "coverage_pct": 91.8,
-    "generated_at": "2026-12-26T09:47:02.383Z",
-    "honest_coverage_pct": 98.1,
-    "n_addressable": 16233,
-    "n_ok": 15926,
-    "n_total": 17341,
-    "n_failed": 78,
-    "reporting_ccy_held": [],
+    "coverage_pct": 92,
+    "generated_at": "2026-12-29T10:45:05.001Z",
+    "honest_coverage_pct": 98.2,
+    "n_addressable": 16240,
+    "n_ok": 15952,
+    "n_total": 17337,
+    "n_failed": 79,
+    "reporting_ccy_held": [
+      {
+        "ticker": "PSQL",
+        "type": "new-period",
+        "owner": "Claude-Tageslauf-Master",
+        "firstSeen": "2026-12-29",
+        "pruefungBis": "2027-01-12",
+        "overdue": false,
+        "reason": "statement period 2026-09-30 after row bound 2026-06-30 - re-verify row"
+      }
+    ],
     "manifest_partial": false
   },
-  "generatedFromSnapshots": 16098,
+  "generatedFromSnapshots": 16089,
   "boards": [
     "quality-consumer-discretionary",
     "quality-consumer-staples",
@@ -44,35 +54,35 @@
   },
   "counts": {
     "quality-consumer-discretionary": {
-      "profitable": 1005,
+      "profitable": 996,
       "unprofitable": 0
     },
     "quality-consumer-staples": {
-      "profitable": 505,
+      "profitable": 504,
       "unprofitable": 0
     },
     "quality-energy": {
-      "profitable": 336,
+      "profitable": 335,
       "unprofitable": 0
     },
     "quality-health-care": {
-      "profitable": 692,
+      "profitable": 688,
       "unprofitable": 0
     },
     "quality-industrials": {
-      "profitable": 1834,
+      "profitable": 1837,
       "unprofitable": 0
     },
     "quality-it-services": {
-      "profitable": 127,
+      "profitable": 128,
       "unprofitable": 0
     },
     "quality-materials": {
-      "profitable": 841,
+      "profitable": 840,
       "unprofitable": 0
     },
     "quality-semiconductors": {
-      "profitable": 290,
+      "profitable": 291,
       "unprofitable": 0
     },
     "quality-software-comm-services": {
@@ -80,27 +90,27 @@
       "unprofitable": 0
     },
     "quality-tech-hardware": {
-      "profitable": 529,
+      "profitable": 536,
       "unprofitable": 0
     },
     "quality-utilities": {
-      "profitable": 322,
+      "profitable": 323,
       "unprofitable": 0
     }
   },
   "excluded": {
-    "balance-sheet-bank": 728,
-    "data-suspect": 913,
-    "dup-issuer": 2036,
-    "insurer": 311,
+    "balance-sheet-bank": 730,
+    "data-suspect": 916,
+    "dup-issuer": 2024,
+    "insurer": 310,
     "mortgage-reit": 11,
     "no-axes": 20,
-    "no-revenue": 198,
-    "no-sector": 84,
+    "no-revenue": 218,
+    "no-sector": 85,
     "non-operating-rev": 163,
     "non-us": 1764,
-    "qc-not-compounder": 1380,
-    "qc-sector-unsupported": 1334,
-    "telecom": 213
+    "qc-not-compounder": 1368,
+    "qc-sector-unsupported": 1330,
+    "telecom": 210
   }
 }

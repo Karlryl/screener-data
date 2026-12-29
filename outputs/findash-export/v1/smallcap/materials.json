@@ -1,20 +1,30 @@
 {
   "schema": "findash-export/v1",
-  "generated_at": "2026-12-26T10:07:17.565Z",
+  "generated_at": "2026-12-29T11:08:36.817Z",
   "branch": "materials",
   "boardStatus": "diagnostic",
   "coverage": {
     "status": "ok",
     "degraded": false,
     "blocked": false,
-    "coverage_pct": 91.8,
-    "generated_at": "2026-12-26T09:47:02.383Z",
-    "honest_coverage_pct": 98.1,
-    "n_addressable": 16233,
-    "n_ok": 15926,
-    "n_total": 17341,
-    "n_failed": 78,
-    "reporting_ccy_held": [],
+    "coverage_pct": 92,
+    "generated_at": "2026-12-29T10:45:05.001Z",
+    "honest_coverage_pct": 98.2,
+    "n_addressable": 16240,
+    "n_ok": 15952,
+    "n_total": 17337,
+    "n_failed": 79,
+    "reporting_ccy_held": [
+      {
+        "ticker": "PSQL",
+        "type": "new-period",
+        "owner": "Claude-Tageslauf-Master",
+        "firstSeen": "2026-12-29",
+        "pruefungBis": "2027-01-12",
+        "overdue": false,
+        "reason": "statement period 2026-09-30 after row bound 2026-06-30 - re-verify row"
+      }
+    ],
     "manifest_partial": false
   },
   "profitable": [
@@ -238,11 +248,11 @@
       "ath": null,
       "athReason": "not-seeded",
       "price12m": {
-        "fromDate": "2025-12-24",
-        "fromClose": 4.38,
-        "toDate": "2026-12-24",
-        "toClose": 1.54,
-        "changePct": -64.8,
+        "fromDate": "2025-12-26",
+        "fromClose": 4.49,
+        "toDate": "2026-12-28",
+        "toClose": 1.47,
+        "changePct": -67.3,
         "source": "yahoo-price-store"
       },
       "fcfMarginReason": "untrusted",
@@ -300,9 +310,11 @@
       "lamps": [
         "unprofit",
         "burning",
-        "shortRunway",
         "lowRoic",
         "shareCountDilution"
+      ],
+      "lampsUnjudged": [
+        "shortRunway"
       ],
       "overview": {
         "kind": "gp",
@@ -380,11 +392,11 @@
       "ath": null,
       "athReason": "not-seeded",
       "price12m": {
-        "fromDate": "2025-12-24",
-        "fromClose": 2.16,
-        "toDate": "2026-12-24",
-        "toClose": 1.69,
-        "changePct": -21.8,
+        "fromDate": "2025-12-26",
+        "fromClose": 2.07,
+        "toDate": "2026-12-28",
+        "toClose": 1.66,
+        "changePct": -19.8,
         "source": "yahoo-price-store"
       },
       "fcfMarginPct": -14.2,
@@ -581,6 +593,9 @@
         "burnAccelerating",
         "opIncYahooAdjusted"
       ],
+      "lampsUnjudged": [
+        "shortRunway"
+      ],
       "overview": {
         "kind": "gp",
         "value": 1.345,
@@ -654,11 +669,11 @@
       "ath": null,
       "athReason": "not-seeded",
       "price12m": {
-        "fromDate": "2025-12-24",
-        "fromClose": 11.5244,
-        "toDate": "2026-12-24",
-        "toClose": 18.23,
-        "changePct": 58.2,
+        "fromDate": "2025-12-26",
+        "fromClose": 11.828,
+        "toDate": "2026-12-28",
+        "toClose": 17.62,
+        "changePct": 49,
         "source": "yahoo-price-store"
       },
       "fcfMarginReason": "untrusted",
@@ -849,9 +864,11 @@
       "track": "profitable",
       "lamps": [
         "burning",
-        "shortRunway",
         "lowRoic",
         "fcfArtefact"
+      ],
+      "lampsUnjudged": [
+        "shortRunway"
       ],
       "overview": {
         "kind": "gp",
@@ -926,11 +943,11 @@
       "ath": null,
       "athReason": "not-seeded",
       "price12m": {
-        "fromDate": "2025-12-24",
+        "fromDate": "2025-12-26",
         "fromClose": 5.84,
-        "toDate": "2026-12-24",
-        "toClose": 5.02,
-        "changePct": -14,
+        "toDate": "2026-12-28",
+        "toClose": 5.01,
+        "changePct": -14.2,
         "source": "yahoo-price-store"
       },
       "fcfMarginReason": "untrusted",
@@ -1129,6 +1146,9 @@
         "lowRoic",
         "crashRisk",
         "fcfArtefact"
+      ],
+      "lampsUnjudged": [
+        "shortRunway"
       ],
       "overview": {
         "kind": "gp",

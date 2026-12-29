@@ -1,21 +1,31 @@
 {
   "schema": "findash-export/v1",
-  "generated_at": "2026-12-26T10:07:16.157Z",
+  "generated_at": "2026-12-29T11:08:35.077Z",
   "coverage": {
     "status": "ok",
     "degraded": false,
     "blocked": false,
-    "coverage_pct": 91.8,
-    "generated_at": "2026-12-26T09:47:02.383Z",
-    "honest_coverage_pct": 98.1,
-    "n_addressable": 16233,
-    "n_ok": 15926,
-    "n_total": 17341,
-    "n_failed": 78,
-    "reporting_ccy_held": [],
+    "coverage_pct": 92,
+    "generated_at": "2026-12-29T10:45:05.001Z",
+    "honest_coverage_pct": 98.2,
+    "n_addressable": 16240,
+    "n_ok": 15952,
+    "n_total": 17337,
+    "n_failed": 79,
+    "reporting_ccy_held": [
+      {
+        "ticker": "PSQL",
+        "type": "new-period",
+        "owner": "Claude-Tageslauf-Master",
+        "firstSeen": "2026-12-29",
+        "pruefungBis": "2027-01-12",
+        "overdue": false,
+        "reason": "statement period 2026-09-30 after row bound 2026-06-30 - re-verify row"
+      }
+    ],
     "manifest_partial": false
   },
-  "generatedFromSnapshots": 433,
+  "generatedFromSnapshots": 428,
   "boards": [
     "smallcap-consumer-discretionary",
     "smallcap-consumer-staples",
@@ -96,7 +106,6 @@
     "no-axes": 2,
     "no-revenue": 35,
     "no-sector": 3,
-    "non-operating-rev": 5,
     "smallcap-mcap-missing": 10,
     "smallcap-mcap-out-of-band": 77,
     "smallcap-thin-coverage": 37,
@@ -241,7 +250,7 @@
   "namedReasons": {
     "counts": {
       "belowFloor": 107,
-      "aboveBand": 1,
+      "aboveBand": 0,
       "noFreshValue": 1,
       "thinCoverage": 37
     },
@@ -793,7 +802,7 @@
       {
         "ticker": "OEC",
         "name": "Orion S.A.",
-        "marketCapUsd": 139279968,
+        "marketCapUsd": 139611072,
         "floorUsd": 300000000,
         "date": "2026-12-24",
         "reasonDe": "unter der Größengrenze von 0,3 Mrd. USD am 24.12.2026"
@@ -1103,22 +1112,14 @@
         "reasonDe": "unter der Größengrenze von 0,3 Mrd. USD am 24.12.2026"
       }
     ],
-    "aboveBand": [
-      {
-        "ticker": "AIO",
-        "name": "Virtus Artificial Intelligence & Technology Opportunities Fund",
-        "marketCapUsd": 804151616,
-        "date": "2026-12-25",
-        "reasonDe": "über der Obergrenze von 0,8 Mrd. USD am 25.12.2026"
-      }
-    ],
+    "aboveBand": [],
     "noFreshValue": [
       {
         "ticker": "LND",
         "name": "BrasilAgro - Companhia Brasileira de Propriedades Agrícolas",
         "marketCapUsd": null,
-        "date": "2026-12-25",
-        "reasonDe": "Der Abruf am 25.12.2026 lieferte keinen Börsenwert, die Firma steht deshalb auf keinem Board."
+        "date": "2026-12-26",
+        "reasonDe": "Der Abruf am 26.12.2026 lieferte keinen Börsenwert, die Firma steht deshalb auf keinem Board."
       }
     ],
     "thinCoverage": [

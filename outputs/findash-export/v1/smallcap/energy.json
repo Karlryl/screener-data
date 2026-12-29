@@ -1,20 +1,30 @@
 {
   "schema": "findash-export/v1",
-  "generated_at": "2026-12-26T10:07:17.353Z",
+  "generated_at": "2026-12-29T11:08:36.207Z",
   "branch": "energy",
   "boardStatus": "diagnostic",
   "coverage": {
     "status": "ok",
     "degraded": false,
     "blocked": false,
-    "coverage_pct": 91.8,
-    "generated_at": "2026-12-26T09:47:02.383Z",
-    "honest_coverage_pct": 98.1,
-    "n_addressable": 16233,
-    "n_ok": 15926,
-    "n_total": 17341,
-    "n_failed": 78,
-    "reporting_ccy_held": [],
+    "coverage_pct": 92,
+    "generated_at": "2026-12-29T10:45:05.001Z",
+    "honest_coverage_pct": 98.2,
+    "n_addressable": 16240,
+    "n_ok": 15952,
+    "n_total": 17337,
+    "n_failed": 79,
+    "reporting_ccy_held": [
+      {
+        "ticker": "PSQL",
+        "type": "new-period",
+        "owner": "Claude-Tageslauf-Master",
+        "firstSeen": "2026-12-29",
+        "pruefungBis": "2027-01-12",
+        "overdue": false,
+        "reason": "statement period 2026-09-30 after row bound 2026-06-30 - re-verify row"
+      }
+    ],
     "manifest_partial": false
   },
   "profitable": [
@@ -299,9 +309,11 @@
       "track": "profitable",
       "lamps": [
         "burning",
-        "shortRunway",
         "lowRoic",
         "opIncYahooAdjusted"
+      ],
+      "lampsUnjudged": [
+        "shortRunway"
       ],
       "overview": {
         "kind": "gp",
@@ -507,11 +519,11 @@
       "ath": null,
       "athReason": "not-seeded",
       "price12m": {
-        "fromDate": "2025-12-24",
-        "fromClose": 10.2475,
-        "toDate": "2026-12-24",
-        "toClose": 11.72,
-        "changePct": 14.4,
+        "fromDate": "2025-12-26",
+        "fromClose": 10.3548,
+        "toDate": "2026-12-28",
+        "toClose": 11.75,
+        "changePct": 13.5,
         "source": "yahoo-price-store"
       },
       "fcfMarginPct": 40.2,
@@ -714,10 +726,12 @@
       "track": "profitable",
       "lamps": [
         "burning",
-        "shortRunway",
         "peakMargin",
         "lowRoic",
         "opIncYahooAdjusted"
+      ],
+      "lampsUnjudged": [
+        "shortRunway"
       ],
       "overview": {
         "kind": "gp",
@@ -792,11 +806,11 @@
       "ath": null,
       "athReason": "not-seeded",
       "price12m": {
-        "fromDate": "2025-12-24",
-        "fromClose": 33.4698,
-        "toDate": "2026-12-24",
-        "toClose": 31.92,
-        "changePct": -4.6,
+        "fromDate": "2025-12-26",
+        "fromClose": 32.8203,
+        "toDate": "2026-12-28",
+        "toClose": 31.75,
+        "changePct": -3.3,
         "source": "yahoo-price-store"
       },
       "fcfMarginPct": -7.4,
@@ -1194,11 +1208,11 @@
       "ath": null,
       "athReason": "not-seeded",
       "price12m": {
-        "fromDate": "2025-12-24",
-        "fromClose": 1.64125,
-        "toDate": "2026-12-24",
-        "toClose": 2.76,
-        "changePct": 68.2,
+        "fromDate": "2025-12-26",
+        "fromClose": 1.61159,
+        "toDate": "2026-12-28",
+        "toClose": 2.74,
+        "changePct": 70,
         "source": "yahoo-price-store"
       },
       "fcfMarginPct": 10.2,
@@ -1340,11 +1354,11 @@
       "ath": null,
       "athReason": "not-seeded",
       "price12m": {
-        "fromDate": "2025-12-24",
-        "fromClose": 6.89,
-        "toDate": "2026-12-24",
+        "fromDate": "2025-12-26",
+        "fromClose": 6.78,
+        "toDate": "2026-12-28",
         "toClose": 7.06,
-        "changePct": 2.5,
+        "changePct": 4.1,
         "source": "yahoo-price-store"
       },
       "fcfMarginPct": 5.2,
@@ -1403,7 +1417,9 @@
       "track": "unprofitable",
       "lamps": [
         "unprofit",
-        "burning",
+        "burning"
+      ],
+      "lampsUnjudged": [
         "shortRunway"
       ],
       "overview": {
@@ -1479,11 +1495,11 @@
       "ath": null,
       "athReason": "not-seeded",
       "price12m": {
-        "fromDate": "2025-12-24",
+        "fromDate": "2025-12-26",
         "fromClose": 3.30235,
-        "toDate": "2026-12-24",
-        "toClose": 4.66,
-        "changePct": 41.1,
+        "toDate": "2026-12-28",
+        "toClose": 4.64,
+        "changePct": 40.5,
         "source": "yahoo-price-store"
       },
       "fcfMarginReason": "implausible",
