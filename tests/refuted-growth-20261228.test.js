@@ -5,6 +5,8 @@
 
 const assert = require('node:assert/strict');
 const { test } = require('node:test');
+const fs = require('node:fs');
+const os = require('node:os');
 const path = require('node:path');
 const { spawnSync } = require('node:child_process');
 process.env.RUN_DATE_UTC = '2026-12-30';
@@ -13,6 +15,7 @@ const R = require('../lib/refuted-figures.js');
 const F = require('../scripts/write-filter-universe.js');
 const { prepareSnapshot } = require('../lib/yahoo-q4-known-cases.js');
 const { report } = require('../scripts/refuted-figures-report.js');
+const { table: hand, scopeBreakReason } = require('../lib/financial-known-cases.js');
 
 const M = 1e6, rows = R.TABLE.growth, of = (t) => rows.find((r) => r.listings.includes(t));
 const cagr = (a, b) => Math.round((Math.cbrt(a / b) - 1) * 10000) / 100;
@@ -87,6 +90,36 @@ test('both amounts and both years are the key: a restated year, the next annual 
   const c = of('CPRI'); assert.equal(line(packet('CPRI', { ...c.newest, end: '2026-03-31' }, { ...c.oldest, end: '2023-03-31' })).g3, undefined);
 });
 
+test('the revenues agree within 0.5 %, not more: 0.4 % is rounding, 0.6 % is another figure', () => {
+  const r = of('IP'), at = (n, o) => line(packet('IP', { ...r.newest, revenue: r.newest.revenue * n }, { ...r.oldest, revenue: r.oldest.revenue * o }));
+  for (const [n, o] of [[1.004, 1], [0.996, 1], [1, 1.004], [1, 0.996]]) assert.deepEqual(sentences(at(n, o)), [r.reason], `${n} ${o}`);
+  for (const [n, o] of [[1.006, 1], [0.994, 1], [1, 1.006], [1, 0.994]]) { const f = at(n, o); assert.equal(f.g3, cagr(r.newest.revenue * n, r.oldest.revenue * o), `${n} ${o}`); assert.deepEqual(sentences(f), []); }
+});
+
+test('a damaged or missing table does not load: the check runs on loading, not only here', () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'refuted-')), lib = path.join(dir, 'lib', 'refuted-figures.js'), config = path.join(dir, 'configs', 'refuted-figures.json');
+  fs.mkdirSync(path.dirname(lib)); fs.mkdirSync(path.dirname(config)); fs.copyFileSync(path.join(__dirname, '..', 'lib', 'refuted-figures.js'), lib);
+  const load = (text) => () => { if (text === null) fs.rmSync(config, { force: true }); else fs.writeFileSync(config, text); for (const f of [lib, config]) delete require.cache[f]; return require(lib); };
+  const changed = (change) => { const c = structuredClone(R.TABLE); change(c); return JSON.stringify(c); };
+  try {
+    assert.equal(load(changed(() => {}))().TABLE.growth.length, 35, 'the sound table loads from there');
+    assert.throws(load(changed((c) => { c.growth.find((x) => x.listings.includes('HON')).left.middleYear.business += 100 * M; })), /refuted-figures hon-wachstum-20261228: .*printed twice/);
+    assert.throws(load(changed((c) => { c.growth[0].reason = 'Wachstum fehlt.'; })), /sentence/);
+    assert.throws(load('{}'), /iterable/); assert.throws(load(changed(() => {}).slice(0, 5000)), SyntaxError); assert.throws(load(null), /Cannot find module|ENOENT/);
+  } finally { fs.rmSync(dir, { recursive: true, force: true }); }
+});
+
+test('one sentence only: a listing that also has a scopeBreak row in the hand table shows the sentence of its growth row alone', () => {
+  const r = of('IP'), other = 'Umsatzwachstum über drei Jahre wird nicht gezeigt, weil eine Probezeile es sagt.';
+  const probe = { caseId: 'probe', ticker: 'IP', field: 'annualRev', period: '2023-12-31', periodType: '12M', index: 2, scopeBreak: true, reason: other };
+  const bare = prepareSnapshot(packet('IP', r.newest, r.oldest)), row = () => F.buildUniverse({ snapshots: [bare], excluded: new Map([['IP', ['test']]]), athEntries: {}, generatedAt: '2026-12-30T12:00:00Z' }).rows[0];
+  hand.cases.push(probe);
+  try {
+    assert.equal(scopeBreakReason(bare), other, 'the hand table does have a sentence for this packet');
+    assert.deepEqual(sentences(row()), [r.reason]);
+  } finally { hand.cases.splice(hand.cases.indexOf(probe), 1); }
+});
+
 test('who is not proven keeps the figure and stands in growthLooked with the reason', () => {
   const left = R.TABLE.growthLooked.map((l) => l.ticker).sort(); assert.deepEqual(left, ['BKV', 'GRBK', 'LION', 'PAG']);
   for (const t of left) assert.equal(of(t), undefined, t);
@@ -100,6 +133,19 @@ test('the report: active rows, rows that ended, and firms whose new annual repor
   const zd = (end, old) => packet('ZD', { end, revenue: 1200 * M }, { end: old, revenue: 1364 * M });
   assert.deepEqual(at([zd('2025-12-31', '2022-12-31')]).growthOpen, []);
   const open = at([zd('2026-12-31', '2023-12-31')]).growthOpen; assert.deepEqual(open.map((g) => [g.ticker, g.newest.end, g.oldest.revenue]), [['ZD', '2026-12-31', 1364 * M]]);
+});
+
+test('the report: without year ends a row has not ended, the filter just shows no growth; a watched firm without them is named', () => {
+  const h = of('HON'), at = (snaps) => report({ snaps: new Map(snaps.map((s) => [s.meta.ticker, s])) }), state = (o) => o.growth.find((g) => g.firm === 'Honeywell').state, none = 'year ends missing, filter shows no growth';
+  const cut = (s, change) => { change(s.annual); return s; }, noList = (a) => { delete a.annualRevEnds; }, noOldest = (a) => { a.annualRevEnds[3] = null; };
+  for (const change of [noList, noOldest]) {
+    const packets = h.listings.map((t) => cut(packet(t, h.newest, h.oldest), change)); assert.equal(state(at(packets)), none);
+    const f = line(packets[0]); assert.equal(f.g3, undefined); assert.ok(!sentences(f).includes(h.reason), 'the filter shows neither the growth nor the sentence of the row');
+  }
+  const [first, ...rest] = h.listings; assert.ok(rest.length);
+  assert.equal(state(at([cut(packet(first, h.newest, h.oldest), noList), ...rest.map((t) => packet(t, h.newest, h.oldest))])), `active for ${rest.join(', ')} only; ${first}: ${none}`);
+  const zd = packet('ZD', { end: '2026-12-31', revenue: 1200 * M }, { end: '2023-12-31', revenue: 1364 * M }); assert.ok(!at([zd]).missing.includes('Ziff Davis'));
+  const open = at([cut(structuredClone(zd), noList)]); assert.deepEqual(open.growthOpen, []); assert.ok(open.missing.includes('Ziff Davis'), open.missing.join(', '));
 });
 
 test('the report names Markel when its next year arrives and the oldest year is still on the old definition; on the new definition it is silent', () => {
