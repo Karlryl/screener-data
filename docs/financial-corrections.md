@@ -1568,3 +1568,72 @@ Grenze: Ein neuer Anbieterjahrgang hält die gesamte korrigierte Jahresreihe lee
 Die FCF-Marge von 002939.SZ (7,4 Prozent, zwölf Monate bis 30.09.2026) und der Begleitwert Rule of X (74,6) bleiben leer. Yahoo teilt durch einen Umsatz von 4.137,3 Mio. CNY. Aus den Berichten der Firma ergeben sich 5.078,0 Mio. CNY: Geschäftsjahr 2025 mit 5.195.751.651,24 CNY (Geschäftsbericht 2025, PDF-Seite 113), abzüglich der ersten neun Monate 2025 mit 4.120.987.989,34 CNY, zuzüglich der ersten neun Monate 2026 mit 4.003.229.334,27 CNY (beide im Quartalsbericht zum 30.09.2026, PDF-Seite 8). Beide Seiten wurden gerendert gelesen, die des Quartalsberichts am 28.12.2026. Denselben Umsatz von 5.078 Mio. CNY nennt Yahoo selbst in seinen Kursdaten; die Zwölfmonatszeile lässt die Ergebnisse aus assoziierten Unternehmen und Gemeinschaftsunternehmen weg (940,7 Mio. CNY im selben Zeitraum). Sie ist also anders abgegrenzt und kein falscher Betrag. Leer bleibt die Marge, weil der gezeigte Jahresumsatz dieser Firma seit dem 27.12.2026 aus dem Geschäftsbericht stammt und sonst zwei Abgrenzungen in einer Zeile stünden. Fünf weitere chinesische Werte mit derselben Abgrenzung bei Yahoo (000712.SZ, 000750.SZ, 000166.SZ, 600909.SS, 601878.SS) behalten ihre Marge, denn dort ist kein Umsatz ersetzt.
 
 Die Zeile steht unter `reviewHolds` mit dem Feld `fcfMarginTTM`. Kein neuer Anbieterwert hebt sie auf, das Prüfdatum ist der 30.04.2027. Eine selbst gerechnete Marge ist nicht eingetragen. Anders als die übrigen Felder dieser Liste liest der Score die Marge: Die Achse Rule of X der Firma zählt danach nur das Wachstum, wie bei jeder Firma ohne Marge.
+
+## 28.12.2026: Umsätze, die zwei Abgrenzungen mischen
+
+Der Zwölfmonatsumsatz ist das letzte Geschäftsjahr plus die Monate dieses Jahres minus dieselben Monate des Vorjahres. Verkauft eine Firma ein Geschäft nach dem Jahresbericht, steht es im Geschäftsjahr noch ganz, in den neu gedruckten Vorjahresmonaten aber nicht mehr. Die Summe passt dann zu keiner Firma. Betroffene Werte stehen einzeln geprüft in `configs/refuted-figures.json` und werden leer, mit einem Satz als Grund. Beträge in Mio. USD.
+
+| Firma | gerechnet mit | richtig, mit dem Geschäft bis zum Verkauf | leer |
+|---|---|---|---|
+| Aptiv | 20.590,0 | 16.712,0 | FCF-Marge, P/S, EV/Sales |
+| Resideo | 7.581,0 | 6.911,0 | FCF-Marge, P/S, EV/Sales |
+| Vistance Networks | 1.971,8 | 1.803,1, mit dem Kabelgeschäft rund 2.934 | FCF-Marge, P/S, EV/Sales |
+| NeuroPace | 106,7 | 94,6 | FCF-Marge, P/S, EV/Sales |
+| Arcosa | 2.918,7 | 2.836,5 | FCF-Marge, P/S, EV/Sales |
+| Certara | 425,8 | 406,2 | FCF-Marge, P/S, EV/Sales |
+| Ziff Davis | 1.420,8 | 1.360,8 | FCF-Marge, P/S, EV/Sales |
+| Middleby | 3.350,6 | 3.234,5, mit Küchengeräten 3.487,8 | P/S, EV/Sales |
+| Myers Industries | 857,5 | 838,4 | P/S, EV/Sales |
+| BILL Holdings | 1.692,5 | 1.344,9 (Prämien in allen vier Quartalen abgezogen) | FCF-Marge, P/S, EV/Sales, Bruttomarge, EBITDA-Marge |
+
+Leer bleibt auch die Bruttomarge von Hecla Mining mit fünf Notierungen (gezeigt 61,8 %; nach den Berichten 65,3 % ohne die verkaufte Mine, 63,7 % mit ihr bis zum Verkauf) und von Vistance (gezeigt 47,0 %, nach den Berichten 44,7 %). Die übrigen Kennzahlen von Hecla hält die Handtabelle aus #307.
+
+Die FCF-Marge von Middleby (11,1 gegen 11,3) und Myers (9,5 gegen 9,7) bleibt stehen, weil sie höchstens 2 % neben der richtigen liegt. Etsy bleibt ganz stehen (3.010,1 gegen 3.012,3). Eine Zeile gilt nur für ihren Zeitraum und ihren Betrag und endet mit dem nächsten Bericht von selbst, bei BILL erst mit dem Jahresbericht vom August 2027. Seit dem 29.12.2026 bleiben die Kennzahlen auch dann leer, wenn das Paket schon ein neueres oder gar kein Quartal nennt, sein Umsatz aber noch genau die widerlegte Summe ist (so stand es bei Hecla am 06.08.2026). Regeln und die Tage zum Nachsehen (zuerst Montag, 01.02.2027) stehen in `docs/refuted-figures.md`.
+
+## 28.12.2026: Dreijahreswachstum mit einem verkauften Geschäft nur im ersten Jahr
+
+Nach einem Verkauf druckt der Jahresbericht die letzten drei Jahre ohne das Geschäft, das vierte bleibt in der alten Abgrenzung. Das gezeigte Wachstum über drei Jahre vergleicht dann zwei verschiedene Firmen. 35 Firmen mit 63 Notierungen sind aus den Berichten belegt und bleiben leer, jede mit einem Satz als Grund. Die rechte Spalte rechnet beide Jahre ohne das Geschäft („mindestens“: nur ein Teil des Geschäfts ist beziffert; „etwa“: ein kleiner Teil der Sparte blieb).
+
+| Firma | gezeigt, % je Jahr | ohne das Geschäft in beiden Jahren |
+|---|---|---|
+| Array Digital Infrastructure | -66,1 | 20,6 |
+| Telephone and Data Systems | -39,0 | -2,8 |
+| Capri Holdings | -14,8 | -8,4 |
+| Ecovyst | -4,1 | 1,0 |
+| Honeywell | 1,8 | 5,5 |
+| TriMas | -9,9 | -2,5 |
+| Edgewell | -3,9 | 1,0 |
+| International Paper | 3,8 | 9,6 |
+| LKQ | 2,2 | 4,2 |
+| PROG Holdings | -2,5 | -1,6 |
+| Vistance Networks | -30,6 | -1,3 |
+| Callaway | -19,8 | mindestens -5,6 |
+| Dana | -9,6 | etwa 1,3 |
+| Global Payments | -5,0 | etwa 4,1 |
+| Kimberly-Clark | -6,6 | -1,0 |
+| LyondellBasell | -15,8 | etwa -8,6 |
+| VSE | 18,4 | 39,7 |
+| Crown Castle | -15,2 | -5,2 |
+| DuPont | -19,3 | mindestens -7,8 |
+| Fortive | -10,6 | etwa 4,2 |
+| Harmonic | -16,8 | 0,9 |
+| Levi Strauss | 0,6 | 2,5 |
+| Middleby | -7,4 | 2,4 |
+| Occidental Petroleum | -16,2 | etwa -10,3 |
+| Teleflex | -10,6 | mindestens -3,2 |
+| Genesis Energy | -16,4 | -4,4 |
+| ePlus | 5,7 | 6,6 |
+| BrightSpring | 18,7 | 24,8 |
+| Cryoport | -9,4 | 0,0 |
+| Griffon | -11,7 | -0,4 |
+| EverCommerce | -1,7 | mindestens 6,6 |
+| Markel | 9,9 | 5,3 |
+| Martin Marietta | -0,1 | nicht bekannt |
+| Ingevity | -11,2 | nicht bekannt |
+| Owens Corning | 1,2 | nicht bekannt |
+
+Bei den letzten drei ist belegt, dass die beiden Jahre verschieden abgegrenzt sind, nicht aber, wie groß das Geschäft 2022 war. Der Bericht für 2022 nennt es als laufend, und das neu gedruckte Jahr 2023 zeigt sein Gewicht (1.021, 476,6 und 1.305 Mio. USD).
+
+Bei Kimberly-Clark und Global Payments steht in der rechten Spalte der Umsatz für 2022, den die Firma später selbst ohne das Geschäft gedruckt hat (16.952 und 6.828,9 Mio. USD, 8-K vom 04.12.2025 und vom 04.11.2025), nicht das Jahr abzüglich der ganzen Sparte. Bei Global Payments ist diese Reihe für 2023 um 0,6 % niedriger als im Jahresbericht, deshalb „etwa“.
+
+Nicht belegt und deshalb weiter gezeigt: Lionsgate (Starz steckt nicht im ersten Jahr), Penske Automotive und BKV (Zukauf, kein Verkauf), Green Brick (berichtigt sind nur die Jahre ab 2023).
