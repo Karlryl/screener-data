@@ -283,6 +283,17 @@ test('a row that might be a business forbids to say "none", and does no harm bes
   assert.equal(bought([BOUGHT, 'Acquisitions', 0], ['PaymentsToAcquireIntangibleAssets', 'Acquisition, including transaction costs', 77163]), 'row-of-unclear-meaning');
   assert.equal(bought([BOUGHT, 'Acquisitions', null], ['Mine', 'Other', 'nothing', 1], ['PaymentsToAcquireIntangibleAssets', 'Acquisition, including transaction costs', 77163]), 'row-of-unclear-meaning');
   assert.equal(bought([BOUGHT, 'Acquisitions', 0], ['PaymentsToAcquireIntangibleAssets', 'Acquisition, including transaction costs', 0]), 0);
+  // A nought on the row for businesses stands beside a row that is plainly something else: Graphic Packaging 10-K 0001408075-23-000010 (2022: no figure, beside 6 million), Polaris 10-K 0001628280-25-006009 (10.0 million).
+  const AFFILIATES = 'PaymentsToAcquireInterestInSubsidiariesAndAffiliates', named = [BOUGHT, 'Acquisition of Businesses, Net of Cash Acquired', 0];
+  for (const label of ['Beneficial Interest Obtained in Exchange for Proceeds', 'Investments in finance affiliate', 'Investment in non-consolidated affiliates', 'Investments in unconsolidated entities, net', 'Cost of other invested assets acquired']) {
+    assert.equal(bought(named, [AFFILIATES, label, 6]), 0, label);
+    assert.notEqual(bought([AFFILIATES, label, 6]), 0, label);
+  }
+  // Westwater Resources 10-K 0001558370-22-001060 prints this row under a tag for businesses.
+  assert.equal(bought(named, ['OtherPaymentsToAcquireBusinesses', 'Cash deposits on long lead construction items', 6]), 0);
+  // What could be a business keeps its reason.
+  for (const label of ['Investments in affiliates', 'Investments', 'Acquisition of controlling interest in subsidiary', 'Purchase of a construction company', 'Acquisition of a subsidiary and beneficial interests']) assert.equal(typeof bought(named, [AFFILIATES, label, 6]), 'string', label);
+  assert.equal(bought(named, ['PaymentsToAcquireInterestInJointVenture', 'Acquisition of interests in unconsolidated ventures, net of cash acquired', 6]), 'row-of-unclear-meaning');
   // Rights are no business, unless cash came with them (Churchill Downs 10-K 0000020212-26-000025).
   assert.equal(bought([BOUGHT, 'Acquisitions', 90], ['Mine', 'Acquisition of apparel rights', 25, 1]), 90);
   assert.equal(bought([BOUGHT, 'Acquisitions', 90], ['PaymentsToAcquireIntangibleAssets', 'Acquisition of gaming rights, net of cash acquired', 25]), 115);
@@ -332,6 +343,8 @@ test('borrowing under repurchase facilities and bought-back options are no repur
   // Pinnacle West 10-K 0000764622-20-000017 and Texas Pacific Land Trust 10-K 0001437749-16-026297 under a tag of the statement of equity.
   assert.equal(back(['ProceedsFromIssuanceOfCommonStock', 'Common stock equity issuance and purchases - net', 9]), 'only-net-of-issues');
   const certificates = ['StockRepurchasedDuringPeriodValue', 'Purchase of Sub-share Certificates in Certificates of Proprietary Interest'];
+  // 0000764622-25-000023: 341,429 thousand for 2024 under the first tag, the years before under the second.
+  assert.equal(back(['ProceedsFromIssuanceOrSaleOfEquity', 'Common stock equity issuance and purchases - net', 341], ['PaymentsForRepurchaseOfCommonStock', 'Common stock equity issuance and purchases - net', undefined]), 'only-net-of-issues');
   assert.equal(back([...certificates, 9]), 9);
   // That filing gives 2013 as -25,216,940 under this tag: two readings, so no amount.
   assert.equal(back([...certificates, -25.21694]), 'payment-with-a-minus');
