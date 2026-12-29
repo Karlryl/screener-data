@@ -291,8 +291,9 @@ test('a row that might be a business forbids to say "none", and does no harm bes
   }
   // Westwater Resources 10-K 0001558370-22-001060 prints this row under a tag for businesses.
   assert.equal(bought(named, ['OtherPaymentsToAcquireBusinesses', 'Cash deposits on long lead construction items', 6]), 0);
-  // What could be a business keeps its reason.
+  // What could be a business keeps its reason; New Jersey Resources 10-K 0000356309-17-000185 has 55,661 thousand for the contracts under a tag for businesses, later reports under an own one.
   for (const label of ['Investments in affiliates', 'Investments', 'Acquisition of controlling interest in subsidiary', 'Purchase of a construction company', 'Acquisition of a subsidiary and beneficial interests']) assert.equal(typeof bought(named, [AFFILIATES, label, 6]), 'string', label);
+  assert.equal(bought([BOUGHT, 'Cash paid related to acquisition', 0], ['PaymentstoAcquireBusinessesEnergyContractFairValue', 'Acquisition of retail and wholesale energy contracts', 55661, 1]), 'row-of-unclear-meaning');
   assert.equal(bought(named, ['PaymentsToAcquireInterestInJointVenture', 'Acquisition of interests in unconsolidated ventures, net of cash acquired', 6]), 'row-of-unclear-meaning');
   // Rights are no business, unless cash came with them (Churchill Downs 10-K 0000020212-26-000025).
   assert.equal(bought([BOUGHT, 'Acquisitions', 90], ['Mine', 'Acquisition of apparel rights', 25, 1]), 90);
@@ -345,6 +346,7 @@ test('borrowing under repurchase facilities and bought-back options are no repur
   const certificates = ['StockRepurchasedDuringPeriodValue', 'Purchase of Sub-share Certificates in Certificates of Proprietary Interest'];
   // 0000764622-25-000023: 341,429 thousand for 2024 under the first tag, the years before under the second.
   assert.equal(back(['ProceedsFromIssuanceOrSaleOfEquity', 'Common stock equity issuance and purchases - net', 341], ['PaymentsForRepurchaseOfCommonStock', 'Common stock equity issuance and purchases - net', undefined]), 'only-net-of-issues');
+  assert.equal(back(['ProceedsFromIssuanceOrSaleOfEquity', 'Common stock issued, net of repurchases', 341], ['PaymentsForRepurchaseOfCommonStock', 'Common stock equity issuance and purchases - net', undefined]), 'printed-row-without-a-figure');
   assert.equal(back([...certificates, 9]), 9);
   // That filing gives 2013 as -25,216,940 under this tag: two readings, so no amount.
   assert.equal(back([...certificates, -25.21694]), 'payment-with-a-minus');
