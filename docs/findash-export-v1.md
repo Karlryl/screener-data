@@ -1707,10 +1707,12 @@ currency, that the shown distance is at least 3 points too small. The rule is si
 price series is old, a step between two closes is large or the read fails. It does not detect a split or a high that has left the 52 weeks. The validator
 rejects a present `d52` beside this sentence.
 
-**Split basis (29.12.2026, `lib/split-basis.js`):** for a listing with a split row (`oldBasisHigh` in `configs/share-count-hand-table.json`) whose
-price is already per new share, `d52` is absent while the vendor high is still per old share, and `pe`, `fpe` and `dy` are absent when they were
-pulled on or after the ex-date, each with its own German sentence in `aus`. `ps` and `evs` emptied together with the corrected market cap share
-one sentence. The validator rejects `pe`, `fpe`, `dy` or `d52` beside its sentence. `q4` of the valuation file is absent as long as the row exists.
+**Split basis (29.12.2026, `lib/split-basis.js`):** for a listing with a split row (`oldBasisHigh` in `configs/share-count-hand-table.json`) `d52` is absent while
+the vendor high is still per old share, and `pe`, `fpe` and `dy` are absent when they were pulled on or after the ex-date, each with its own German
+sentence in `aus`. `ps` and `evs` share one sentence as long as both are absent, also after the vendor has corrected its share count. This applies
+from the ex-date on (run day) unless the shown price is proven to be the old one: above `maxQuote`, and with fewer than 1.5 new shares per old one
+also dated before the ex-date. A missing or old quote time, a missing market cap or a passed `reviewBy` change nothing. The validator rejects `pe`,
+`fpe`, `dy` or `d52` beside its sentence. `q4` of the valuation file is absent under the same condition as long as the row exists.
 The contradicted-high rule above reads the closes of the current run (`FINDASH_PRICES_DIR`), the frozen-close rule the store of the checkout.
 
 **Stale-price hold (PR #79, 04.11.2026):** while the market cap is withheld because Yahoo's quote message is older than 7 weekdays

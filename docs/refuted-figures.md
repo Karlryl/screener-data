@@ -14,9 +14,10 @@ Trailing revenue = last fiscal year + months of this year - same months of last 
 - `yearLeg` (BILL only): the fiscal year to 30.06.2026 is the first summand until August 2027, so the sums to 31.12.2026 and 31.03.2027 are mixed again. A quarter end proves nothing here, because the quarter list of a packet can be ahead of its revenue or behind it. The ratios of the packet are shown only for
   - a checked `right` revenue,
   - the SEC sum less `offset`, or the SEC sum itself once it starts from another year (a newly printed one, or the year to 30.06.2027),
-  - from the report of August 2027 on also the revenue of the Yahoo row, unless it is the SEC sum that still starts from the refuted year.
+  - from the report of August 2027 on also the revenue of the Yahoo row, unless it is the SEC sum that still starts from the refuted year,
+  - the revenue of the fiscal year itself while the packet names 30.06.2026 as its newest quarter end and no store is on a period after 30.09.2026 and before 30.06.2027. Without a quarter end in the packet it stays empty.
 
-  Everything else stays empty with a sentence, until one of the two stores has the period. The sentence names a period only while packet, SEC entry and Yahoo row agree on it. This proof is asked after August 2027 too, so after each report the ratios can be empty until packet and one store are on the same period. It ends when a person takes the row out: possible once a report after 30.06.2027 is in and the ratios of all three listings are shown. "ended" in the report speaks of the SEC entry only.
+  Everything else stays empty with a sentence, until one of the two stores has the period. The sentence names a period only while packet, SEC entry and Yahoo row agree on it. This proof is asked after August 2027 too, so after each report the ratios can be empty until packet and one store are on the same period. It ends when a person takes the row out: possible once the packets of all three listings (BILL, 0M5.DE, 1BILL.MI) carry the revenue to 30.06.2027 and the SEC entry proves it. The report does not remind of it. "ended" in the report speaks of the SEC entry only.
   The FCF margin of a Yahoo row for a period in the window needs the SEC entry of that period and its sum: less `offset`, or as it stands once it starts from a newly printed year.
 - The emptied field has the form of a hand-table hold with one German sentence; every reader treats it as missing.
 
@@ -34,7 +35,7 @@ The business need not be sold yet. What counts is that the newest year is printe
 The revenue of a whole product line that also holds business that stayed is never given as the amount. A purchase is no reason either: growth by purchase is growth.
 
 ## Days to look
-A person starts the report, nothing starts it by itself. First on **Monday 01.02.2027** (the first Monday of February), then every Monday until mid-April, the last time on **Thursday 15.04.2027**. Most annual reports for 2026 appear in these weeks, and most rows end with them; in 2026 single reports of these firms came as late as 05.03. and reach the packets some days later. Once more on Monday 23.08.2027 for BILL.
+A person starts the report, nothing starts it by itself. First on **Monday 01.02.2027** (the first Monday of February), then every Monday until mid-April, the last time on **Thursday 15.04.2027**. Most annual reports for 2026 appear in these weeks, and most rows end with them; in 2026 single reports came as late as 12.03. (EverCommerce, in the table) and 10.04. (ASP Isotopes, watched) and reach the packets some days later. Once more on Monday 23.08.2027 for BILL.
 
     node scripts/refuted-figures-report.js --scan
 
