@@ -1609,7 +1609,7 @@ Nach einem Verkauf druckt der Jahresbericht die letzten drei Jahre ohne das Gesc
 | Vistance Networks | -30,6 | -1,3 |
 | Callaway | -19,8 | mindestens -5,6 |
 | Dana | -9,6 | etwa 1,3 |
-| Global Payments | -5,0 | etwa 4,6 |
+| Global Payments | -5,0 | etwa 4,1 |
 | Kimberly-Clark | -6,6 | -1,0 |
 | LyondellBasell | -15,8 | etwa -8,6 |
 | VSE | 18,4 | 39,7 |
@@ -1634,6 +1634,6 @@ Nach einem Verkauf druckt der Jahresbericht die letzten drei Jahre ohne das Gesc
 
 Bei den letzten drei ist belegt, dass die beiden Jahre verschieden abgegrenzt sind, nicht aber, wie groß das Geschäft 2022 war. Der Bericht für 2022 nennt es als laufend, und das neu gedruckte Jahr 2023 zeigt sein Gewicht (1.021, 476,6 und 1.305 Mio. USD).
 
-Kimberly-Clark am 29.12.2026 berichtigt (vorher „etwa -0,2“, gerechnet mit der ganzen Sparte von 3.651,0 Mio. USD): Die Meldung an die SEC vom 04.12.2025 druckt 2022 ohne das abgegebene Geschäft, 16.952 statt 20.175 Mio. USD.
+Bei Kimberly-Clark und Global Payments steht in der rechten Spalte der Umsatz für 2022, den die Firma später selbst ohne das Geschäft gedruckt hat (16.952 und 6.828,9 Mio. USD, 8-K vom 04.12.2025 und vom 04.11.2025), nicht das Jahr abzüglich der ganzen Sparte. Bei Global Payments ist diese Reihe für 2023 um 0,6 % niedriger als im Jahresbericht, deshalb „etwa“.
 
 Nicht belegt und deshalb weiter gezeigt: Lionsgate (Starz steckt nicht im ersten Jahr), Penske Automotive und BKV (Zukauf, kein Verkauf), Green Brick (berichtigt sind nur die Jahre ab 2023).

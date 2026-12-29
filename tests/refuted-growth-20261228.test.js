@@ -107,3 +107,16 @@ test('Markel: the report names a firm whose oldest year still stands as first fi
   assert.deepEqual(at('CALY', next, { end: '2023-12-31', revenue: 2133 * M }).map((x) => x.oldBasis), [false], 'no amounts in the row: named as well');
   assert.equal(line(packet('MKL', next, { end: '2023-12-31', revenue: 15803630000 }), '2027-03-01T12:00:00Z').g3 !== null, true);
 });
+
+test('the report: without year ends a row has not ended, the filter just shows no growth; a watched firm without them is named', () => {
+  const h = of('HON'), at = (snaps) => report({ sec: {}, vendor: {}, day: '2027-03-01', snaps: new Map(snaps.map((s) => [s.meta.ticker, s])) }), state = (o) => o.growth.find((g) => g.firm === 'Honeywell').state, none = 'year ends missing, filter shows no growth';
+  const cut = (s, change) => { change(s.annual); return s; }, noList = (a) => { delete a.annualRevEnds; }, noOldest = (a) => { a.annualRevEnds[3] = null; };
+  for (const change of [noList, noOldest]) {
+    const packets = h.listings.map((t) => cut(packet(t, h.newest, h.oldest), change)); assert.equal(state(at(packets)), none);
+    const f = line(packets[0]); assert.equal(f.g3, undefined); assert.ok(!sentences(f).includes(h.reason), 'the filter shows neither the growth nor the sentence of the row');
+  }
+  const [first, ...rest] = h.listings; assert.ok(rest.length);
+  assert.equal(state(at([cut(packet(first, h.newest, h.oldest), noList), ...rest.map((t) => packet(t, h.newest, h.oldest))])), `active for ${rest.join(', ')} only; ${first}: ${none}`);
+  const zd = packet('ZD', { end: '2026-12-31', revenue: 1200 * M }, { end: '2023-12-31', revenue: 1364 * M }); assert.ok(!at([zd]).missing.includes('Ziff Davis'));
+  const open = at([cut(structuredClone(zd), noList)]); assert.deepEqual(open.growthOpen, []); assert.ok(open.missing.includes('Ziff Davis'), open.missing.join(', '));
+});

@@ -34,7 +34,7 @@ The business need not be sold yet. What counts is that the newest year is printe
 The revenue of a whole product line that also holds business that stayed is never given as the amount. A purchase is no reason either: growth by purchase is growth.
 
 ## Days to look
-First on **Monday 01.02.2027**, then every Monday until **01.03.2027** (most annual reports for 2026 appear in these weeks, and most rows end with them). Once more on Monday 23.08.2027 for BILL.
+A person starts the report, nothing starts it by itself. First on **Monday 01.02.2027** (the first Monday of February), then every Monday until mid-April, the last time on **Thursday 15.04.2027**. Most annual reports for 2026 appear in these weeks, and most rows end with them; in 2026 single reports of these firms came as late as 05.03. and reach the packets some days later. Once more on Monday 23.08.2027 for BILL.
 
     node scripts/refuted-figures-report.js --scan
 
@@ -46,6 +46,8 @@ It reads the committed stores and, with `--scan`, the filed data of about 1,700 
 3. The right revenue cannot be worked out: `looked`, with that sentence.
 
 **A firm under "Three-year growth not checked yet":** its business left in 2026 and the annual report for 2026 is in. The years 2024 to 2026 are now without the business, 2023 is as first filed. Open both annual reports, add a `growth` row or an entry in `growthLooked`. A firm already in the growth table comes back here when its newest year has moved on and its new oldest year still stands as first filed ("on the old basis"). `middleYear` and `middleYears` hold the amounts for that comparison. For the nine rows without such amounts the report names the firm in any case and says so. The report only names, the growth is shown until a row is added: on 28.12.2026 this concerned Markel alone, whose packet still had 2023 and 2024 on the old definition.
+
+**"year ends missing, filter shows no growth":** the packet does not say when its years end. The filter then shows neither a growth nor the sentence, and nobody can say whether the row has ended. Look again the next Monday. Watched firms without a year end are named in a line of their own.
 
 **A row that ended:** the new report is read and neither a Yahoo row nor a packet of the listings read still carries the old sum. Nothing to do, the row stays as a record (BILL: see `yearLeg`).
 **"new report, old sum still in …":** nothing to do on the first Monday. The ratios of a packet named there stay empty until the listing is pulled again. Still there a week later: look why the listing is not pulled.

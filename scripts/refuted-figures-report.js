@@ -38,7 +38,7 @@ async function scan(sec, get) {
 
 /**
  * @param {{sec:object, vendor:object, snaps:Map<string,object>, day:string, table?:object, found?:object}} input stores (byCik, byTicker), packets by ticker, run day, firms of scan().
- * @returns {{candidates:object[], rows:object[], growth:object[], growthOpen:object[]}}
+ * @returns {{candidates:object[], rows:object[], growth:object[], growthOpen:object[], missing:string[]}} missing: watched firms whose packets are absent or carry no year end.
  */
 function report({ sec, vendor, snaps, day, table = R.TABLE, found = {} }) {
   const rows = table.rows.map((r) => {
@@ -63,14 +63,20 @@ function report({ sec, vendor, snaps, day, table = R.TABLE, found = {} }) {
     return { caseId: r.caseId, firm: r.firm, listings: r.listings, end: r.end, secEnd: e ? e.end || null : null, state, notes };
   });
   const years = (t) => { const s = snaps.get(t); if (!s) return null; const e = annualPeriodEnds(s, 'annualRev'), v = norm(s, 'annualRev'); return { newest: { end: e[0], revenue: v[0] }, oldest: { end: e[3], revenue: v[3] } }; };
+  // Without both year ends the filter shows no growth at all, with a row or without one (growth3), so nothing can be said about the row either.
+  const undated = (t) => { const y = years(t); return !!y && !(y.newest.end && y.oldest.end); };
   const growth = (table.growth || []).map((r) => {
+    const read = r.listings.filter((t) => snaps.has(t)), noEnds = read.filter(undated), note = 'year ends missing, filter shows no growth';
     const on = r.listings.filter((t) => { const y = years(t); return y && R.refutedGrowth(t, y.newest, y.oldest, table); });
-    return { caseId: r.caseId, firm: r.firm, listings: r.listings, end: r.newest.end, state: !snaps.size ? 'no packets read' : on.length === r.listings.length ? 'active' : on.length ? 'active for ' + on.join(', ') + ' only' : 'ended' };
+    const state = !read.length ? 'no packets read' : noEnds.length === read.length ? note : on.length === r.listings.length ? 'active' : on.length ? 'active for ' + on.join(', ') + ' only' : 'ended';
+    return { caseId: r.caseId, firm: r.firm, listings: r.listings, end: r.newest.end, state: noEnds.length && state !== note ? `${state}; ${noEnds.join(', ')}: ${note}` : state };
   });
   // A business that left this year is gone from the last three years as soon as the next annual report is in, while the fourth stands as first filed.
   // So every firm of the table and of `looked` needs a look at its three-year growth once its new year has arrived.
-  const growthOpen = [...table.rows.map((r) => ({ tickers: r.listings, firm: r.firm, yearEnd: r.yearEnd })), ...(table.looked || []).map((l) => ({ tickers: [l.ticker], firm: l.ticker, yearEnd: l.end }))].flatMap((f) => {
-    const t = f.tickers.find((x) => snaps.has(x)), y = t && years(t); if (!y || !y.newest.end || Date.parse(y.newest.end) - Date.parse(f.yearEnd) <= R.SAME_PERIOD_DAYS * DAY) return [];
+  const watched = [...table.rows.map((r) => ({ tickers: r.listings, firm: r.firm, yearEnd: r.yearEnd })), ...(table.looked || []).map((l) => ({ tickers: [l.ticker], firm: l.ticker, yearEnd: l.end }))];
+  const missing = watched.filter((f) => !f.tickers.some((t) => years(t)?.newest.end)).map((f) => f.firm);
+  const growthOpen = watched.flatMap((f) => {
+    const t = f.tickers.find((x) => years(x)?.newest.end), y = t && years(t); if (!y || !y.newest.end || Date.parse(y.newest.end) - Date.parse(f.yearEnd) <= R.SAME_PERIOD_DAYS * DAY) return [];
     const judged = [...(table.growth || []).filter((r) => r.listings.includes(t)).map((r) => r.newest.end), ...(table.growthLooked || []).filter((l) => l.ticker === t).map((l) => l.end)];
     return judged.some((e) => R.samePeriod(e, y.newest.end)) ? [] : [{ firm: f.firm, ticker: t, newest: y.newest, oldest: y.oldest }];
   });
@@ -82,7 +88,7 @@ function report({ sec, vendor, snaps, day, table = R.TABLE, found = {} }) {
     const printed = twice.filter((m) => R.samePeriod(m.end, y.oldest.end)), old = printed.some((m) => R.near(y.oldest.revenue, m.firstFiled)); // no amount in the row: nothing says which print it is
     if ((old || !printed.length) && !judged.some((e) => R.samePeriod(e, y.newest.end))) growthOpen.push({ firm: r.firm, ticker: t, newest: y.newest, oldest: y.oldest, oldBasis: old });
   }
-  return { candidates: candidates(found, table), rows, growth, growthOpen };
+  return { candidates: candidates(found, table), rows, growth, growthOpen, missing: [...new Set(missing)] };
 }
 
 async function main() {
@@ -107,6 +113,7 @@ async function main() {
   for (const r of out.rows) console.log(`  ${r.firm} [${r.listings.join(', ')}] to ${r.end}: ${r.state}${r.notes.length ? '; ' + r.notes.join('; ') : ''}`);
   console.log(`\nThree-year growth not checked yet (${out.growthOpen.length}): a business left or the revenue was defined anew, and the next annual report is in`);
   for (const g of out.growthOpen) console.log(`  ${g.firm} [${g.ticker}]: ${m(g.newest.revenue)} to ${g.newest.end} against ${m(g.oldest.revenue)} to ${g.oldest.end}${g.oldBasis ? ', which still stands as first filed, on the old basis' : g.oldBasis === false ? ', the row has no amounts to tell on which basis' : ''}`);
+  if (out.missing.length) console.log(`\nNo packet or no year end in it, nothing said about the three-year growth of (${out.missing.length}): ${out.missing.join(', ')}`);
   console.log(`\nThree-year growth, rows of the table (${out.growth.length})`);
   for (const g of out.growth) console.log(`  ${g.firm} [${g.listings.join(', ')}] to ${g.end}: ${g.state}`);
 }
