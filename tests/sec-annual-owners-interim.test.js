@@ -137,6 +137,33 @@ test('repurchased common shares: withheld taxes, other securities and issues', (
 
 /** Balance sheet rows [tag, label, amount]; `field` of the report of 2020. */
 const sheetOf = (sheet, field, other) => flows([], [], field, { sheet, other });
+test('acquisitions under a tag for land are purchases of property or of businesses, with and without their cash (Welltower 10-K 0000766704-25-000009: the 3,525,449 are part of "Total cash invested in real property"; 0000766704-16-000055: 3,364,891)', () => {
+  const LAND = ['PaymentsToAcquireOtherRealEstate', 'PaymentsToAcquireCommercialRealEstate', 'PaymentsToAcquireAndDevelopRealEstate', 'PaymentsToAcquireOilAndGasProperty'];
+  for (const tag of LAND) for (const label of ['Cash disbursed for acquisitions', 'Cash disbursed for acquisitions, net of cash acquired']) assert.equal(bought([tag, label, 3525449]), 'row-of-unclear-meaning', tag + ' ' + label);
+  assert.equal(bought([LAND[0], 'Acquisitions, net of cash acquired', 90], [BOUGHT, 'Acquisition of businesses', 20]), 20);
+  // A business or a name in the label says more than the tag.
+  assert.equal(bought([LAND[3], 'Business acquisitions, net of cash acquired', 90]), 90);
+  assert.equal(bought([LAND[0], 'Acquisition of REIT II, net of cash acquired', 90]), 90);
+  assert.equal(bought(['PaymentsToAcquireIntangibleAssets', 'Acquisitions, net of cash acquired', 90]), 90);
+});
+
+test('property, and what others own of a firm, is no business under a tag for businesses either', () => {
+  for (const label of ['Acquisition of hotel properties, net of cash acquired', 'Property acquisitions, net of cash acquired', 'Acquisition of minerals and overrides', 'Acquisitions of real estate investments, net of cash acquired']) assert.equal(bought([BOUGHT, label, 90]), 'label-and-tag-disagree', label);
+  for (const label of ['Acquisition of a real estate business, net of cash acquired', 'Acquisition of property and casualty company, net of cash acquired']) assert.equal(bought([BOUGHT, label, 90]), 90, label);
+  assert.equal(bought(['PaymentsToAcquireBusinessTwoNetOfCashAcquired', 'Acquisition of minerals and overrides', 90], [BOUGHT, 'Acquisitions of businesses', 20]), 20);
+  for (const label of ['Acquisition of property and businesses, net of cash acquired', 'Acquisitions of businesses and real property', 'Acquisitions of businesses/intangibles', 'Acquisitions and purchases of noncontrolling interests, net of cash acquired', 'Purchases of consolidated and unconsolidated affiliates, net of cash acquired']) assert.equal(bought([BOUGHT, label, 90]), 'together-with-other-purchases', label);
+  // Cash comes only with a firm that is consolidated from then on (Prologis 10-K 0001564590-18-002228).
+  assert.equal(bought(['PaymentsToAcquireBusinessesAndInterestInAffiliates', 'Acquisition of a controlling interest in an unconsolidated venture, net of cash received', 90]), 90);
+  // The cash that came with an interest bought before, or with a firm that has a thing in its name.
+  for (const label of ['Cash acquired in step acquisition of unconsolidated subsidiaries', 'Cash acquired from Santa Teresa Minerals']) assert.equal(bought([BOUGHT, 'Acquisitions of businesses', 90], [CAME, label, 4]), 86, label);
+  const EITHER = 'PaymentsToAcquireBusinessesAndInterestInAffiliates';
+  for (const label of ['Investments in unconsolidated entities', 'Acquisition of non-controlling interest in hospice business']) {
+    assert.equal(bought([EITHER, label, 90]), 'not-on-the-statement', label);
+    assert.equal(bought([BOUGHT, label, 90]), 'label-and-tag-disagree', label);
+    assert.equal(bought(['PaymentsToAcquireBusinessesGross', label, 90], [BOUGHT, 'Acquisitions of businesses', 20]), 20, label);
+  }
+});
+
 test('rows the cut keeps, and rows that count for nothing', () => {
   for (const [statement, tag, own, label, keep] of [['BS', 'Mine', true, 'Minority interest', true], ['BS', NCI, false, 'Others', true], ['BS', 'Mine', true, 'Inventories in hand', false], ['CF', 'Mine', true, 'Dividends paid', true], ['CF', 'Mine', true, 'Purchase of treasury stock', true],
     ['CF', 'Mine', true, 'Change in inventories', false], ['IS', 'Mine', true, 'Dividends per share', false]]) assert.equal(H.isUsefulRow(statement, tag, own, label), keep, label);
@@ -148,6 +175,13 @@ test('rows the cut keeps, and rows that count for nothing', () => {
   assert.equal(bought([BOUGHT, 'Acquisitions', 90], ['ProceedsFromRepaymentOfLoans', 'Business acquisition holdback released', 5], ['Mine', 'Acquisition of property and equipment, net of disposals', 5, 1]), 90);
   assert.equal(paid([DIV, 'Dividends paid', 30], ['ProceedsFromIssuanceOfDebt', 'Financing of dividends', 5], ['IncreaseDecreaseInDividendsPayable', 'Dividends', 5]), 30);
   assert.equal(back([BACK, 'Repurchase of common stock', 80], ['ProceedsFromStockPlans', 'Common shares purchased by employees', 5], ['PaymentsRelatedToTaxWithholdingForShareBasedCompensation', 'Treasury stock acquired', 6], ['Mine', 'Repurchase of senior notes', 7, 1], ['Mine2', 'Repurchase of shares to satisfy tax withholdings', 8, 1], ['Mine3', 'Repurchases of treasury stock and units for tax withholdings', 8, 1]), 80);
+});
+
+test('every row a rule can read is kept by the cut, also one whose label or tag alone shows the thing', () => {
+  const keep = [['PaymentsToAcquireBusinessTwoNetOfCashAcquired', false, 'Van Brunt'], ['PaymentsToAcquireInterestInSubsidiariesAndAffiliates', false, 'Investment in Northern'], ['Mine', true, 'Purchase of cable systems'], ['Mine', true, 'Purchase of Corner, Inc. (see Note 2)'],
+    ['ProceedsFromRepurchaseOfEquity', false, 'Common shares'], ['PaymentsForBusinessAcquisition', true, 'Van Brunt'], ['Mine', true, 'Redemption of shares'], ['Mine', true, 'Shares redeemed']];
+  assert.deepEqual(keep.map((x) => H.isUsefulRow('CF', ...x)), keep.map(() => true));
+  for (const x of [['Mine', true, 'Investment in Northern'], ['Mine', true, 'Purchase of supplies'], ['Mine', true, 'Shares issued']]) assert.equal(H.isUsefulRow('CF', ...x), false, x[2]);
 });
 
 test('repurchased units are the own shares of a partnership, not of a firm with stockholders', () => {

@@ -974,8 +974,22 @@ test('equity without the share of others, current liabilities of a sheet without
   assert.equal(only({}, {}, [TOP, END], 'currentLiabilities'), 'balance-sheet-without-current-items');
 });
 
+test('goodwill that is no running balance (Urban Outfitters 10-K 0000950170-23-011597: "a carrying value after impairment of $48,970 primarily related to the right-of-use assets")', () => {
+  const G = 'Goodwill', at = (y) => [G, null, y + '-12-31', 50 + y - 2020], of = (y, days, extra = []) => report(y, {}, {}, [TOP, END, ...extra], { more: [['Assets', null, (y - 1) + '-12-31', 1000], ...days.map(at)] });
+  const goodwill = (reports) => { const row = run(reports); return row.years.map((x) => x.f.goodwill.v ?? why(row, x.end, 'goodwill')); };
+  const BROKEN = 'only-in-notes-and-not-for-every-balance-sheet';
+  assert.deepEqual(goodwill([of(2020, [2020, 2019]), of(2021, [2020, 2019]), of(2022, [2022])]).slice(0, 3), [BROKEN, BROKEN, BROKEN]);
+  // One of the two alone is a balance: written off and never bought again, bought in the year, or left out by one report only.
+  assert.deepEqual(goodwill([of(2020, [2020, 2019]), of(2021, [2020])]).slice(1, 2), [50]);
+  assert.deepEqual(goodwill([of(2020, [2020]), of(2021, [2021, 2020])]).slice(0, 2), [51, 50]);
+  assert.deepEqual(goodwill([of(2020, [2020, 2019]), of(2021, [2020]), of(2022, [2022, 2021])]).slice(0, 3), [52, 51, 50]);
+  // A balance sheet that names goodwill settles it.
+  assert.equal(goodwill([of(2020, [2020, 2019], [BS('Mine', 'Goodwill and other intangible assets', 20, 1)]), of(2021, [2020]), of(2022, [2022])])[0], 52);
+});
+
 test('rows a caller must keep', () => {
-  const keep = [['BS', 'Mine', true, 'Term loan'], ['BS', 'Mine', true, 'Marketable securities'], ['BS', 'Mine', true, 'Operating lease liabilities'], ['BS', 'Liabilities', false, 'Total liabilities'], ['CF', 'Mine', true, 'Capital expenditures'], ['CF', 'PaymentsForX', false, 'Development of land'], ['IS', 'Mine', true, 'Interest, net'], ['IS', 'Mine', true, 'Cost of fuel']];
+  const keep = [['BS', 'Mine', true, 'Term loan'], ['BS', 'Mine', true, 'Marketable securities'], ['BS', 'Mine', true, 'Operating lease liabilities'], ['BS', 'Liabilities', false, 'Total liabilities'], ['CF', 'Mine', true, 'Capital expenditures'], ['CF', 'PaymentsForX', false, 'Development of land'], ['IS', 'Mine', true, 'Interest, net'], ['IS', 'Mine', true, 'Cost of fuel'], ['IS', 'IncomeLossFromContinuingOperations', false, 'Income from operations'], ['CI', 'Mine', true, 'Total operating income'],
+    ['BS', 'DebtandCapitalLeaseObligations', true, 'Total'], ['BS', 'Mine', true, 'Federal Reserve line of credit']];
   const drop = [['BS', 'Mine', true, 'Inventories'], ['CF', 'ProceedsFromX', false, 'Development of land'], ['CF', 'Mine', true, 'Change in inventories'], ['IS', 'Mine', true, 'Earnings per share']];
   assert.deepEqual([...keep, ...drop].map((x) => H.isUsefulRow(...x)), [...keep.map(() => true), ...drop.map(() => false)]);
 });
