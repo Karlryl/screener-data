@@ -55,7 +55,7 @@ check('a failed step leaves no folder, not even the one of before, and another n
 });
 check('workflow: the steps are those of the daily run in its order, behind a switch of their own that is on before W17_SWITCH', () => {
   const text = fs.readFileSync(path.join(ROOT, '.github/workflows/daily-pull.yml'), 'utf8').replace(/\r\n/g, '\n'), day = text.split(/\n(?= {6}- )/).filter((s) => !/old-sources-files/.test(s)).join('\n');
-  const places = steps('r', 'p').map(([script]) => day.search(new RegExp(`\\bnode ${script.replaceAll('.', '\\.')}(?! --check)`)));
+  const places = steps('p').map(([script]) => day.search(new RegExp(`\\bnode ${script.replaceAll('.', '\\.')}(?! --check)`)));
   assert.ok(places.every((p, i) => p > 0 && (i === 0 || p > places[i - 1])), places.join());
   const value = (k) => new RegExp(`\\n {6}${k}: '([01])'\\n`).exec(text)[1];
   assert.ok(value('W17_SWITCH') === '0' || value('W17_SIDE_FILES') === '1', 'the running measurement would lose its files');

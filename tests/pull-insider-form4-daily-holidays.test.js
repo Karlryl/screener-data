@@ -46,11 +46,12 @@ test('calendar readiness enforces December and January boundaries with a fixed c
 test('calendar records the complete official 2026 EDGAR list and provenance', () => {
   const calendar = JSON.parse(fs.readFileSync(CALENDAR, 'utf8'));
   assert.equal(calendar.source, 'https://www.sec.gov/submit-filings/filer-support-resources/edgar-calendar');
-  assert.equal(calendar.asOf, '2026-11-23');
+  assert.equal(calendar.asOf, '2026-12-30');
   assert.deepEqual(calendar.years['2026'], [
     '20260101', '20260119', '20260216', '20260525', '20260619', '20260703',
-    '20260907', '20261012', '20261111', '20261126', '20261225',
+    '20260907', '20261012', '20261111', '20261126', '20261224', '20261225',
   ]);
+  assert.match(calendar.yearSources['2026'], /edgar-will-be-closed-dec-24-2026/, 'the one-time closure names its own SEC notice');
   for (const [year, dates] of Object.entries(calendar.years)) {
     assert.match(year, /^\d{4}$/);
     assert.ok(Array.isArray(dates));

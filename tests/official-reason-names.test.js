@@ -20,11 +20,12 @@ const PHRASE = / (?:wird|werden) nicht gezeigt/, said = (text, row = {}) => cont
 const unknown = (text) => said(text).filter((e) => /nobody has classed/.test(e.why)).map((e) => e.why);
 
 // Sentences that cannot stand beside an official record, with the proof below. The barrier goes on refusing them.
-const VENDOR_ONLY = ['Umsatzwachstum über drei Jahre', 'EBITDA-Marge und Rule of 40 mit EBITDA'];
+const VENDOR_ONLY = ['EBITDA-Marge und Rule of 40 mit EBITDA'];
 // Places that put a sentence together, or only look for one: how many lines, and which test covers what they write.
 const BUILT = {
   'lib/annual-pairs.js': 7, // "...; Wachstum nicht gezeigt." goes into revGrowthReason, which the barrier holds against the growth itself
   'lib/frozen-close.js': 2, 'lib/official-only.js': 1, 'lib/official-ratios.js': 1, 'lib/shown-growth-hold.js': 2,
+  'lib/refuted-figures.js': 2, 'lib/split-basis.js': 4, // tests/w17-main-20261230.test.js reads what they write
   'lib/mcap-class-sum.js': 1, // the sum of the classes of the vendor; an official market value has another source
   'scripts/feed-fill-guard.js': 2, 'scripts/official-export-check.js': 1, // both only read sentences
   'scripts/write-umsatz-vergleich-export.js': 1, // speaks of a listing that is not on a list, not of a figure
@@ -80,6 +81,6 @@ test('the names lead to the right field: a value beside its own sentence is refu
 test('the barrier stays strict: an unknown name is refused in every sentence, and what only the vendor says stays unknown', () => {
   for (const s of ['Zinsdeckung wird nicht gezeigt, weil es fehlt.', 'P/E und Zinsdeckung werden nicht gezeigt.', 'Die Kursmeldung ist alt. Die Zinsdeckung wird nicht gezeigt.', 'P/E wird nicht gezeigt. Zinsdeckung wird nicht gezeigt.', 'constructor wird nicht gezeigt.']) assert.equal(unknown(s).length, 1, s);
   for (const label of VENDOR_ONLY) assert.ok(unknown(`${label} ${/ und /.test(label) ? 'werden' : 'wird'} nicht gezeigt, weil es fehlt.`).length, label);
-  assert.equal(table.cases.length, 0, 'growth over three years: the sentence needs a case of the table, and with the switch on it has none');
+  assert.equal(table.cases.length, 0, 'a repaired vendor figure needs a case of the table, and with the switch on it has none');
   assert.match(read('scripts/write-rule40-export.js'), /ebitdaMarginReason/); assert.doesNotMatch(read('scripts/write-rule40-export.js'), /(?:\baus\.push|financialDataReasons)[^\n]*EBITDA_GRUND/, 'the EBITDA sentence has a field of its own');
 });

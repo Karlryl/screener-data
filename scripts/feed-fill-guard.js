@@ -146,7 +146,7 @@ function rotstelleFault(field, spot, floors) {
  * @returns {{feed: object, floors: Object<string, number>, rotstellen: object}} Throws when fewer firms than minRows are left.
  */
 function officialPart(feed, rule) {
-  if (!(rule?.minRows > 0)) throw new Error('floors file without the entry amtlich');
+  if (!(rule?.minRows > 0) || !rule.floors) throw new Error('floors file without the entry amtlich');
   const rows = (feed.rows || []).filter((r) => !(r.aus || []).includes(NO_OFFICIAL))
     .map((r) => ({ ...r, aus: (r.aus || []).filter((a) => !/ wird nicht gezeigt, weil /.test(a)) })); // a figure the reports do not prove is a gap, no old quote
   if (rows.length < rule.minRows) throw new Error(`nur ${rows.length} Firmen mit amtlichen Zahlen, erwartet sind mindestens ${rule.minRows}`);
@@ -156,15 +156,15 @@ function officialPart(feed, rule) {
 function main(argv) {
   const value = name => { const i = argv.indexOf(name); return i >= 0 ? argv[i + 1] : undefined; };
   const feedFile = value('--feed');
-  let feed, floors, rotstellen, erklaertMax, fcfAltMax, eingefrorenMax, amtlich;
+  let feed, floors, rotstellen, erklaertMax, fcfAltMax, eingefrorenMax;
   try {
     if (!feedFile) throw new Error('--feed <universum.json> is required');
     feed = JSON.parse(fs.readFileSync(feedFile, 'utf8'));
-    ({ floors, rotstellen = {}, erklaertMax, fcfAltMax, eingefrorenMax, amtlich } = JSON.parse(fs.readFileSync(value('--floors') ?? DEFAULT_FLOORS, 'utf8')));
-    // W17: a feed of official figures is measured on the firms that have them, against floors of its own.
-    if (feed?.figuresSource === 'official') ({ feed, floors, rotstellen } = officialPart(feed, amtlich));
+    ({ floors, rotstellen = {}, erklaertMax, fcfAltMax, eingefrorenMax } = JSON.parse(fs.readFileSync(value('--floors') ?? DEFAULT_FLOORS, 'utf8')));
     if (!floors || typeof floors !== 'object') throw new Error('floors file without a floors object');
     if (!rotstellen || typeof rotstellen !== 'object' || Array.isArray(rotstellen)) throw new Error('rotstellen must be an object');
+    // W17: a feed of official figures is measured on the firms that have them, against floors of its own.
+    if (feed?.figuresSource === 'official') ({ feed, floors, rotstellen } = officialPart(feed, JSON.parse(fs.readFileSync(value('--floors') ?? DEFAULT_FLOORS, 'utf8')).amtlich));
     // At most half: a cap of 100 would let a field hidden on every row pass (the floor sentence needs a row that can show it).
     if (!(Number.isFinite(erklaertMax) && erklaertMax >= 0 && erklaertMax <= 50)) throw new Error('erklaertMax must be a percentage from 0 to 50');
     if (!(Number.isFinite(fcfAltMax) && fcfAltMax >= 0 && fcfAltMax <= 50)) throw new Error('fcfAltMax must be a percentage from 0 to 50');

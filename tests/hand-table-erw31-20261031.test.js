@@ -106,7 +106,7 @@ test('Toppan: the vendor on the issued count is confirmed too; only the named ro
   const issuedWithoutSecond = toppan31();
   issuedWithoutSecond.marketCap.value = VENDOR_31.px * 589412480;
   assert.equal(applyShareCountTable(issuedWithoutSecond, '7911.T', VENDOR_31.px, { '7911.T': rowWithoutSecond }).status, 'stale', 'the second count is what confirms the issued state');
-  assert.deepEqual(Object.entries(loadShareCountTable()).filter(([, r]) => r.alsoRightShares).map(([k]) => k), ['7911.T', 'CSR']); // CSR: with and without partnership units, 22.12.2026
+  assert.deepEqual(Object.entries(loadShareCountTable()).filter(([, r]) => r.alsoRightShares).map(([k]) => k), ['7911.T', 'CSR', '9104.T', 'MSLOF', '6305.T', 'HTCMF', '6465.T', '6507.T', '6490.T']); // CSR: with and without partnership units, 22.12.2026; Japanese splits: with treasury shares, 29.12.2026
   const third = toppan31();
   third.marketCap.value = VENDOR_31.px * 3e9;
   const held = guard.prepareMarketCap(third);

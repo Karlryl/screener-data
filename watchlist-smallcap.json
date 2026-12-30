@@ -8,7 +8,7 @@
     "source": "NASDAQ-Trader nasdaqlisted+otherlisted (full US listing) + Batch-MCap-Vorfilter",
     "note": "Operating-Filterung (R1-R6-artig) erfolgt zur Score-Zeit via smallcapRoute, nicht hier.",
     "builtAt": "2026-07-22T13:08:04.551Z",
-    "count": 495,
+    "count": 500,
     "partial": false
   },
   "stocks": [
@@ -3971,6 +3971,46 @@
       "marketCapUsd": 309827040,
       "added_via": "smallcap-refill",
       "added_at": "2026-12-22T13:47:09.625Z"
+    },
+    {
+      "ticker": "ANL",
+      "yahoo_symbol": "ANL",
+      "name": "Adlai Nortye Group Ltd. - American Depositary Shares",
+      "marketCapUsd": 738000320,
+      "added_via": "smallcap-refill",
+      "added_at": "2026-12-29T14:49:41.137Z"
+    },
+    {
+      "ticker": "JMIA",
+      "yahoo_symbol": "JMIA",
+      "name": "Jumia Technologies AG American Depositary Shares, each representing two Ordinary Shares",
+      "marketCapUsd": 603988800,
+      "added_via": "smallcap-refill",
+      "added_at": "2026-12-29T14:49:41.137Z"
+    },
+    {
+      "ticker": "GSM",
+      "yahoo_symbol": "GSM",
+      "name": "Ferroglobe PLC - Ordinary Shares",
+      "marketCapUsd": 479297216,
+      "added_via": "smallcap-refill",
+      "added_at": "2026-12-29T14:49:41.137Z"
+    },
+    {
+      "ticker": "KEYY",
+      "yahoo_symbol": "KEYY",
+      "name": "Keystone Acquisition Corp. - Class A Ordinary Shares",
+      "marketCapUsd": 384100000,
+      "added_via": "smallcap-refill",
+      "added_at": "2026-12-29T14:49:41.137Z"
+    },
+    {
+      "ticker": "PMTR",
+      "yahoo_symbol": "PMTR",
+      "name": "Perimeter Acquisition Corp. I - Class A Ordinary Shares",
+      "marketCapUsd": 325517280,
+      "added_via": "smallcap-refill",
+      "added_at": "2026-12-29T14:49:41.137Z"
     }
   ],
   "lastReconcile": "2026-12-26T12:44:54.276Z",
@@ -4001,18 +4041,12 @@
       "mcap": 331113760
     }
   ],
-  "lastRefill": "2026-12-22T13:47:09.625Z",
+  "lastRefill": "2026-12-29T14:49:41.137Z",
   "lastRefillAdded": [
-    "AIO",
-    "POET",
-    "OLMA",
-    "BCSS",
-    "BWMX",
-    "KRSP",
-    "DBCA",
-    "EMAT",
-    "JAKK",
-    "OBA",
-    "TROX"
+    "ANL",
+    "JMIA",
+    "GSM",
+    "KEYY",
+    "PMTR"
   ]
 }

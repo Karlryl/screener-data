@@ -1713,6 +1713,14 @@ currency, that the shown distance is at least 3 points too small. The rule is si
 price series is old, a step between two closes is large or the read fails. It does not detect a split or a high that has left the 52 weeks. The validator
 rejects a present `d52` beside this sentence.
 
+**Split basis (29.12.2026, `lib/split-basis.js`):** for a listing with a split row (`oldBasisHigh` in `configs/share-count-hand-table.json`) `d52` is absent while
+the vendor high is still per old share, and `pe`, `fpe` and `dy` are absent when they were pulled on or after the ex-date, each with its own German
+sentence in `aus`. `ps` and `evs` share one sentence as long as both are absent, also after the vendor has corrected its share count. This applies
+from the ex-date on (run day) unless the shown price is proven to be the old one: above `maxQuote`, and with fewer than 1.5 new shares per old one
+also dated before the ex-date. A missing or old quote time, a missing market cap or a passed `reviewBy` change nothing. The validator rejects `pe`,
+`fpe`, `dy` or `d52` beside its sentence. `q4` of the valuation file is absent under the same condition as long as the row exists.
+The contradicted-high rule above reads the closes of the current run (`FINDASH_PRICES_DIR`), the frozen-close rule the store of the checkout.
+
 **Stale-price hold (PR #79, 04.11.2026):** while the market cap is withheld because Yahoo's quote message is older than 7 weekdays
 (`lib/market-cap-guard.js`), `pe`, `fpe`, `dy` and `d52` are absent: they are Yahoo values on the same quote message. Each
 value that would have been shown adds its own German sentence to `aus`, naming the field and the quote day; `peSt` then reads
@@ -2247,3 +2255,9 @@ Revenue, gross profit, operating income and net income of the newest eight quart
 One row per US listing whose newest quarter has revenue and net income from a filing and whose quarter a year before has revenue from a filing; every other listing with its reason. No vendor figure, no score, no rank; no board reads it. Schema `sec-official-view/v1`. The file is absent when it, or the folder `sec/quarters/` it is made from, was not built, did not arrive, or was too small or too old that day: a reader keeps the last good one and says how old it is. When the check refused the content of one of the two, the file is `{"schema":"sec-official-view/v1","withdrawn":true,"asOf":"YYYY-MM-DD","generatedAt":"ISO time"}` without rows: a reader empties its copy. The withdrawal stays published, with its own day and time, until a good list replaces it. Fields, rules and reasons: `docs/w17/amtliche-ansicht.md`.
 
 **27.12.2026, gemeinsame Wachstumssperre:** `lib/shown-growth-hold.js` entscheidet für Boards, Übersicht, Filter und Ausschlussliste anhand des vorbereiteten Datenpakets. Bei `mixed` im bestehenden China-Börsenabgleich oder bei genau minus 100 Prozent aus einer gespeicherten Umsatznull mit widersprechendem Zwölfmonatsumsatz (weniger als 98 Prozent durch die übrigen passenden Quartale erklärt; ohne Zwölfmonatsumsatz genügt ein positives P/S) wird `revGrowthYoYPct` leer. `revGrowthReason` nennt den gemeinsamen deutschen Grund und gewinnt vor einem noch numerischen G31-Vergleich; Wachstumszeiträume und Vergleichswerte werden geleert, `revGrowthBasis` wird `none`. Rule of X entfällt als Begleitwert, der Übersichts-Kennwert nur bei `revenue-badge`; Bruttogewinn und FFO bleiben stehen. Der Filter leert `g` und `r40`, nennt den Grund genau einmal und behält den bisherigen China-Wortlaut einschließlich der Rule-of-40-Variante. Eine schon aus anderem Grund leere Wachstumszahl behält ihren Grund. Die Ausschlussliste bekommt keinen neuen Schlüssel. Die Quellenprüfung erfolgt nach dem Leeren und weist das Feld als fehlend aus.
+
+**28.12.2026, refuted trailing revenue:** listings named in `configs/refuted-figures.json` lose the ratios that divide by a revenue the filings refute, for that period and amount only (`docs/refuted-figures.md`). Since 29.12.2026 `ps`, `evs` and `gm` also stay out while the packet already names another quarter, or none, but its trailing revenue is still exactly the refuted sum. No new key: the filter leaves out `fcf`, `fp`, `r40`, `ps`, `evs` and, for BILL, `gm`, and adds one German sentence to `aus`; boards carry it in `financialDataReasons`.
+
+**28.12.2026, gross margin over a refuted revenue:** Hecla (five listings) and Vistance lose `gm` in the filter for the same reason, with the sentence in `aus`. The filings give 65.3 for Hecla without the sold mine (63.7 with it until the sale) and 44.7 for Vistance.
+
+**28.12.2026, refuted three-year growth:** the filter leaves out `g3` for listings named under `growth` in the same table and adds one sentence to `aus`, beginning with "Umsatzwachstum über drei Jahre wird nicht gezeigt, weil". `g` and every other field stay.

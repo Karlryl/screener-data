@@ -25,6 +25,21 @@ The owner wants company figures from official sources only. Prices, price target
 
 7. **Watchers.** The fill guard measures the firms with official figures against floors of their own (entry `amtlich` in `configs/feed-fill-floors.json`) and turns red below 1,200 firms. The plausibility watcher does not compare market values with a day of the other source, says so (`quellenwechsel: true`), and the comparison list accepts exactly this gap. Rule of 40 takes ranked firms only, so a report not read yet gives no rank there either.
 
+## Rules main brought up to Tag 1707 (30.12.2026)
+With the switch off each of them acts as on main. With it on (`tests/w17-main-20261230.test.js`):
+
+| Rule | Switch on | Why |
+|---|---|---|
+| Refuted three-year growth (`growth` in `configs/refuted-figures.json`) | acts | the proof is a printed amount and the key two filed revenues with their year ends. 24 of the 35 firms have an official record of 2026-12-19 with exactly these two years, and 23 of them showed the refuted growth |
+| Refuted revenue of twelve months (`rows`, same file) | empty | judges the vendor's ratios and the store behind the vendor's margin; the official twelve months have a rule of their own |
+| 52-week high after a split (`lib/split-basis.js`) | acts, without the vendor in the sentence | the high is a price and still comes from the vendor. A listing with name and price only is judged with its exchange rate; only the verdict reaches the row |
+| P/E, forward P/E, dividend yield, P/S and EV/sales after a split (same file) | silent | official ratios are calculated against the price of the day (`toPriceOfDay`), with sentences of their own |
+| Share counts and size holds of the hand table | empty | they repair the vendor's market value |
+| 52-week high against our own closes, with the closes of the current run | acts | both are prices |
+| `lib/scope-detect.js`, the year in `lib/fcf-ttm.js`, `scripts/fcf-ttm-overlay.js`, quarterly earnings in `bewertung.json` | no effect | a report started by hand; an overlay on the vendor's snapshots before they are exchanged; earnings the official file never carries |
+
+The side files of the old sources are built with the switch off, so all rules act there. EDGAR closures from 2026 on stand in `configs/edgar-holidays.json` alone; `lib/filing-deadlines.js` had a list of its own without 2026-12-24.
+
 ## Proof that no vendor figure gets through
 `scripts/official-poison-export.js` copies all 16,155 stored snapshots and changes every number of the vendor that is not a price, a price target or an estimate, and with it dates, texts and verdicts. The whole run (records, folder, scoring, every export file) is then made twice, from the true and from the falsified snapshots, and compared file by file. First full run on 2026-12-25: 102 of 103 files equal; the one other, `filter/universum.json`, differed only in country and region of 122 listings, which the falsification itself had filled. That run had left a part of the vendor numbers unchanged. The stricter run, with every number changed, is NOT done yet; until then this proof is incomplete.
 The other files of the public tree (macro, pull counts, report dates, run state, Rank-IC) were looked at on 2026-12-25: none holds a company figure; `board-history/` holds rank and score of the same boards.

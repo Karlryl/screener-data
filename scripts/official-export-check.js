@@ -184,7 +184,7 @@ function lossYearFits(state, record) {
 // Which figure a reason calls unproven: the reason why a firm has no rank (with the metric that splits its ranking), and the labels of "… wird nicht gezeigt".
 const GROWTH = ['revGrowthYoYPct', 'revGrowthPctUsed', 'g', 'g3', 'r40'], CASH_BRANCHES = ['health-care', 'software-comm-services'];
 const HELD = { 'no-proven-growth': () => GROWTH, 'size-not-proven': () => ['marketCap', 'mc'], 'track-undecided': (board) => (CASH_BRANCHES.includes(board) ? ['fcfMarginPct', 'fcf', 'r40'] : ['ep', 'profitState']) };
-const LABELS = { Umsatzwachstum: GROWTH.slice(0, 3), 'P/E': ['pe'], 'Forward P/E': ['fpe'], 'P/S': ['ps'], 'EV/Sales': ['evs'], Dividendenrendite: ['dy'], 'Rule of 40': ['r40'], 'Abstand zum 52-Wochen-Hoch': ['d52'], 'Abstand zum Allzeithoch': ['ath'],
+const LABELS = { Umsatzwachstum: GROWTH.slice(0, 3), 'Umsatzwachstum über drei Jahre': ['g3'], 'P/E': ['pe'], 'Forward P/E': ['fpe'], 'P/S': ['ps'], 'EV/Sales': ['evs'], Dividendenrendite: ['dy'], 'Rule of 40': ['r40'], 'Abstand zum 52-Wochen-Hoch': ['d52'], 'Abstand zum Allzeithoch': ['ath'],
   'Kursänderung über 12 Monate': ['price12m'], 'Der Börsenwert': ['marketCap', 'mc'],
   // Names other rules write that act on official records too: frozen OTC closes, holds on prices, statements of a former group or withdrawn ones. tests/official-reason-names.test.js takes them from their source.
   Börsenwert: ['marketCap', 'mc'], 'Der Kursvergleich': ['d0', 'c0', 'd1', 'c1'], Ausschüttungsquote: ['po'], Eigenkapitalrendite: ['roe'], Bruttomarge: ['gm'], 'Free-Cash-Flow-Marge': ['fcf', 'fcfMarginPct'] };

@@ -220,6 +220,18 @@ test('an open gap on a day later added as an EDGAR holiday is closed without a r
   assert.match(r.logs.join('\n'), /\[20261225\] index gap closed: EDGAR holiday/);
 });
 
+test('the red run of 30.12.2026: the closed 24.12. is no gap, so an unpublished 29.12. alone is no failure', async () => {
+  const gap = { date: '20261224', firstSeen: '2026-12-29T09:58:40.856Z',
+    attempts: 1, lastStatus: 'open', lastSource: 'none', lastError: 'not listed' };
+  const r = await loadDaily({ now: '2026-12-30T09:45:15Z', cursor: '20261228',
+    listed: [], indexGaps: [gap] }).run();
+  assert.equal(r.exit, 0, r.logs.join('\n'));
+  assert.deepEqual(r.writes.at(-1).indexGaps, []);
+  assert.equal(r.cursor, '20261228', 'the unpublished day stays open for the next run');
+  assert.ok(!indexRequests(r).some(u => u.includes('20261224')));
+  assert.match(r.logs.join('\n'), /\[20261229\] neither form nor company index is in the SEC quarter listing yet/);
+});
+
 test('an original or older 4/A caught up after a newer 4/A never undoes the amendment', async () => {
   const amended = () => [Object.assign(txn()[0], { transactionShares: 120 })];
   const first = await loadDaily({ now: '2026-12-10T17:00:00Z', cursor: '20261204', formType: '4/A',
