@@ -111,7 +111,7 @@ Twelve firms enter the list. Each amount was read on the printed page (million U
 
 The list then has 1,509 rows, 1,493 with growth.
 
-**If this arrives after the first run of the job, give both caches a new key**, so that the start states are read again. (Done on 2026-12-28, last with `READER = 4` and start states of that number.)
+**If this arrives after the first run of the job, give both caches a new key**, so that the start states are read again. (Done on 2026-12-28 and again on 2026-12-30 with `READER = 5`; the start states have to carry the same number.)
 
 Known and still open, each small or a question of rule: BKV (tax credits, 0.7 %), EOG's quarter to 2025-06-30 (about 0.3 %), "Total revenues" that openly holds gains on sold assets (IEP, WLFC, HASI) or other income (GATX, EPR, OHI).
 

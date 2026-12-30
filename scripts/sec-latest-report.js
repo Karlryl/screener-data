@@ -32,8 +32,8 @@ const { writeFolder } = require('./write-sec-quarter-series.js');
  * every firm is then read again and has neither row nor quarters until that, whatever a kept state holds. Give the seed and the cache keys the new number too, or the first day has none.
  * 2: net income before the claims of the preferred holders (reading of 2026-12-28). 3: the statement alone proves it, and no older amount speaks for one a later
  * filing contradicts (second reading, same day). 4: every row beside net income has to be of a known kind and the sums have to close; an older quarter needs one
- * single filing that confirms it (third reading, same day). */
-const READER = 4;
+ * single filing that confirms it (third reading, same day). 5: the page has to add up to the net income as well, whatever its rows are called (fourth reading, 2026-12-30). */
+const READER = 5;
 /** Raise it when lib/sec-business-exits.js changes: until a firm's own list was looked at under this version it has no row. */
 const DEALS = 3;
 const STATE = 'sec-latest-report-state/v1', SPACING_MS = 250, DAY = 86400000, STOP_AFTER = 5;

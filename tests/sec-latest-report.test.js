@@ -188,7 +188,7 @@ test('a name that belongs to another line gives no row', async () => {
     assert.deepEqual([read(undefined).reason, read('before-preferred-dividends').row?.netIncome.label], ['net-income-not-clean', some]);
   } finally { official.officialStatements = real; require.cache[at] = loaded; }
   const whole = 'Net income from continuing and discontinued operations', change = (url, body) => (url.endsWith('R2.htm') ? body.replace('>Net income<', '>' + whole + '<') : body);
-  assert.equal(file((await run(null, '2026-12-19', sec({ filed: [TEN_K, TEN_Q], change }))).state, '2026-12-19').row.netIncome.label, whole);
+  assert.equal(file((await run(null, '2026-12-19', sec({ filed: [TEN_K, TEN_Q], change }))).state, '2026-12-19').why, 'net-income-not-clean', 'a profit by business, whichever: on no list of whole profits');
 });
 
 test('a firm the index names has no row until its own list shows that filing', async () => {

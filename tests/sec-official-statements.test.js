@@ -278,7 +278,7 @@ const withPages = (filings, more = {}) => {
   return officialStatements({ facts: { 'us-gaap': gaap } }, { asOf: DAY, prints });
 };
 test('a parents profit proven on the page stands, although the filing gives the profit of all as the parents for the nine months (Curbline)', () => {
-  const at = (q, y) => ({ '202509|3': q, '202509|9': y }), rows = [['Revenues', 'Revenue', at(900, 2700)], ['CostsAndExpenses', 'Costs and expenses', at(800, 2400)], ['ProfitLoss', 'Net income', at(100, 300)], ['NetIncomeLossAttributableToNoncontrollingInterest', 'Less: noncontrolling interests', at(8, 24)], ['NetIncomeLossAvailableToCommonStockholdersBasic', 'Net income attributable to the company', at(92, 276)]];
+  const at = (q, y) => ({ '202509|3': q, '202509|9': y }), rows = [['Revenues', 'Revenue', at(900, 2700)], ['CostsAndExpenses', 'Total costs and expenses', at(800, 2400)], ['ProfitLoss', 'Net income', at(100, 300)], ['NetIncomeLossAttributableToNoncontrollingInterest', 'Less: noncontrolling interests', at(8, 24)], ['NetIncomeLossAvailableToCommonStockholdersBasic', 'Net income attributable to the company', at(92, 276)]];
   const read = (more) => { const c = row(withPages({ q: { filed: '2025-11-03', end: '2025-09-30', rows } }, more), '2025-09-30').netIncome; return c.value ?? c.reason; };
   assert.deepEqual([read({}), read({ NetIncomeLoss: [{ accn: 'q', form: '10-Q', filed: '2025-11-03', start: '2025-01-01', end: '2025-09-30', val: 300 }] })], [92, 92]);
 });

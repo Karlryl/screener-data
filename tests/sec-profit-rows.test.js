@@ -1,11 +1,11 @@
 'use strict';
-// tests/sec-profit-rows.test.js: the closed list of rows between the profit of all and earnings per share (lib/sec-profit-rows.js, W17 step 2l). What is on no list empties the field.
+// tests/sec-profit-rows.test.js: the first gate before a net income, the closed list of rows between the profit of all and earnings per share (lib/sec-profit-rows.js, W17 step 2l). What is on no list empties the field.
 const test = require('node:test'), assert = require('node:assert/strict');
 const { namesOf, rowReader, NOT_KNOWN, NO_SUM } = require('../lib/sec-profit-rows.js'), { printedLines } = require('../lib/sec-printed-lines.js');
 const { latestReport } = require('../lib/sec-latest-report.js'), { readSeries } = require('../lib/sec-quarter-series.js');
 
-const KEY = '202609|3', M = 1e6, ALL = 'us-gaap:ProfitLoss', NI = 'us-gaap:NetIncomeLoss', COMMON = 'us-gaap:NetIncomeLossAvailableToCommonStockholdersBasic', DILUTED = 'us-gaap:NetIncomeLossAvailableToCommonStockholdersDiluted', MIN = 'us-gaap:NetIncomeLossAttributableToNoncontrollingInterest', PREF = 'us-gaap:PreferredStockDividendsIncomeStatementImpact', TAX = 'us-gaap:IncomeTaxExpenseBenefit';
-const table = (rows) => [['us-gaap:Revenues', 'Revenues', 9000], [TAX, 'Income tax expense', 7], ...rows].map(([concept, label, v]) => ({ concept, label, values: v === null ? {} : { [KEY]: v * M } }));
+const KEY = '202609|3', M = 1e6, ALL = 'us-gaap:ProfitLoss', NI = 'us-gaap:NetIncomeLoss', COMMON = 'us-gaap:NetIncomeLossAvailableToCommonStockholdersBasic', DILUTED = 'us-gaap:NetIncomeLossAvailableToCommonStockholdersDiluted', MIN = 'us-gaap:NetIncomeLossAttributableToNoncontrollingInterest', PREF = 'us-gaap:PreferredStockDividendsIncomeStatementImpact', TAX = 'us-gaap:IncomeTaxExpenseBenefit', PRETAX = 'us-gaap:IncomeLossFromContinuingOperationsBeforeIncomeTaxesExtraordinaryItemsNoncontrollingInterest';
+const table = (rows) => [['us-gaap:Revenues', 'Revenues', 9000], ...(rows.some(([c]) => c === TAX) ? [] : [[TAX, 'Income tax expense', 7]]), ...rows].map(([concept, label, v]) => ({ concept, label, values: v === null ? {} : { [KEY]: v * M } }));
 /** The amount shown for such a page, or the reason of the empty field. */
 const net = (rows, names = ['X Inc.']) => { const a = printedLines([{ kind: 'income', tol: 0.5 * M, rows: table(rows) }], [], undefined, names)('netIncome', KEY); return a.rows ? a.rows[0].values[KEY] / M : a.reason; };
 const kinds = (names, rows) => rows.map(([concept, label]) => rowReader(names).kind({ concept: concept.includes(':') ? concept : 'us-gaap:' + concept, label }));
@@ -49,9 +49,8 @@ test('a row on no list empties the field, wherever it stands between the last co
   assert.equal(net(page([...strange.slice(0, 2), 0], 2)), 90, 'a row of nothing takes nothing');
   assert.equal(net(page([...strange.slice(0, 2), null], 2)), 90, 'nor does a heading');
   // Without a profit of all, whatever stands between the last cost and the figure has to be a known cost.
-  const after = (label, name) => net([['own:G', label, 5], [NI, name, 90]]);
-  assert.deepEqual([after('Gain on sale of business', 'Net income attributable to the Company'), after('Release of the reserve', 'Net income attributable to the Company')], [90, NOT_KNOWN]);
-  assert.deepEqual([after('Release of the reserve', 'Net income'), after('Reserve for members', 'Net income')], [90, NOT_KNOWN], 'above the profit of all only what speaks of holders can be a share');
+  const after = (label, name) => net([[PRETAX, 'Income before income taxes', 92], [TAX, 'Income tax expense', 7], ['own:G', label, 5], [NI, name, 90]]);
+  for (const name of ['Net income', 'Net income attributable to the Company']) assert.deepEqual(['Gain on sale of business', 'Release of the reserve', 'Reserve for members'].map((l) => after(l, name)), [90, NOT_KNOWN, NOT_KNOWN], name);
   // Millrose, first quarter of 2025, and Codex's third reading: units of its own together with the minorities, a slash that is no second owner.
   assert.equal(net([[NI, 'Net income (loss)', 39.806], ['own:AdjustmentForExpensesFromPreSpinPeriods', 'Adjustment for expenses from pre-spin periods', 24.96], [COMMON, 'Net income attributable to Millrose Properties, Inc. common shareholders', 64.766]], ['Millrose Properties, Inc.']), NOT_KNOWN);
   assert.deepEqual([net([[ALL, 'Net income', 137], ['own:Both', 'Noncontrolling interests and preferred unit distributions', 30], [NI, 'Net income attributable to the Company', 107]]), typeof net([[ALL, 'Net income', 150], [NI, 'Net income / loss attributable to predecessor prior to IPO', 110]])], [NOT_KNOWN, 'string']);
@@ -64,16 +63,17 @@ test('the known rows have to add up', () => {
   assert.deepEqual([net([all(100), min(4), ['own:B', 'Net income attributable to redeemable noncontrolling interests', 6], [MIN, 'Total net income attributable to noncontrolling interests', 10], co(90)]), net([all(100), min(10), ['own:B', 'Net income attributable to redeemable noncontrolling interests', 30], co(90)])], [90, NO_SUM]);
   // AECOM: the share of others by business and as a whole.
   assert.equal(net([all(100), ['us-gaap:IncomeLossFromContinuingOperationsAttributableToNoncontrollingEntity', 'Net income attributable to noncontrolling interests from continuing operations', 10], [MIN, 'Net income attributable to noncontrolling interests', 10], co(90)]), 90);
-  // What the common holders get is less, and no row says why (State Street, Synchrony): it could be the share of others. Named after the parent, the figure says itself whose it is.
-  assert.deepEqual([net([all(1090, NI), common(1030)]), net([all(1090, NI), pref(60), common(1030)]), net([co(1090), common(1030)])], [NO_SUM, 1090, 1090]);
-  // Nucor: the parent's profit below that of all and nothing else, as before. With other rows on the way the difference needs a name.
-  assert.deepEqual([net([all(100), co(90)]), net([all(100), co(90), pref(5), common(85)])], [90, NO_SUM]);
-  // Business given up is nobody's share.
-  assert.equal(net([['us-gaap:IncomeLossFromContinuingOperations', 'Net income from continuing operations', 100], ['us-gaap:IncomeLossFromDiscontinuedOperationsNetOfTax', 'Loss from discontinued operations, net of tax', -5], common(95, NI)]), 95);
+  // What the common holders get is less, and no row says why (State Street, Synchrony): it could be the share of others. Nor does the name of the parent say it, as long as no row prints what all holders earned.
+  assert.deepEqual([net([all(1090, NI), common(1030)]), net([all(1090, NI), pref(60), common(1030)]), net([co(1090), common(1030)])], [NO_SUM, 1090, NO_SUM]);
+  // Nucor, some quarters: the parent's profit below that of all, and no row for the difference.
+  assert.deepEqual([net([all(100), co(90)]), net([all(100), co(90), pref(5), common(85)])], [NO_SUM, NO_SUM]);
+  // Business given up is nobody's share, but the total of both parts is only proven from the profit before tax (CRH and RTX print none of all holders).
+  const parts = [['us-gaap:IncomeLossFromContinuingOperations', 'Net income from continuing operations', 100], ['us-gaap:IncomeLossFromDiscontinuedOperationsNetOfTax', 'Loss from discontinued operations, net of tax', -5], common(95, NI)];
+  assert.deepEqual([net([[PRETAX, 'Income before income taxes', 107], [TAX, 'Income tax expense', 7], ...parts]), net(parts)], [95, NO_SUM]);
   // A claim above the figure that leads to it as well as the minorities do.
   assert.equal(net([all(100), min(10), ['own:R', 'Earnings allocated to restricted stock', 10], co(90)]), NO_SUM);
   // Minorities whose interest is raised to its redemption value, and no row for what they earn.
-  assert.deepEqual(['Net income', 'Net income attributable to the Company'].map((l) => net([[NI, l, 100], ['own:R', 'Accretion of redeemable noncontrolling interests', 10], common(90)])), ['profit-before-minorities', 100]);
+  assert.deepEqual(['Net income', 'Net income attributable to the Company'].map((l) => net([[PRETAX, 'Income before income taxes', 107], [TAX, 'Income tax expense', 7], [NI, l, 100], ['own:R', 'Accretion of redeemable noncontrolling interests', 10], common(90)])), ['profit-before-minorities', 100]);
   // Two claims, and a rest one of them does not explain.
   assert.deepEqual([net([all(100, NI), pref(5), common(95)]), net([all(100, NI), pref(5), common(80)])], [100, NO_SUM]);
   // A higher profit beside a claim: then the figure is the rest after it, whatever its name.

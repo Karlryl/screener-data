@@ -126,13 +126,24 @@ function questions(facts, official) {
 
 function readGz(file) { return JSON.parse(zlib.gunzipSync(fs.readFileSync(file)).toString('utf8')); }
 
-/** The filings of a firm that companyfacts leaves out and that were fetched as XBRL instances. */
+const leftOut = new Set();
+/**
+ * The filings of a firm that companyfacts leaves out and that were fetched as XBRL instances. A correction without a figure of its own (Brunswick, 10-K/A of March 2020)
+ * is left out and named on the error output, once per run; the report it corrects keeps its figures, as in the daily step (ownFacts). Any other filing without one is an error.
+ */
 function cachedInstances(dir, cik) {
   const folder = dir && path.join(dir, cik);
   if (!folder || !fs.existsSync(folder)) return [];
-  return fs.readdirSync(folder).filter((n) => n.endsWith('.json')).sort().map((n) => {
+  return fs.readdirSync(folder).filter((n) => n.endsWith('.json')).sort().flatMap((n) => {
     const filing = JSON.parse(fs.readFileSync(path.join(folder, n), 'utf8'));
-    return { accn: filing.accn, ...readInstance(zlib.gunzipSync(fs.readFileSync(path.join(folder, filing.accn + '.xml.gz'))).toString('utf8'), filing) };
+    try {
+      return [{ accn: filing.accn, ...readInstance(zlib.gunzipSync(fs.readFileSync(path.join(folder, filing.accn + '.xml.gz'))).toString('utf8'), filing) }];
+    } catch (e) {
+      if (e.code !== 'NO_OWN_FACTS' || !/\/A$/.test(filing.form)) throw e;
+      if (!leftOut.has(filing.accn)) console.error('[sec-official-report] left out: ' + filing.form + ' ' + filing.accn + ' of CIK ' + cik + ' has no figure of its own, the report it corrects keeps its figures');
+      leftOut.add(filing.accn);
+      return [];
+    }
   });
 }
 

@@ -22,6 +22,8 @@ const CLAIMS = [['us-gaap:PreferredStockDividendsIncomeStatementImpact', 'Prefer
 const STRANGE = [['own:SeriesA', 'Distributions to Series A holders'], ['own:Holders', 'Amounts due to certain holders'], ['own:Mixed', 'Noncontrolling interests and preferred unit distributions'], ['own:Mixed', 'Dividends on preferred stock and noncontrolling interests'], ['own:Two', 'Distributions to common and preferred stockholders'], ['own:Spin', 'Adjustment for expenses from pre-spin periods'], ['own:Slash', 'Predecessor / noncontrolling interests'], ['us-gaap:NetIncomeLossAttributableToNoncontrollingInterest', 'Less: earnings on preferred stock, after tax'], ['own:Sub', 'Less: preferred dividends of subsidiaries'], ['own:Profit', 'Net income attributable to Other Holdings LLC']];
 /** Names nobody has read before: one word of the second list makes them strange, whatever stands beside it. */
 const WORDS = 'net income of the other holders share allocation interest participation continuing members preferred noncontrolling units adjustment series period owners'.split(' '), UNREAD = ['tracking', 'legacy', 'program', 'tranche', 'founders', 'sponsor', 'levy'];
+/** Filed concepts under which a row above the first profit looks like a cost, a tax, a figure per share or nothing at all (fourth blind reading). */
+const DISGUISE = ['us-gaap:IncomeTaxExpenseBenefit', 'us-gaap:PreferredStockDividendsPerShareDeclared', 'us-gaap:EarningsPerShareBasic', 'us-gaap:InterestExpense', 'us-gaap:CostsAndExpenses', 'us-gaap:OperatingIncomeLoss', 'us-gaap:GainLossOnSaleOfProperties', 'us-gaap:OtherComprehensiveIncomeLossNetOfTax', 'us-gaap:IncomeLossFromContinuingOperations', 'own:Row'];
 const COMMON = ['Net income attributable to common stockholders', 'Net income (loss) available to common shareholders', 'NET INCOME ATTRIBUTABLE TO COMMON UNITS AND IDRs'], COMPANY = ['Net income attributable to the Company', 'Net income (loss) attributable to X Inc.', 'Net income', 'Owners of the Company'];
 
 const NAMED = COMPANY.filter((l) => l !== 'Net income');
@@ -36,9 +38,9 @@ function statement(seed) {
   const claims = d.mix(CLAIMS).slice(0, d.one([0, 0, 1, 1, 2, 3])).map((r) => [...r, Math.abs(small())]), nameless = d.chance(0.15) ? [[...(d.chance(0.5) ? d.one(STRANGE) : ['own:Words', d.mix([d.one(UNREAD), ...d.mix(WORDS).slice(0, d.int(1, 4))]).join(' ')]), Math.abs(small())]] : [], theirs = nameless.map((r) => d.one([0, 0, r[2], d.int(0, r[2])])); // what of it belongs to others, and is no claim on the parent
   const sum = (rows) => rows.reduce((s, r) => s + r[2], 0), parent = total - sum(others) - sum(earlier) - theirs.reduce((s, v) => s + v, 0), rest = total - sum(others) - sum(earlier) - sum(claims) - sum(nameless);
   const line = ([concept, label, v]) => [concept, written(d, label), printedAs(v)], tags = d.mix(['us-gaap:NetIncomeLoss', 'us-gaap:NetIncomeLossAvailableToCommonStockholdersBasic', 'own:Profit', 'own:Rest']);
-  const taken = claims.length + nameless.length > 0, showsParent = !taken || d.chance(0.4), rows = [['us-gaap:Revenues', 'Revenues', 900], ...(d.chance(0.5) ? [['us-gaap:IncomeTaxExpenseBenefit', 'Income tax expense', 7]] : []), [d.one(['us-gaap:ProfitLoss', 'us-gaap:ProfitLoss', 'own:All', 'us-gaap:IncomeLossFromContinuingOperationsIncludingPortionAttributableToNoncontrollingInterest']), 'Net income', total]];
+  const taken = claims.length + nameless.length > 0, showsParent = !taken || d.chance(0.4), rows = [['us-gaap:Revenues', 'Revenues', 900], d.chance(0.5) ? ['us-gaap:IncomeTaxExpenseBenefit', 'Income tax expense', 7] : ['us-gaap:OperatingIncomeLoss', 'Operating income', 100], [d.one(['us-gaap:ProfitLoss', 'us-gaap:ProfitLoss', 'own:All', 'us-gaap:IncomeLossFromContinuingOperationsIncludingPortionAttributableToNoncontrollingInterest']), 'Net income', total]];
   const plain = !taken && !others.length && !earlier.length && d.chance(0.5); let filed = null; const profit = (tag, label, v) => { rows.push([tag, written(d, label), v]); if (tag === 'us-gaap:NetIncomeLoss' || (filed === null && d.chance(0.5))) filed = v; };
-  if (plain) { filed = total; rows.splice(1, 0, ['us-gaap:CostsAndExpenses', 'Costs and expenses', 800]); } // one profit, printed once
+  if (plain) { filed = total; rows.splice(1, 0, ['us-gaap:CostsAndExpenses', 'Total costs and expenses', 800]); } // one profit, printed once
   else if (showsParent) { rows.push(...d.mix([...others, ...earlier]).map(line)); profit(tags[0], d.one(taken ? NAMED : [...NAMED, ...COMMON]), parent); rows.push(...d.mix([...claims, ...nameless]).map(line)); }
   else rows.push(...d.mix([...others, ...earlier, ...claims, ...nameless]).map(line));
   // A row after claims nobody can recognise is one the name gives away; under a neutral name the page itself is misleading.
@@ -50,8 +52,11 @@ function statement(seed) {
     if (d.chance(0.2)) rows.splice(d.int(first + 1, rows.length), 0, ['us-gaap:NetIncomeLossAttributableToParentAbstract', d.one(['Net income attributable to:', 'Amounts attributable to common stockholders:', 'Less:']), null]); // a heading
     if (d.chance(0.3)) rows.push(['us-gaap:EarningsPerShareBasic', 'Basic (in dollars per share)', 1 / M], ...(d.chance(0.3) ? [[...d.one(STRANGE), 7]] : [])); // what follows the earnings per share is another table
   }
+  // A share somebody gets before the first profit is printed: the page no longer shows what was earned before it.
+  const before = d.chance(0.15) ? [d.one(DISGUISE), d.one([...STRANGE, ...CLAIMS, ...EARLIER, ['', 'Entitlement of the ' + d.one(UNREAD)], ['', d.one(UNREAD) + ' share of gain on sale']])[1], d.int(2, 20)] : null;
+  if (before) rows.splice(first, 0, before);
   if (filed === null) filed = rows.find((r) => r[0] === 'us-gaap:NetIncomeLoss')?.[2] ?? null;
-  return { parent, filed, plain, open, rows: rows.map(amount) };
+  return { parent, filed, plain: plain && !before, open: open || !!before, rows: rows.map(amount) };
 }
 
 /** What the box and the quarter series publish of such a page, by their own whole way from the filed facts. */
@@ -75,7 +80,7 @@ test('net income is the profit of the parent before its preferred claims, or emp
     if (a.rows) { shown++; if (!s.plain) among++; assert.ok(Math.abs(a.rows.reduce((t, r) => t + r.values[KEY], 0) - s.parent * M) <= M, 'the reader shows ' + a.rows[0].values[KEY] / M + ', ' + say()); }
     if (seed % 5 === 0) for (const v of published(s)) { out++; assert.ok(Math.abs(v - s.parent * M) <= M, 'published ' + v / M + ', ' + say()); }
   }
-  assert.ok(shown > SEEDS / 5 && among > SEEDS / 20 && out > SEEDS / 40, `only ${shown} read, ${among} of them among other rows, and ${out} published of ${SEEDS}: the test proves little`);
+  assert.ok(shown > SEEDS / 8 && among > SEEDS / 20 && out > SEEDS / 40, `only ${shown} read, ${among} of them among other rows, and ${out} published of ${SEEDS}: the test proves little`);
 });
 
 const SPAN = { q1: ['2025-01-01', '2025-03-31'], q2: ['2025-04-01', '2025-06-30'], q3: ['2025-07-01', '2025-09-30'], q4: ['2025-10-01', '2025-12-31'], h1: ['2025-01-01', '2025-06-30'], m9: ['2025-01-01', '2025-09-30'], year: ['2025-01-01', '2025-12-31'], n1: ['2026-01-01', '2026-03-31'], n2: ['2026-04-01', '2026-06-30'], n3: ['2026-07-01', '2026-09-30'], nh: ['2026-01-01', '2026-06-30'], n9: ['2026-01-01', '2026-09-30'] };

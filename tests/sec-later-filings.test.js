@@ -232,6 +232,14 @@ test('a fourth quarter from the profit of all less nine months of the shareholde
   assert.deepEqual(after([q4], facts(...own, ['ProfitLoss', 'k', 'year', 527 * M], ['ProfitLoss', 'a3', 'm9', 427 * M]), 'netIncome'), [101 * M], 'a share within the rounding (Astec, Owens Corning)');
 });
 
+test('a figure its own statement does not prove still counts in the sums of its neighbours (BXP 2025: 61.177, 88.977 and -121.712 make 28.442, the nine months are 28.450)', () => {
+  const NI = 'NetIncomeLoss', shown = [['q1', 'a1', 61177], ['q2', 'a2', 88977], ['q3', 'a3', -121712]].map(([p, accn, v]) => printed(p, accn, v * K, NI)), why = 'end-of-costs-not-on-statement';
+  const filed = facts([NI, 'a1', 'q1', 61177 * K], [NI, 'a2', 'q2', 88977 * K], [NI, 'a2', 'h1', 150161 * K], [NI, 'a3', 'q3', -121712 * K], [NI, 'a3', 'm9', 28450 * K], [NI, 'b1', 'q1', 61177 * K], [NI, 'b2', 'q2', 88977 * K], [NI, 'b2', 'h1', 150161 * K], [NI, 'b3', 'q3', -121712 * K], [NI, 'b3', 'm9', 28450 * K]);
+  const refused = (i) => shown.map((c, j) => (i === j ? { value: null, reason: why, end: c.end, held: c } : c));
+  assert.deepEqual(after(shown, filed, 'netIncome'), [SUM, SUM, -121712 * K], 'the third quarter is filed again unchanged a year later');
+  assert.deepEqual([0, 1, 2].map((i) => after(refused(i), filed, 'netIncome')), [[why, SUM, -121712 * K], [SUM, why, -121712 * K], [SUM, SUM, why]], 'left out, its place is filled with 61.184, the half year less the newest quarter, and the neighbour would stand');
+});
+
 test('a record without figures, without quarters or without a contradiction is given back as it is', () => {
   for (const r of [{ status: 'files-20-F' }, { status: 'ok', quarters: [] }, { status: 'ok', currency: 'USD', quarters: [{ end: '2026-06-30', revenue: { value: null, reason: 'x' } }] }]) assert.equal(withoutContradicted(r, null, REPORTS, ['revenue']), r);
 });
