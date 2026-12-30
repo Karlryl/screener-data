@@ -192,6 +192,8 @@ test('52-week distance clamps small new highs and flags implausible scale differ
     const copy = structuredClone(snapshots);
     copy[0].price.regularMarketPrice = price;
     copy[0].metrics.fiftyTwoWeekHigh.value = high;
+    // The high is as new as the price here; an older one: tests/high52-check.test.js (30.12.2026).
+    copy[0].metrics.fiftyTwoWeekHigh.asOf = copy[0].marketCap.regularMarketTime = generatedAt;
     const row = make(copy).rows.find(r => r.t === 'PAY');
     assert.equal(row.d52, expected);
     assert.equal(row.aus.includes('d52-implausible'), implausible);

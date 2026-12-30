@@ -43,7 +43,7 @@ const SCHEMA = 'findash-export/v1';
 const MAX_BYTES = 8_000_000;
 const ATH_RESEED = 'Abstand zum Allzeithoch wird nicht gezeigt, weil die alten Kurse dafür erst neu geprüft werden müssen.';
 const { evProof, evUntested, evImpossible } = require('../lib/ev-proof.js');
-const { loadContradictedHighs, HIGH_CONTRADICTED } = require('../lib/high52-check.js'); // interim until PR #264
+const { loadContradictedHighs, highOlderThanPrice, HIGH_CONTRADICTED, HIGH_OLDER } = require('../lib/high52-check.js'); // interim until PR #264
 const { splitBasisGaps, splitGapKey } = require('../lib/split-basis.js');
 const ROW_KEYS = 't n b sc rk c rg s mc g g3 ps evs pe peSt fpe dy dySt po roe fcf fp fq r40 gm d52 ath asOf aus np evsSt'.split(' ');
 const NUMBER_KEYS = 'sc rk mc g g3 ps evs pe fpe dy po roe fcf r40 gm d52 ath'.split(' ');
@@ -445,7 +445,7 @@ function buildUniverse({ snapshots, boards = new Map(), excluded = new Map(), at
       // The prior gate prevents ruleOfX from silently falling back to growth alone.
       r40: eligible.has(snapshot) ? round(ruleOfX(snapshot, 1, true, growthBounds)) : null,
       gm: grossMargin === 0 || gmBad ? null : round(grossMargin),
-      // A slightly newer price may exceed the high; implausible scale differences stay missing.
+      // A price above the high is cut to 0 here; the 0 is withheld below when the high is the older of the two; implausible scale differences stay missing.
       d52: zeige('Abstand zum 52-Wochen-Hoch', highRatio !== null && !highImplausible ? round(Math.min(0, (highRatio - 1) * 100)) : null),
       ath: athAlt ? null : round(ath?.distancePct), asOf: dates.length ? new Date(dates[0]).toISOString().slice(0, 10) : null,
       aus: [...new Set(aus)],
@@ -465,6 +465,11 @@ function buildUniverse({ snapshots, boards = new Map(), excluded = new Map(), at
     if (row.d52 !== null && row.d52 !== undefined && contradictedHighs.has(ticker)) {
       row.d52 = null;
       row.aus.push(HIGH_CONTRADICTED);
+    }
+    // 30.12.2026: a price at or above an older high proves no 0 %, only that the high is out of date.
+    if (row.d52 === 0 && highOlderThanPrice(snapshot)) {
+      row.d52 = null;
+      row.aus.push(HIGH_OLDER);
     }
     // The np label is set after the holds, so it never names a growth or FCF period whose value the row no longer shows.
     // Date bound: the run's data day (RUN_DATE_UTC), the same as the board writers.
@@ -534,7 +539,7 @@ function validateUniverse(feed, bytes) {
     if (row.aus.includes('ev-negativ') && row.evs != null) errors.push(where + ': inconsistent ev reason');
     if (row.d52 != null && (row.d52 < -100 || row.d52 > 0)) errors.push(where + ': invalid d52');
     if (row.aus.includes('d52-implausible') && row.d52 != null) errors.push(where + ': inconsistent d52 reason');
-    if (row.aus.includes(HIGH_CONTRADICTED) && row.d52 != null) errors.push(where + ': d52 beside a contradicted 52-week high');
+    if ((row.aus.includes(HIGH_CONTRADICTED) || row.aus.includes(HIGH_OLDER)) && row.d52 != null) errors.push(where + ': d52 beside a contradicted 52-week high');
     if (row.aus.some(a => row[splitGapKey(a)] != null)) errors.push(where + ': figure per old share beside its split reason');
     // A stale-price hold empties every value that rests on the same Yahoo quote message.
     if (row.aus.some(a => a.endsWith(STALE_PRICE_RETURN)) && ['pe', 'fpe', 'dy', 'd52'].some(k => row[k] != null)) errors.push(where + ': price-dependent value beside a stale quote hold');
