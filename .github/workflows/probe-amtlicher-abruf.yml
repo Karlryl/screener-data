@@ -1,0 +1,89 @@
+# Stage A of a trial: does the reader of the official store get on with SEC from a GitHub runner? Reads only, never merged.
+# Its one output is an artifact with a report. Plan and proof of no side effects: held by the lane amtlich28.
+name: Probe official store (read only, temporary)
+on:
+  push:
+    branches: [probe/amtlicher-abruf]
+permissions: # the default of the repository is "write", so this block is the lock
+  contents: read
+  actions: read
+concurrency:
+  group: probe-official-store
+  cancel-in-progress: false
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    continue-on-error: true # a red trial is not a red data run; judge by the steps and the report, not by the colour
+    env:
+      DAY: '2026-12-29'
+      PULL_RUN: '52491796363'
+    steps:
+      - name: Checkout
+        uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4.3.1
+        with:
+          persist-credentials: false
+      - name: Setup Node
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: '22'
+      - name: Install dependencies
+        run: npm ci --ignore-scripts --no-audit --no-fund
+      - name: Files of the data day from main, snapshots of its pull (read)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          git fetch --quiet --no-tags --depth 1 origin main
+          for f in "prices/$DAY.json" watchlist.json; do git show "FETCH_HEAD:$f" > "$RUNNER_TEMP/$(basename "$f")"; done
+          gh run download "$PULL_RUN" --name snapshots --dir "$RUNNER_TEMP/snapshots"
+          test "$(find "$RUNNER_TEMP/snapshots" -name '*.json' | wc -l)" -ge 1000
+      - name: Read from SEC for 15 minutes
+        env:
+          SEC_CONTACT: ${{ secrets.SEC_CONTACT }}
+        run: |
+          set -uo pipefail
+          node --max-old-space-size=6000 scripts/official-store-inputs.js --dir "$RUNNER_TEMP/inputs" --work "$RUNNER_TEMP/work" --as-of "$DAY" --snapshots "$RUNNER_TEMP/snapshots" \
+            --prices "$RUNNER_TEMP/$DAY.json" --watchlist "$RUNNER_TEMP/watchlist.json" --minutes 15 > "$RUNNER_TEMP/read.log" 2>&1 || code=$?   # the shell runs with -e
+          code=${code:-0}; echo "exit $code"; echo "exit $code" >> "$RUNNER_TEMP/read.log"
+          # Numbers only, so that the run proves something even when the report is held back below.
+          node -e 'const s=JSON.parse(require("fs").readFileSync(process.argv[1],"utf8"));console.log(["requests","refusals","lastRefusal","blockedUntil"].map((k)=>k+"="+(Number(s[k])||0)).join(" "))' "$RUNNER_TEMP/work/net.json" || echo "no counters"
+          echo "files read: $(find "$RUNNER_TEMP/inputs" -type f 2>/dev/null | wc -l), refused or failed lines: $(grep -ciE 'error|refus' "$RUNNER_TEMP/read.log")"
+          [ "$code" = 0 ] || [ "$code" = 3 ]   # 3: the 15 minutes are used up, the expected end
+      # GitHub masks a secret in logs, never in artifacts. So the log is not printed above, and nothing is uploaded that holds the contact in any form.
+      - name: Report, only if it does not hold the contact
+        id: report
+        if: always()
+        env:
+          SEC_CONTACT: ${{ secrets.SEC_CONTACT }}
+        run: |
+          set -euo pipefail
+          mkdir "$RUNNER_TEMP/report"
+          for f in read.log work/net.json; do if [ -f "$RUNNER_TEMP/$f" ]; then cp "$RUNNER_TEMP/$f" "$RUNNER_TEMP/report/"; fi; done
+          { find "$RUNNER_TEMP/inputs" -maxdepth 2 -printf '%y %s %P\n' | sort | head -300; du -sm "$RUNNER_TEMP/inputs"; free -m; df -h /; } > "$RUNNER_TEMP/report/size.txt" 2>&1 || true
+          node - "$RUNNER_TEMP/report" <<'JS'
+          const fs = require('node:fs'), path = require('node:path'), dir = process.argv[2], c = (process.env.SEC_CONTACT || '').trim();
+          if (!c) { console.error('::error::the contact is not set'); process.exit(1); }
+          // The whole contact, every address in it and both halves of each address, every word of five or more letters.
+          // The name of the repository is public and stands in every path of the log, so it alone is no hit.
+          const known = new Set((process.env.GITHUB_REPOSITORY || '').toLowerCase().split('/').slice(1));
+          const parts = new Set([c, ...c.split(/[\s,;<>()"']+/).flatMap((w) => [w, ...w.split('@')])].filter((w) => w.length >= 5 && !known.has(w.toLowerCase())));
+          const forms = new Set();
+          for (const p of parts) {
+            for (const v of [p, encodeURIComponent(p), encodeURI(p), JSON.stringify(p).slice(1, -1), Buffer.from(p).toString('hex')]) forms.add(v.toLowerCase());
+          }
+          const b64 = [...parts].flatMap((p) => [0, 1, 2].map((n) => Buffer.concat([Buffer.alloc(n), Buffer.from(p)]).toString('base64').replace(/=+$/, '').slice(n ? 4 : 0, -1))).filter((s) => s.length >= 5);
+          for (const f of fs.readdirSync(dir)) {
+            const t = fs.readFileSync(path.join(dir, f), 'utf8'), low = t.toLowerCase(), safe = t.replaceAll('-', '+').replaceAll('_', '/');
+            if ([...forms].some((v) => low.includes(v)) || b64.some((v) => t.includes(v) || safe.includes(v))) { console.error('::error::' + f + ' holds a form of the contact; nothing is uploaded'); process.exit(1); }
+          }
+          console.log('report is free of the contact');
+          JS
+          echo "ok=yes" >> "$GITHUB_OUTPUT"
+      - name: Upload the report
+        if: always() && steps.report.outputs.ok == 'yes'
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: probe-report
+          path: ${{ runner.temp }}/report
+          retention-days: 7
