@@ -370,6 +370,18 @@ test('a filing three years later no longer changes a year', () => {
   assert.equal(year(row, '2017-12-31').f.netIncome.v, 50);
 });
 
+test('opening figures that differ, and no balance sheet of the day: none is taken (Berkshire Hills 2009)', () => {
+  const C = 'CashAndCashEquivalentsAtCarryingValue', of = (a, b) => { const row = run([report(2021, {}, { [C]: 5 }, [], { more: [[C, null, '2019-12-31', a], ['NetIncomeLoss', ...Y(2019), 3]] }), report(2022, {}, { [C]: 6 }, [], { more: [[C, null, '2019-12-31', b]] })]); return row.years.find((y) => y.end === '2019-12-31')?.f.cash.v; };
+  assert.deepEqual([of(32608, 32608), of(32608, 13858)], [32608, null]);
+});
+
+test('parts by currency are no split of a row (Edwards Lifesciences 0001047469-11-001550)', () => {
+  const T_ = 'LinesOfCreditCurrent', rows = [BS('Assets', 'Total assets', 1), BS(T_, 'Short-term debt', 2), BS('LiabilitiesCurrent', 'Total current liabilities', 3), BS('LiabilitiesAndStockholdersEquity', 'Total', 6)];
+  const by = (axis, foreign) => ['2020-12-31', '2019-12-31'].flatMap((end, i) => [[T_, end, 0, 'USD', axis + '=A', 30 + i], [T_, end, 0, 'USD', axis + '=B', 10], ...(foreign ? [[T_, end, 0, 'JPY', axis + '=C', 4000]] : [])]);
+  const of = (...a) => run([report(2020, {}, { LiabilitiesCurrent: 90, [T_]: 40 }, rows, { figures: by(...a), more: [['Assets', null, '2019-12-31', 900], ['NetIncomeLoss', ...Y(2019), 3]] })]).years.map((y) => y.f.shortTermBorrowings.v);
+  assert.deepEqual([of('Lender', false), of('Currency', true)], [[40, 41], [40, null]]);
+});
+
 test('the opening cash of a report two years later is no balance of the day', () => {
   const cash = 'CashAndCashEquivalentsAtCarryingValue', on = (y, v) => [cash, null, y + '-12-31', v];
   const row = run([report(2018, { NetIncomeLoss: 5 }, { [cash]: 50 }), report(2019, { NetIncomeLoss: 5 }, { [cash]: 60 }, [], { more: [on(2018, 45)] }), report(2020, { NetIncomeLoss: 5 }, { [cash]: 70 }, [], { more: [on(2018, 50), on(2019, 60)] })]);
