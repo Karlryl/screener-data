@@ -581,6 +581,9 @@ const unpack = (dir, pointer) => { const to = fresh('store'); const r = spawnSyn
     const [full, later, red] = [0, 3, 1].map(read);
     assert.deepEqual([full.status, full.output], [0, 'complete=yes\n'], full.said); assert.deepEqual([later.status, later.output], [0, 'complete=no\n'], later.said); assert.match(later.said, /::warning::the input folder is not complete yet/);
     assert.deepEqual([red.status, red.output], [1, 'complete=no\n'], red.said);
+    // With that output, whatever it says, the folder is saved, also after a red step.
+    const save = fs.readFileSync(path.join(__dirname, '../.github/workflows/official-store.yml'), 'utf8').replace(/\r\n/g, '\n').split(/\n(?= {6}- )/).find((s) => s.startsWith('      - name: Save the input folder\n'));
+    assert.match(save, /\n {8}if: always\(\) && steps\.inputs\.outputs\.complete != ''\n {8}uses: actions\/cache\/save@/);
     const bad = bash('Read what is new', 'node() { return 0; }', { AS_OF: D1, MINUTES: 'x' }); assert.deepEqual([bad.status, bad.output], [1, '']);
     // A bare "code=$?" is never reached after a failure under -e, in no step of this file.
     assert.doesNotMatch(fs.readFileSync(path.join(__dirname, '../.github/workflows/official-store.yml'), 'utf8'), /^\s*\w+=\$\?/m);

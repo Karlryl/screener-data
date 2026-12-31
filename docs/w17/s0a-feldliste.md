@@ -130,6 +130,7 @@ One row per file or folder. "Readers" are programs of the scoring, export or dat
 | `configs/reporting-currency-hand-table.json` | company | Hand table: checked figures or verdicts on single firms. | filings read by hand | no program | `lib/reporting-currency-hand-table.js` |
 | `configs/ads-hand-table.json` | company | Hand table: checked figures or verdicts on single firms. | filings read by hand | no program | `lib/ads-hand-table.js` |
 | `configs/share-count-hand-table.json` | company | Hand table: checked figures or verdicts on single firms. | filings read by hand | no program | `lib/ads-hand-table.js` |
+| `configs/refuted-figures.json` | company | Hand table: revenue of twelve months and three-year growth that the filings refute, with the sentence to show. | filings read by hand | no program | `lib/refuted-figures.js` |
 | `configs/mcap-class-sum.json` | company | Hand table: checked figures or verdicts on single firms. | filings read by hand | no program | `lib/mcap-class-sum.js` |
 | `configs/sourced-annual-years.json` | company | Hand table: checked figures or verdicts on single firms. | filings read by hand | no program | `lib/sourced-annual-years.js` |
 | `configs/hk-interim-filed.json` | company | Hand table: checked figures or verdicts on single firms. | filings read by hand | no program | `lib/hk-interim.js` |
