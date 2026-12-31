@@ -61,7 +61,7 @@ function build(files, { present = null, args = [] } = {}) {
     fs.mkdirSync(at('cache'));
     const rows = [109198, 34088].flatMap((cik) => Object.entries(fixture(cik).rows).flatMap(([accn, list]) => list.map((r) => ['R', p10(cik), accn, r.statement, r.line, r.own ? 1 : 0, r.tag, r.label].join('\t'))));
     for (let y = 2009; y < 2100; y++) for (let q = 1; q <= 4; q++) fs.writeFileSync(at('cache/' + y + 'q' + q + '.cut.gz'), zlib.gzipSync(y === 2026 && q === 1 ? ['I\t' + p10(109198) + '\t5651', 'Q\t' + p10(109198) + '\t2026-05-02\t2026-05-29\t10-Q', ...rows].join('\n') : ''));
-    const tickers = { a: { cik_str: 109198, ticker: 'TJX' }, b: { cik_str: 2115436, ticker: 'XOM' } };
+    const tickers = { a: { cik_str: 109198, ticker: 'TJX' }, b: { cik_str: 2115436, ticker: 'XOM' }, c: { cik_str: 1141391, ticker: 'MA' } };
     for (let i = 1; i <= 5000; i++) tickers[i] = { cik_str: 9000000 + i, ticker: 'T' + i };
     fs.writeFileSync(at('tickers.json'), JSON.stringify(tickers));
     fs.writeFileSync(at('facts.zip'), baueZip(files));
@@ -91,16 +91,16 @@ test('an unreadable entry refuses the output', () => {
 });
 
 test('a readable result that holds less than the present file does not replace it', () => {
-  const file = (rows) => zlib.gzipSync(rows.map((r) => JSON.stringify(r)).join('\n') + '\n'), full = build([entry(109198), entry(34088), entry(2115436)]).out, tjx = full[0];
-  const cut = JSON.parse(JSON.stringify(fixture(109198).facts)), last = tjx.years[0].end;
+  const file = (rows) => zlib.gzipSync(rows.map((r) => JSON.stringify(r)).join('\n') + '\n'), full = build([entry(109198), entry(34088), entry(2115436)]).out, tjx = full[0], card = build([entry(1141391)]).out[0];
+  const cut = JSON.parse(JSON.stringify(fixture(1141391).facts)), last = card.years[0].end;
   // An older archive: every report after the year before is missing. Read without an error, and one year short.
   for (const node of Object.values(cut.facts['us-gaap'])) for (const [unit, list] of Object.entries(node.units)) node.units[unit] = list.filter((f) => f.filed <= last);
-  const older = { name: 'CIK' + p10(109198) + '.json', inhalt: JSON.stringify(cut) };
-  const cases = { 'a part of the filers': [[entry(109198)], /0002115436 is gone/], 'an older archive': [[older, entry(34088), entry(2115436)], new RegExp('0000109198 has \\d+ periods up to ' + last)], 'an entry without facts': [[entry(109198), { name: 'CIK' + p10(2115436) + '.json', inhalt: '{"cik":2115436,"facts":{}}' }], /0002115436 is gone/] };
-  for (const [name, [files, says]] of Object.entries(cases)) {
-    const { status, log, untouched } = build(files, { present: file(full) });
+  const older = { name: 'CIK' + p10(1141391) + '.json', inhalt: JSON.stringify(cut) };
+  const cases = { 'a part of the filers': [[entry(109198)], /0002115436 is gone/], 'an older archive': [[older], new RegExp('0001141391 ends on ' + card.years[1].end + ' instead of ' + last), [card]], 'an entry without facts': [[entry(109198), { name: 'CIK' + p10(2115436) + '.json', inhalt: '{"cik":2115436,"facts":{}}' }], /0002115436 is gone/] };
+  for (const [name, [files, says, present = full]] of Object.entries(cases)) {
+    const { status, log, untouched } = build(files, { present: file(present) });
     assert.deepEqual([status, untouched], [1, true], name + '\n' + log);
-    assert.match(log, says, name);
+    assert.match(log, says, name + "\n" + log);
   }
   // One new year does not make up for a lost old one.
   const extra = { ...tjx, years: [...tjx.years, { ...tjx.years[tjx.years.length - 1], end: '2001-01-27' }] };
