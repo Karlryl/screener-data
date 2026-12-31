@@ -93,7 +93,7 @@ const isoDay = (d) => d.replace(/^(\d{4})(\d\d)(\d\d)$/, '$1-$2-$3');
 /**
  * Cuts one quarterly statement set down to what the history needs.
  * @param {Buffer} sub sub.txt. @param {Buffer} pre pre.txt. @param {Buffer} num num.txt.
- * @returns {string} Lines "I cik sic" (newest filing of a filer), "Q cik end filed form" (its newest quarterly report), "R cik accn statement line own tag label" (useful rows of every 10-K) and "V cik accn tag end year unit part value":
+ * @returns {string} Lines "I cik sic" (newest filing of a filer), "Q cik end filed form" (its newest quarterly report), "R cik accn statement line own tag label" (useful rows of every 10-K), "J cik accn end" (a 10-K filed under another number for this registrant too) and "V cik accn tag end year unit part value":
  *   what company facts do not hold about those rows, i.e. values of the filer's own tags, values by the parts of one axis, and empty cells. The part "~parts" marks a row
  *   given by several axes at once, "~other" one of another registrant in the same report.
  */
@@ -103,7 +103,10 @@ function cutSet(sub, pre, num) {
   table(sub, (c, h) => {
     const cik = c[h.cik].padStart(10, '0'), old = industry.get(cik);
     if (c[h.sic] && (!old || old.filed <= c[h.filed])) industry.set(cik, { sic: c[h.sic], filed: c[h.filed] });
-    if (TEN_K.test(c[h.form])) tens.set(c[h.adsh], cik);
+    if (TEN_K.test(c[h.form])) {
+      tens.set(c[h.adsh], cik);
+      if (c[h.period]) for (const other of (c[h.aciks] || '').split(/\s+/).filter(Boolean)) out.push(['J', other.padStart(10, '0'), c[h.adsh], isoDay(c[h.period])].join('\t'));
+    }
     else if (/^10-QT?(\/A)?$/.test(c[h.form]) && c[h.period] && !(quarters.get(cik)?.period >= c[h.period])) quarters.set(cik, { period: c[h.period], filed: c[h.filed], form: c[h.form] });
   });
   for (const [cik, x] of industry) out.push(['I', cik, x.sic].join('\t'));
@@ -151,7 +154,7 @@ const CUT = '.cut-2.gz';
  * @param {string} cache Directory of the cut sets; missing ones are read from SEC and cut.
  * @param {Date} today
  * @param {string|null} newest The last set to read; it has to be there. null: every closed quarter, as far as SEC has published it.
- * @returns {Promise<{rows: Map<string, Buffer[]>, industry: Map<string, string>, quarters: Map<string, {end: string, filed: string, form: string}>}>} By CIK (ten digits): the "R" and "V" lines in pieces, the industry code, the newest quarterly report.
+ * @returns {Promise<{rows: Map<string, Buffer[]>, industry: Map<string, string>, quarters: Map<string, {end: string, filed: string, form: string}>}>} By CIK (ten digits): the "R", "V" and "J" lines in pieces, the industry code, the newest quarterly report.
  */
 async function statementRows(cache, today, newest = null) {
   fs.mkdirSync(cache, { recursive: true });
@@ -181,7 +184,7 @@ async function statementRows(cache, today, newest = null) {
     for (let at = 0, next; at < text.length; at = next + 1) {
       next = text.indexOf('\n', at);
       if (next < 0) next = text.length;
-      const kind = text[at], cik = text.slice(at + 2, at + 12), of = kind === 'R' || kind === 'V' ? cik : null;
+      const kind = text[at], cik = text.slice(at + 2, at + 12), of = kind === 'R' || kind === 'V' || kind === 'J' ? cik : null;
       if (of !== owner) { keep(at - 1); from = at; owner = of; }
       if (of || !kind) continue;
       const [, , more, filed, form] = text.slice(at, next).split('\t');
@@ -195,17 +198,18 @@ async function statementRows(cache, today, newest = null) {
 
 /**
  * The cut lines of a filer by accession number.
- * @param {string[]} lines "R" and "V" lines of cutSet.
- * @returns {{rows: Object<string, object[]>, figures: Object<string, object[]>}} Input `rows` and `figures` of annualHistory.
+ * @param {string[]} lines "R", "V" and "J" lines of cutSet.
+ * @returns {{rows: Object<string, object[]>, figures: Object<string, object[]>, joint: object[]}} Input `rows`, `figures` and `joint` of annualHistory.
  */
 function rowsByFiling(lines) {
-  const rows = {}, figures = {};
+  const rows = {}, figures = {}, joint = [];
   for (const l of lines) {
     const c = l.split('\t');
     if (c[0] === 'R') (rows[c[2]] ||= []).push({ statement: c[3], line: Number(c[4]), own: c[5] === '1', tag: c[6], label: c[7] });
+    else if (c[0] === 'J') joint.push({ accn: c[2], end: c[3] });
     else (figures[c[2]] ||= []).push({ tag: c[3], end: c[4], flow: c[5] === '1', unit: c[6], part: c[7], val: c[8] === '' ? null : Number(c[8]) });
   }
-  return { rows, figures };
+  return { rows, figures, joint };
 }
 
 const unpack = ({ cik, block, entry }) => Object.assign(JSON.parse(zip.entpackeEintrag(Buffer.from(block.buffer, block.byteOffset, block.length), entry).toString('utf8')), { cik });

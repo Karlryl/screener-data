@@ -446,6 +446,8 @@ test('no debt above all that is owed, none in bankruptcy, no balance sheet witho
   const rows = [BS('LongTermDebt', 'Long-term debt', 5), BS('Liabilities', 'Total liabilities', 6)], debt = (instants) => only({}, { Assets: 900, ...instants }, rows, 'totalDebt');
   assert.deepEqual([debt({ LongTermDebt: 500, Liabilities: 600 }), debt({ LongTermDebt: 700, Liabilities: 600 }), debt({ LongTermDebt: 700, StockholdersEquity: 300 })], [500, 'more-than-all-liabilities', 'more-than-all-liabilities']);
   assert.equal(debt({ LongTermDebt: 0, Liabilities: 600, LiabilitiesSubjectToCompromise: 400 }), 'liabilities-subject-to-compromise');
+  // An environmental reserve or the end of a contract under a name of that family is no bankruptcy (Federal Signal 2016, Radiant Logistics 2018).
+  for (const t of ['EnvironmentalContingencies', 'EarlyContractTerminationFees']) assert.equal(only({}, { Assets: 900, LongTermDebt: 500, Liabilities: 600, ['LiabilitiesSubjectToCompromise' + t]: 4 }, [BS('LongTermDebt', 'Long-term debt', 5), BS('Liabilities', 'Total liabilities', 6)], 'totalDebt'), 500, t);
   assert.equal(only({}, { Assets: 0, StockholdersEquity: 5 }, rows, 'equity'), 'no-assets-on-the-balance-sheet');
   const all = 'StockholdersEquityIncludingPortionAttributableToNoncontrollingInterest', sheet = [BS('Assets', 'Total assets', 1), BS(all, 'Total equity', 9)], held = (extra, more = [], flows = {}) => only(flows, { Assets: 900, [all]: 500, ...extra }, [...sheet, ...more], 'equity');
   // Plains GP: the row of the others has a tag of its own.
@@ -471,6 +473,9 @@ test('a newer annual report that company facts lack is named', () => {
   const x = expand(1, 'Test', { '0000000001-21-000001': report(2020, { NetIncomeLoss: 5 }) }), of = (end) => H.annualHistory(x.facts, { rows: x.rows, figures: { '0000000001-22-000001': [{ tag: 'Assets', end, flow: false, unit: 'USD', part: '~parts', val: null }] } }).gaps.filter((g) => g.field === '*');
   assert.deepEqual(of('2021-12-31'), [{ field: '*', end: '2020-12-31', reason: 'newer-annual-report-not-in-company-facts:2021-12-31' }]);
   assert.deepEqual(of('2020-12-31'), []);
+  // One report for two registrants, filed under the number of the other one (EIDP in Corteva's report).
+  const joint = (accn, end) => H.annualHistory(x.facts, { rows: x.rows, joint: [{ accn, end }] }).gaps.filter((g) => g.field === '*').map((g) => g.reason);
+  assert.deepEqual([joint('0000000002-22-000001', '2021-12-31'), joint('0000000002-22-000001', '2020-12-31'), joint('0000000001-21-000001', '2021-12-31')], [['newer-annual-report-not-in-company-facts:2021-12-31'], [], []]);
 });
 
 test('the parent’s profit is open where others hold equity under any name, and another year is no proof of a loss', () => {
