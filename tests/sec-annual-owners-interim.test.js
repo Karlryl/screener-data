@@ -493,6 +493,30 @@ test('the periods are those of the measure; a field beside it for another period
   assert.deepEqual([x.interestExpense, x.priorInterestExpense], [11, 9]);
 });
 
+test('revenue has the period of the measure too, in this year, the year before and its first print', () => {
+  const late = ['2021-01-08', '2021-06-30'], lateThen = ['2020-01-08', '2020-06-30'], other = 'other-period-than-the-measure';
+  const x = interim([quarter('2021-08-01', [...both(SALES, 600, 500), [OP, ...late, 60], [OP, ...lateThen, 50]])]);
+  assert.deepEqual([x.start, x.priorStart, x.operatingIncome, x.priorOperatingIncome], ['2021-01-08', '2020-01-08', 60, 50]);
+  assert.deepEqual([x.revenue, x.priorRevenue, gap(x, 'revenue'), gap(x, 'priorRevenue'), gap(x, 'priorRevenueFirst')], [null, null, other, other, other]);
+  // Only the year before differs.
+  const y = interim([quarter('2021-08-01', [...both(SALES, 600, 500), [OP, ...HALF(2021), 60], [OP, ...lateThen, 50]])]);
+  assert.deepEqual([y.revenue, y.priorRevenue, y.start, y.priorStart], [600, null, '2021-01-01', '2020-01-08']);
+  // Without a measure the revenue sets the period.
+  const z = interim([quarter('2021-08-01', both(SALES, 600, 500))]);
+  assert.deepEqual([z.measure, z.start, z.revenue, z.priorRevenue], [null, '2021-01-01', 600, 500]);
+  // The operating income of the year before alone does not lend its period to the pretax income.
+  const w = run([annual([[OP, 100], [PRE, 80], [SALES, 1000]]), quarter('2021-08-01', [[OP, ...lateThen, 50], ...both(PRE, 40, 30)])]).interim;
+  assert.deepEqual([w.measure, w.pretaxIncome, w.priorPretaxIncome, w.priorOperatingIncome, w.priorStart], ['pretaxIncome', 40, 30, null, '2020-01-01']);
+  // The first print of the year before for other days is another figure.
+  const then = quarter('2020-08-01', [[OP, ...lateThen, 48]], { end: '2020-06-30' });
+  const first = interim([then, quarter('2021-08-01', both(OP, 60, 50))]);
+  assert.deepEqual([first.priorOperatingIncome, first.priorOperatingIncomeFirst, gap(first, 'priorOperatingIncomeFirst')], [50, null, other]);
+  // Two tags of one sum for different days are no sum.
+  const sum = { end: '2020-12-31', start: '2020-01-01', f: Object.fromEntries(['revenue', 'operatingIncome', 'pretaxIncome', 'interestExpense', 'interestExpenseNet', 'assets'].map((k) => [k, k === 'operatingIncome' ? { v: 5, tag: 'A+B' } : { v: null }])) };
+  const parts = (start) => interimOf(expand(1, 'Test', { a: quarter('2021-08-01', [['A', ...HALF(2021), 1], ['B', start, '2021-06-30', 2]]) }).facts, sum, []);
+  assert.deepEqual([parts('2021-01-01').operatingIncome, parts('2021-01-08').operatingIncome, gap(parts('2021-01-08'), 'operatingIncome')], [3, null, 'parts-of-different-periods']);
+});
+
 test('an annual figure under no single tag has no counterpart', () => {
   const cell = (tag, v = null) => ({ v, filed: '2021-02-15', v1: v, tag }), none = cell(null);
   const year = { end: '2020-12-31', start: '2020-01-01', f: { revenue: cell(SALES + '-' + OP, 900), operatingIncome: cell(OP, 100), pretaxIncome: none, interestExpense: none, interestExpenseNet: none, assets: none } };
