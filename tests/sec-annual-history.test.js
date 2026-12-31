@@ -515,6 +515,13 @@ test('net income with outside owners: the row for the common shares, a derived f
   assert.equal(only({ ProfitLoss: 100 }, { ...own, MinorityInterest: 4 }, [], 'netIncome'), 'only-with-the-share-of-minorities');
   assert.equal(only({ ProfitLoss: 100, [common]: 99.5, [preferred]: 0.5 }, others, [], 'netIncome'), 'only-with-the-share-of-minorities');
   assert.equal(only({ ProfitLoss: 0, [common]: 80 }, own, [], 'netIncome'), 80);
+  // The gap to the common shares: the part of others only where the income statement calls the row the parent's; otherwise it may be participating securities (RBB Bancorp 2019: 39,209 and 39,135).
+  const named = (label) => only({ ProfitLoss: 100, [common]: 99 }, others, [IS('ProfitLoss', 'Net income'), IS(common, label, 3)], 'netIncome');
+  assert.equal(only({ ProfitLoss: 100, [common]: 99 }, others, [IS('ProfitLoss', 'Net income')], 'netIncome'), 'only-with-the-share-of-minorities');
+  assert.deepEqual([named('Net earnings attributable to The Estee Lauder Companies Inc.'), named('Net income attributable to common stockholders'), named('Net income')], [99, 99, 'only-with-the-share-of-minorities']);
+  assert.equal(only({ ProfitLoss: 100, [common]: 99 }, others, [IS('ProfitLoss', 'Net income'), IS('OwnRow', 'Less: income attributable to preferred units', 2, 1), IS(common, 'Net income attributable to common stockholders', 3)], 'netIncome'), 'only-with-the-share-of-minorities');
+  const sharing = 'UndistributedEarningsLossAllocatedToParticipatingSecuritiesBasic';
+  assert.deepEqual([only({ [common]: 99, [sharing]: 1 }, own, [], 'netIncome'), only({ [common]: 99, [sharing]: 1 }, own, [IS(common, 'Net income')], 'netIncome'), only({ [common]: 99 }, own, [], 'netIncome')], ['only-after-the-part-of-participating-securities', 99, 99]);
   assert.equal(only({ ProfitLoss: 100 }, own, [IS('ProfitLoss'), IS(part, 'Less: share of others', 2)], 'netIncome'), 'only-with-the-share-of-minorities');
   const s = (eps) => ({ shares: { WeightedAverageNumberOfDilutedSharesOutstanding: 50, EarningsPerShareDiluted: eps } });
   assert.equal(only({ ProfitLoss: 100 }, others, [], 'netIncome', s(2)), 'only-with-the-share-of-minorities');
@@ -726,6 +733,10 @@ test('a current debt of a note that is smaller than the printed short-term debt 
   const sheet = [BS('Assets', 'Total assets', 10), BS('ShortTermBorrowings', 'Loans payable', 20), BS('LiabilitiesCurrent', 'Total current liabilities', 30)];
   assert.equal(only({}, { ShortTermBorrowings: 38, DebtCurrent: 36 }, sheet, 'currentDebt'), 'not-on-the-statement');
   assert.equal(only({}, { ShortTermBorrowings: 38, DebtCurrent: 40 }, sheet, 'currentDebt'), 40);
+  // More paper in a note than the printed short-term debt that holds it is the size of a programme or shown as long-term (NXP 2024). A row of maturities alone does not hold it.
+  const paper = (label, field) => only({}, { CommercialPaper: 2000, DebtCurrent: 500, LongTermDebtNoncurrent: 10354 }, [sheet[0], sheet[2], BS('DebtCurrent', label, 25), BS('LongTermDebtNoncurrent', 'Long-term debt', 40)], field);
+  assert.deepEqual(['shortTermBorrowings', 'currentDebt', 'totalDebt'].map((f) => paper('Short-term debt', f)), ['more-than-the-printed-short-term-debt', 500, 10854]);
+  assert.deepEqual(['shortTermBorrowings', 'totalDebt'].map((f) => paper('Current maturities of debt', f)), [2000, 'less-than-a-part-of-it']);
 });
 
 test('a finance lease with one half only stays empty and never joins the debt', () => {
@@ -789,6 +800,9 @@ test('a count in thousands is found over gaps and in rows of years by the shares
   // Several years in a row, also the newest ones, and one without a cover beside them.
   assert.deepEqual(of([2017, 5132e3, 5132e3], [2018, 5132e3, 5132e3], [2019, 5132, 5132e3], [2020, 5132, null], [2021, 5132, 5132e3]), [none, none, none, fine(5132e3), fine(5132e3)]);
   assert.deepEqual(of([2018, 5132e3, null], [2019, 5132, null], [2020, 5132, null]), [none, none, none]);
+  // The cover itself is a thousand times off (ResMed 2021, Packaging Corp 2026): two other covers speak for the count. One other cover does not settle it.
+  assert.deepEqual(of([2018, 144e6, 144e6], [2019, 144e6, 145681], [2020, 146e6, 146e6]), [fine(146e6), fine(144e6), fine(144e6)]);
+  assert.deepEqual(of([2019, 144e6, 144e6], [2020, 144e6, 145681]), [none, fine(144e6)]);
   // A firm that really had a thousand shares: the cover says so. Its basis does not lead on.
   assert.deepEqual(of([2019, 1000, 1000], [2020, 1e6, 1e6]), [fine(1e6), [1000, null, 'basis-of-the-shares-not-shown']]);
 });
