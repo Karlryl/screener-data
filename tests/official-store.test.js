@@ -12,6 +12,7 @@ const { assemble } = require('../scripts/official-snapshot-shadow.js');
 const { writeCorpus } = require('../scripts/official-corpus.js');
 const { safeSnapshotFilename } = require('../lib/snapshot-fs.js');
 const { openStore } = require('./official-store-step.js');
+const { publishedDay } = require('../scripts/official-store-day.js');
 
 const TMP = fs.mkdtempSync(path.join(os.tmpdir(), 'official-store-')), COMMIT = 'a'.repeat(40);
 let failed = 0, passed = 0, folders = 0;
@@ -443,9 +444,9 @@ const unpack = (dir, pointer) => { const to = fresh('store'); const r = spawnSyn
     assert.equal(arg(argsOf('size'), '--facts'), path.join(dir, 'sec', 'facts'), 'without it the count check never runs'); assert.ok(!argsOf('size').includes('--class-rights'), 'an open question of method');
     assert.ok(!argsOf('statements').includes('--predecessors')); put(path.join(dir, 'predecessors', 'ciks.json'), '{}'); assert.equal(arg(argsOf('statements'), '--predecessors'), path.join(dir, 'predecessors'));
   });
-  await check('the build does not wait for the published list of official figures: on four of five days it is already that of the next day', () => {
+  await check('the build does not read the published list of official figures: no published day carries one yet, and the newest one may be of the next pull', () => {
     const text = fs.readFileSync(path.join(__dirname, '../.github/workflows/official-store.yml'), 'utf8');
-    assert.ok(text.includes('scripts/official-store-build.js --inputs')); assert.ok(!text.includes('official-view.json') && !text.includes('--view') && !text.includes('gh-pages'));
+    assert.ok(text.includes('scripts/official-store-build.js --inputs')); assert.ok(!text.includes('official-view.json') && !text.includes('--view') && !/git (?:fetch|show)|FETCH_HEAD/.test(text));
   });
 
   await check('package: every refusal names itself and nothing is written', async () => {
@@ -563,6 +564,64 @@ const unpack = (dir, pointer) => { const to = fresh('store'); const r = spawnSyn
     assert.deepEqual(JSON.parse(fs.readFileSync(out)), Object.fromEntries(two.map((c) => [c, all[c]]))); assert.equal(JSON.parse(r.stdout).ofOtherFirms.length, Object.keys(all).length - 2);
   });
 
+  // The three days as they stood on 2026-12-30: 29.12. green, 30.12. red because of a watcher, 28.12. without a publication. 22.12. had four pulls; the first stopped in its first job.
+  const REPO = 'Karlryl/screener-data', W = REPO + '/.github/workflows/daily-pull.yml', real = () => ({
+    pub: [['d1bec908b8', '2026-12-30T10:57:49.210Z', 16026, 52719690497, 'schedule', '99004b81', '2026-12-30T11:01:24.205Z'], ['acf8f952a9', '2026-12-29T11:08:30.235Z', 16089, 52491796363, 'schedule', 'e7e3b871', '2026-12-29T11:11:28.207Z'],
+      ['6089a9d91e', '2026-12-26T10:07:12.109Z', 16098, 51922840830, 'schedule', '113a30fc', '2026-12-26T10:09:37.439Z']].map(([sha, generated_at, generatedFromSnapshots, run_id, event, head, written_at]) => ({ sha, index: { generated_at, generatedFromSnapshots }, stamp: { site: 'scoring-deploy', workflow: W, run_id: String(run_id), sha: head, event, written_at } })),
+    runs: Object.fromEntries([[52719690497, 'failure', '99004b81'], [52491796363, 'success', 'e7e3b871'], [51922840830, 'success', '113a30fc']].map(([id, conclusion, head_sha]) => [id, { path: '.github/workflows/daily-pull.yml', head_branch: 'main', head_repository: { full_name: REPO }, event: 'schedule', status: 'completed', conclusion, head_sha }])),
+    artifacts: { 52719690497: [{ id: 18233490714, name: 'snapshots', expired: false, created_at: '2026-12-30T10:35:09Z' }], 52491796363: [{ id: 18136363335, name: 'snapshots', expired: false, created_at: '2026-12-29T10:46:53Z' }] },
+    main: { 'board-history/2026-12-30': '2026-12-30T11:02:10Z', 'prices/2026-12-30.json': '2026-12-30T10:34:04Z', 'board-history/2026-12-29': '2026-12-29T11:12:10Z', 'prices/2026-12-29.json': '2026-12-29T10:45:53Z' } });
+  const ask = (day, change = () => {}) => { const g = real(); change(g); return publishedDay({ day, repo: REPO, api: (p) => {
+    const at_ = (sha) => g.pub.find((x) => x.sha === sha), q = (k) => new URLSearchParams(p.split('?')[1]).get(k);
+    if (p.startsWith('commits?sha=gh-pages')) { assert.equal(q('path'), 'outputs/publish-stamps/scoring-deploy.json'); return g.pub.filter((x) => x.stamp.written_at >= q('since')).map(({ sha }) => ({ sha })); }
+    if (p.startsWith('commits?sha=main')) return g.main[q('path')] ? [{ commit: { committer: { date: g.main[q('path')] } } }] : [];
+    if (p.startsWith('contents/')) return p.includes('index.json') ? at_(q('ref')).index : at_(q('ref')).stamp;
+    const [, id, list] = /^actions\/runs\/(\d+)(\/artifacts)?/.exec(p); return list ? { artifacts: g.artifacts[id] || [] } : g.runs[id] || null; } }); };
+  await check('the data day: a pull counts when it published that day, whatever its colour; every gap in the proof is refused', () => {
+    assert.deepEqual(ask('2026-12-29'), { published: 'acf8f952a9', run: '52491796363', artifact: '18136363335', least: 16089 });
+    assert.deepEqual(ask('2026-12-30'), { published: 'd1bec908b8', run: '52719690497', artifact: '18233490714', least: 16026 }, 'red and published');
+    assert.throws(() => ask('2026-12-28'), /2026-12-28: not published/, 'the day before is not taken instead');
+    // nur_rechnen, or a stop before the deploy: the run and its snapshots are there, a commit on gh-pages is not.
+    assert.throws(() => ask('2026-12-30', (g) => { g.pub.shift(); }), /2026-12-30: not published/);
+    const day = '2026-12-30', run = (more) => (g) => Object.assign(g.runs[52719690497], more), no = (change, why) => assert.throws(() => ask(day, change), why);
+    no(run({ status: 'in_progress', conclusion: null }), /is not over \(in_progress\)/); no(run({ conclusion: 'cancelled' }), /ended as cancelled/); no(run({ conclusion: null }), /ended as null/);
+    for (const other of [{ head_branch: 'x' }, { event: 'pull_request' }, { path: '.github/workflows/x.yml' }, { head_repository: { full_name: 'fork/screener-data' } }, { head_sha: 'other' }]) no(run(other), /no daily pull of ours on main/);
+    no((g) => { delete g.runs[52719690497]; }, /does not exist any more/); no((g) => { g.pub[0].stamp.workflow = REPO + '/x.yml'; }, /names no run of the daily pull/); no((g) => { delete g.pub[0].index.generatedFromSnapshots; }, /from how many snapshots/);
+    no((g) => { g.artifacts = {}; }, /no snapshots artifact/); no((g) => { g.artifacts[52719690497][0].expired = true; }, /has expired/); no((g) => { g.artifacts[52719690497][0].created_at = '2026-12-30T12:00:00Z'; }, /from before its publication/);
+    no((g) => { delete g.main['board-history/' + day]; }, /is not on main/); no((g) => { g.main['board-history/' + day] = '2026-12-30T09:00:00Z'; }, /vintage was not committed/); no((g) => { g.main['prices/' + day + '.json'] = '2026-12-30T15:00:00Z'; }, /changed after the publication/);
+    // Two publications of one day: the newest one, with its own snapshots.
+    assert.equal(ask(day, (g) => { g.pub.unshift({ ...g.pub[0], sha: 'later' }); }).published, 'later');
+    assert.equal(ask(day, (g) => { g.artifacts[52719690497].push({ id: 7, name: 'snapshots', expired: false, created_at: '2026-12-30T12:00:00Z' }); }).artifact, '18233490714', 'the upload of a second attempt is not what was published');
+    assert.throws(() => publishedDay({ day, repo: REPO, api: () => { throw new Error('HTTP 502'); } }), /502/, 'no answer is no proof');
+  });
+  // The steps as they stand there, started as GitHub starts them (bash -e). Their programs are functions; nothing is read from the net.
+  const stepText = (name) => { const s = fs.readFileSync(path.join(__dirname, '../.github/workflows/official-store.yml'), 'utf8').replace(/\r\n/g, '\n').split(/\n(?= {6}- )/).find((x) => x.startsWith('      - name: ' + name + '\n')); return s.slice(s.indexOf('        run: |\n') + 15).split('\n').map((l) => l.replace(/^ {10}/, '')).join('\n'); };
+  const bash = (name, stubs, env, cwd) => { const dir = fresh('step'), sl = (p) => p.replace(/\\/g, '/'), out = path.join(dir, 'output'); fs.writeFileSync(out, ''); fs.writeFileSync(path.join(dir, 'step.sh'), stubs + '\n' + stepText(name));
+    const r = spawnSync(process.env.BASH || 'bash', ['--noprofile', '--norc', '-e', sl(path.join(dir, 'step.sh'))], { cwd: cwd || dir, encoding: 'utf8', env: { ...process.env, RUNNER_TEMP: sl(dir), GITHUB_OUTPUT: sl(out), GITHUB_REPOSITORY: REPO, ...env } });
+    return { status: r.status, said: r.stdout + r.stderr, output: fs.readFileSync(out, 'utf8') }; };
+  await check('the reading step under bash -e: exit 3 (time used up) and a red reading still say that there is something to save', () => {
+    const read = (code) => bash('Read what is new', 'node() { return ' + code + '; }', { AS_OF: D1, MINUTES: '240' });
+    const [full, later, red] = [0, 3, 1].map(read);
+    assert.deepEqual([full.status, full.output], [0, 'complete=yes\n'], full.said); assert.deepEqual([later.status, later.output], [0, 'complete=no\n'], later.said); assert.match(later.said, /::warning::the input folder is not complete yet/);
+    assert.deepEqual([red.status, red.output], [1, 'complete=no\n'], red.said);
+    // With that output, whatever it says, the folder is saved, also after a red step.
+    const save = fs.readFileSync(path.join(__dirname, '../.github/workflows/official-store.yml'), 'utf8').replace(/\r\n/g, '\n').split(/\n(?= {6}- )/).find((s) => s.startsWith('      - name: Save the input folder\n'));
+    assert.match(save, /\n {8}if: always\(\) && steps\.inputs\.outputs\.complete != ''\n {8}uses: actions\/cache\/save@/);
+    const bad = bash('Read what is new', 'node() { return 0; }', { AS_OF: D1, MINUTES: 'x' }); assert.deepEqual([bad.status, bad.output], [1, '']);
+    // A bare "code=$?" is never reached after a failure under -e, in no step of this file.
+    assert.doesNotMatch(fs.readFileSync(path.join(__dirname, '../.github/workflows/official-store.yml'), 'utf8'), /^\s*\w+=\$\?/m);
+  });
+  await check('the step of the data day under bash -e: outputs only with the whole proof and enough snapshots', () => {
+    const cwd = fresh('checkout'), sha = 'b'.repeat(40); fs.mkdirSync(path.join(cwd, 'board-history', D1), { recursive: true }); fs.mkdirSync(path.join(cwd, 'prices')); fs.writeFileSync(path.join(cwd, 'prices', D1 + '.json'), '{}');
+    const go = ({ node = 'printf "published=' + sha + '\\nrun=5\\nartifact=6\\nleast=1002\\n"', files = 1002, env = { AS_OF_INPUT: D1 }, where = cwd } = {}) => bash('Find the data day and its snapshots',
+      'node() { ' + node + '; }\ngh() { [ "$2" = "repos/' + REPO + '/actions/artifacts/6/zip" ] && echo zip; }\nunzip() { mkdir -p "$4"; : > "$4/_manifest.json"; for ((i = 0; i < ' + files + '; i++)); do : > "$4/$i.json"; done; }', env, where);
+    const good = go(); assert.deepEqual([good.status, good.output], [0, 'as_of=' + D1 + '\npublished=' + sha + '\n'], good.said);
+    assert.equal(go({ env: { AS_OF_INPUT: '' } }).output, good.output, 'without an input the newest day before today');
+    const few = go({ files: 1001 }); assert.deepEqual([few.status, few.output], [1, '']); assert.match(few.said, /only 1001 snapshots in run 5, the export of 2026-12-\d\d was made from 1002/);
+    const none = go({ node: 'echo "::error::not published" >&2; return 1' }); assert.deepEqual([none.status, none.output], [1, '']); assert.match(none.said, /::error::not published/);
+    const half = go({ node: 'echo run=5' }); assert.equal(half.status, 1); assert.match(half.said, /the proof of 2026-12-\d\d is incomplete/);
+    const bare = fresh('bare'); fs.mkdirSync(path.join(bare, 'board-history')); assert.match(go({ env: { AS_OF_INPUT: '' }, where: bare }).said, /::error::no data day/, 'the reason is said, not only the exit');
+  });
   await check('workflow: off by default, one group, pinned actions, publishing apart and only from main, no commit', () => {
     const yml = fs.readFileSync(path.join(__dirname, '../.github/workflows/official-store.yml'), 'utf8').replace(/\r\n/g, '\n'), jobs = Object.fromEntries(yml.split('\njobs:\n')[1].split(/^ {2}(?=[a-z]+:$)/m).filter(Boolean).filter((b) => /^[a-z]+:\n/.test(b)).map((b) => [b.split(':')[0], b]));
     assert.deepEqual(Object.keys(jobs), ['build', 'tidy', 'publish']);
@@ -571,18 +630,18 @@ const unpack = (dir, pointer) => { const to = fresh('store'); const r = spawnSyn
     assert.deepEqual([...yml.matchAll(/^ +(contents|actions): write/gm)].map((x) => x[1]), ['actions', 'contents']); assert.match(jobs.tidy, /actions: write/); assert.match(jobs.publish, /contents: write/);
     const uses = [...yml.matchAll(/uses: (\S+)/g)].map((x) => x[1]); assert.ok(uses.length >= 7 && uses.every((u) => /^actions\/[\w/-]+@[0-9a-f]{40}$/.test(u))); assert.doesNotMatch(yml, /git (push|commit)/);
     // Nothing else runs the store: no other workflow, no npm script, no program outside its own; a reader may only compare a downloaded archive. Comment lines run nothing.
-    const root = path.join(__dirname, '..'), runs = /official-store-(?:inputs|build|pack)\b|official-store-net\b/, own = /[\\/]official-store(?:-[a-z]+)?\.(?:js|yml)$/, hits = [];
+    const root = path.join(__dirname, '..'), runs = /official-store-(?:inputs|build|pack|day)\b|official-store-net\b/, own = /[\\/]official-store(?:-[a-z]+)?\.(?:js|yml)$/, hits = [];
     for (const d of ['.github', 'scripts', 'lib', 'src', 'package.json']) { const at_ = path.join(root, d); for (const f of fs.statSync(at_).isFile() ? [at_] : fs.readdirSync(at_, { recursive: true, withFileTypes: true }).filter((e) => e.isFile() && /\.(js|mjs|cjs|py|sh|yml|yaml)$/.test(e.name)).map((e) => path.join(e.parentPath, e.name))) if (!own.test(f)) for (const line of fs.readFileSync(f, 'utf8').split('\n')) if (!/^\s*(?:#|\/\/|\/?\*)/.test(line) && runs.test(line.replace(/node scripts\/official-store-pack\.js --verify /g, ''))) hits.push(path.relative(root, f) + ': ' + line.trim()); }
     assert.deepEqual(hits, []);
     const daily = fs.readFileSync(path.join(__dirname, '../.github/workflows/daily-pull.yml'), 'utf8'); for (const u of uses) assert.ok(daily.includes(u), u + ' is the pin of the daily pull');
     const steps_ = Object.values(jobs).flatMap((j) => j.split(/^ {6}- name: /m).slice(1)), holding = (what) => steps_.filter((s) => s.includes(what)).map((s) => s.split('\n')[0]);
     assert.ok(Object.values(jobs).every((j) => !/^ {4}env:/m.test(j)) && !/^env:/m.test(yml), 'no secret for a whole job'); assert.deepEqual(holding('secrets.'), ['Read what is new']);
     assert.deepEqual(holding('github.token'), ['Find the data day and its snapshots', 'Check and pack', 'Keep the two newest input folders', 'Publish the archive, read it back, then move the pointer']);
-    assert.match(jobs.build, /--json databaseId,event --jq '\[\.\[\] \| select\(\.event == "schedule" or \.event == "workflow_dispatch"\)\]\[0\]/); assert.match(jobs.tidy, /gh cache list --ref "\$GITHUB_REF" --key official-store-inputs-v1- /);
+    assert.doesNotMatch(yml, /gh run (?:list|download)|--status success/, 'the colour of a pull proves nothing'); assert.match(jobs.tidy, /gh cache list --ref "\$GITHUB_REF" --key official-store-inputs-v1- /);
     assert.match(jobs.build, /=~ \^\[0-9\]\{1,3\}\$ \]\] \|\| \[ "\$MINUTES" -gt 280 \]/); assert.ok(Number(/timeout-minutes: (\d+)/.exec(jobs.build)[1]) >= 280 + 60, 'an hour for build and saving');
     // Each of these lines once and as it stands: what goes wrong without it is seen by nobody.
     const once = (job, line) => assert.equal(jobs[job].split(line).length, 2, line), read = steps_.find((s) => s.startsWith('Read what is new'));
-    for (const line of ["awk -v t=\"$today\" '$0 < t'", '--status success --created "$as_of" --limit 20', '          if [ "$code" -eq 0 ]; then echo "complete=yes" >> "$GITHUB_OUTPUT"; exit 0; fi\n          echo "complete=no" >> "$GITHUB_OUTPUT"\n', 'complete=yes', 'if [ "$FIRST" != yes ]; then', "if: steps.inputs.outputs.complete == 'yes'\n        env:\n          AS_OF",
+    for (const line of ["awk -v t=\"$today\" '$0 < t'", 'found=$(node scripts/official-store-day.js --as-of "$as_of" --repo "$GITHUB_REPOSITORY")\n', 'gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/$artifact/zip"', '--prices "prices/$AS_OF.json"\n', '          if [ "$code" -eq 0 ]; then echo "complete=yes" >> "$GITHUB_OUTPUT"; exit 0; fi\n          echo "complete=no" >> "$GITHUB_OUTPUT"\n', 'complete=yes', 'if [ "$FIRST" != yes ]; then', "if: steps.inputs.outputs.complete == 'yes'\n        env:\n          AS_OF",
       'node scripts/official-store-pack.js --verify "$RUNNER_TEMP/last/$last" --pointer "$RUNNER_TEMP/last/official-store.json"\n            tar -xzf', '--out "$RUNNER_TEMP/package" --commit "$GITHUB_SHA" "${before[@]}" "${went[@]}"\n', 'WENT_BACK: ${{ inputs.went_back }}', 'if ! [[ "$WENT_BACK" =~ ^[A-Z0-9.-]+(,[A-Z0-9.-]+)*$ ]]; then']) once('build', line);
     once('publish', 'node scripts/official-store-pack.js --verify "back/$NAME" --pointer package/official-store.json\n          gh release upload official-store package/official-store.json --clobber'); once('publish', 'gh release upload official-store "package/$NAME" "package/$NAME.sha256"\n');
     once('tidy', "--json id --jq '.[2:][].id' | while read -r id; do gh cache delete \"$id\"; done"); assert.equal(yml.split('gh cache').length, 3);

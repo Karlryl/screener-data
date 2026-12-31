@@ -29,6 +29,7 @@ const { secUserAgent, assertSecContact } = require('../lib/sec-user-agent.js');
 const { RATE_DELAY_MS } = require('../lib/sec-rate-limit.js');
 const { applyFinancialCases } = require('../lib/financial-known-cases.js');
 const { secTtmFromFacts, vendorTtmFromRows, chooseFcfMargin, vendorUnlessCorrected, OLD_COMPARISON_UNTIL } = require('../lib/fcf-ttm.js');
+const refuted = require('../lib/refuted-figures.js');
 
 const ROOT = path.join(__dirname, '..');
 const SEC_STORE = process.env.FCF_TTM_SEC_STORE || path.join(ROOT, 'external-data', 'fcf-ttm-sec.json');
@@ -104,6 +105,12 @@ function cikFor(ticker, byTicker) {
 
 const REQUEST_TIMEOUT_MS = 30000; // one hanging request must not outlive the time budget
 
+/**
+ * One polite request to the SEC.
+ * @param {string} url address.
+ * @param {number[]} [missingStatuses] answers that mean "there is none".
+ * @returns {Promise<{status:number, missing?:boolean, body?:Response}>} throws on every other answer.
+ */
 async function secGet(url, missingStatuses = [404]) {
   const r = await fetch(url, { headers: { 'User-Agent': secUserAgent(), 'Accept-Encoding': 'gzip, deflate' },
     signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS) });
@@ -360,26 +367,38 @@ function apply(dirs, jsonOut, day = runDay()) {
   const sec = readStore(SEC_STORE, 'byCik');
   const vendor = readStore(VENDOR_STORE, 'byTicker');
   const map = JSON.parse(fs.readFileSync(CIK_MAP, 'utf8')).byTicker || {};
-  const counts = { day, total: 0, changed: 0, usListings: 0, 'sec-ttm': 0, 'yahoo-fts-ttm': 0, empty: 0, suppressed: 0, reasons: {} };
+  const counts = { day, total: 0, changed: 0, usListings: 0, 'sec-ttm': 0, 'yahoo-fts-ttm': 0, empty: 0, suppressed: 0, reasons: {}, refuted: [] };
   const plan = [];
   for (const { file, ticker, snap } of loadSnapshots(dirs)) {
     const cik = cikFor(ticker, map);
     if (cik) counts.usListings++;
     // The stored cells may still be the vendor's: a hand-table case reaches the file only with the next pull of the ticker.
     const row = vendor.byTicker[ticker] || null, filed = row && row.ok ? applyFinancialCases(snap).snapshot : snap;
-    const choice = chooseFcfMargin({ sec: cik ? sec.byCik[cik] || null : null, vendor: vendorUnlessCorrected(row, filed),
-      newestQuarterEnd: newestQuarterEnd(snap), today: day });
+    // Trailing revenues the filings refute (configs/refuted-figures.json): only listed tickers, only the checked period and amount.
+    const listed = refuted.rowsFor(ticker), quarter = newestQuarterEnd(snap), before = listed.length ? JSON.stringify(snap) : null;
+    if (listed.length) refuted.release(snap);
+    const firmSec = listed.length && listed[0].cik ? sec.byCik[listed[0].cik] || null : null;
+    const own = refuted.judgeMargin(ticker, { sec: cik ? sec.byCik[cik] || null : null, vendor: vendorUnlessCorrected(row, filed), firmSec });
+    const choice = chooseFcfMargin({ sec: own.sec, vendor: own.vendor, newestQuarterEnd: quarter, today: day });
     counts.total++;
     if (choice.suppressed) counts.suppressed++;
     if (choice.reason) counts.reasons[choice.reason] = (counts.reasons[choice.reason] || 0) + 1;
     if (choice.value === null) counts.empty++; else counts[choice.source]++;
-    plan.push({ file, snap, choice });
+    plan.push({ file, ticker, snap, choice, before, hit: own.hit, packet: listed.length ? refuted.judgePacket(snap, firmSec, quarter, row) : null });
   }
   // Guard before anything is written: with many US listings and almost no SEC margin the SEC path is broken.
   if (counts.usListings >= SEC_FLOOR.usListings && counts['sec-ttm'] < SEC_FLOOR.minSecMargins) {
     throw new Error(`only ${counts['sec-ttm']} SEC margins for ${counts.usListings} US listings (floor ${SEC_FLOOR.minSecMargins}); store broken?`);
   }
-  for (const { file, snap, choice } of plan) if (applyChoice(snap, choice, day)) { writeJsonAtomic(file, snap); counts.changed++; }
+  for (const { file, ticker, snap, choice, before, hit, packet } of plan) {
+    let changed = applyChoice(snap, choice, day);
+    if (before) {
+      const held = refuted.hold(snap, hit, packet, choice.value === null);
+      if (held.length) counts.refuted.push(ticker + ': ' + held.join(', '));
+      changed = JSON.stringify(snap) !== before;
+    }
+    if (changed) { writeJsonAtomic(file, snap); counts.changed++; }
+  }
   console.log('[fcf-ttm] apply: ' + JSON.stringify(counts));
   if (jsonOut) writeJsonAtomic(path.isAbsolute(jsonOut) ? jsonOut : path.join(ROOT, jsonOut), counts);
   return counts;
@@ -398,4 +417,4 @@ async function main() {
 
 if (require.main === module) main().catch((e) => { console.error('[fcf-ttm] ' + e.stack); process.exitCode = 1; });
 
-module.exports = { applyChoice, cikFor, readStore, apply, newestQuarterEnd, recheckDays, vendorDue, filedCiks, refreshSec };
+module.exports = { applyChoice, cikFor, readStore, apply, newestQuarterEnd, recheckDays, vendorDue, filedCiks, refreshSec, secGet };

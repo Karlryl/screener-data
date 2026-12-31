@@ -22,8 +22,9 @@ const LEFT_OUT = new Set(['.git', '_ghp', '_public', 'outputs']);
 const LINKED = new Set(['node_modules', 'board-history', 'prices', 'price-shards-in', 'methods-history', 'picks-history', 'score-history', 'r40rx-history', 'druckenmiller-history', 'audit-reports', 'tests', 'docs']);
 const SNAPSHOTS = new Set(['snapshots', 'snapshots-smallcap']); // a second name per file; only the floor of the scoring (_*.json) is written there
 
-/** The steps of the daily run up to these files, in its order. @param {string} root Checkout. @param {string} prices Price store of today. @returns {string[][]} Script and arguments. */
-const steps = (root, prices) => [['src/scoring/run-screener.js'], ['scripts/write-findash-export.js'], ['scripts/write-excluded-list.js'], ['scripts/write-filter-universe.js', '--prices-dir', path.join(root, 'prices')],
+/** The steps of the daily run up to these files, in its order. The filter takes the store of the checkout for frozen closes and, by FINDASH_PRICES_DIR, today's
+ * for the check of the 52-week high, as the daily run does; --prices-dir would name one store for both. @param {string} prices Price store of today. @returns {string[][]} Script and arguments. */
+const steps = (prices) => [['src/scoring/run-screener.js'], ['scripts/write-findash-export.js'], ['scripts/write-excluded-list.js'], ['scripts/write-filter-universe.js'],
   ['scripts/write-bewertung-export.js'], ['scripts/write-preisschritt-export.js', '--prices-dir', prices]];
 
 /** A copy of the checkout in which the steps can run. @param {string} root Checkout. @param {string} work New folder. @returns {void} */
@@ -54,7 +55,7 @@ function build({ root = ROOT, prices, work, out }) {
   if (fs.existsSync(state)) { fs.mkdirSync(path.join(work, 'outputs')); fs.copyFileSync(state, path.join(work, 'outputs/coverage-status.json')); }
   const env = { ...process.env, FINDASH_PRICES_DIR: prices };
   for (const k of ['W17_OFFICIAL_ONLY', 'W17_OFFICIAL_AS_OF', 'FINDASH_NAMES_DIR', 'FINDASH_SNAPSHOTS_DIR']) delete env[k];
-  for (const [script, ...args] of steps(root, prices)) {
+  for (const [script, ...args] of steps(prices)) {
     const r = spawnSync(process.execPath, [path.join(work, script), ...args], { cwd: work, env, stdio: ['ignore', 'ignore', 'inherit'] });
     if (r.status !== 0) throw new Error(`${script} ended with ${r.status ?? r.signal}`);
   }

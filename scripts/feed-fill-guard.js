@@ -31,6 +31,7 @@ const { STALE_PRICE_RETURN } = require('../lib/market-cap-guard.js');
 const { SEKTOR_AUSSCHLUSS } = require('./write-rule40-export.js');
 const { frozenFields } = require('../lib/frozen-close.js');
 const { NO_OFFICIAL } = require('../lib/official-only.js');
+const { HIGH_OLDER } = require('../lib/high52-check.js');
 
 const DEFAULT_FLOORS = path.join(__dirname, '..', 'configs', 'feed-fill-floors.json');
 const DEFAULT_MAX_AGE_HOURS = 24;
@@ -54,6 +55,7 @@ function explanation(row, field) {
   const aus = Array.isArray(row.aus) ? row.aus.filter(a => typeof a === 'string') : [];
   // A frozen-close reason names the fields it emptied, so a field the row never had is not counted (unlike ps/evs below).
   if (aus.some(a => frozenFields(a).includes(field))) return 'frozen';
+  if (field === 'd52' && aus.includes(HIGH_OLDER)) return 'high-old'; // 30.12.2026: no stale quote, so not in its cap
   if (HIDDEN_LABEL[field]) return aus.some(a => a.startsWith(HIDDEN_LABEL[field] + ' wird nicht gezeigt, ') &&
     (field !== 'dy' || a.endsWith(' ist zu alt.'))) ? 'quote' : null; // 25.12.2026: a yield Yahoo does not name is a gap, no stale quote
   const staleQuote = STALE_FIELDS.has(field) && aus.some(a => a.endsWith(STALE_PRICE_RETURN));
@@ -76,7 +78,7 @@ function explained(row, field) { return explanation(row, field) !== null; }
  * @returns {{shares: Object<string, number>, explainedShares: Object<string, number>, fcfAltShares: Object<string, number>, frozenShares: Object<string, number>, problems: string[], notices: string[], floors: Object<string, number>}}
  *   Fill share among showable rows, quote, stale-FCF and frozen-close shares of all rows, findings, notices and applied floors.
  */
-function checkFill(feed, floors, { now = Date.now(), maxAgeHours = DEFAULT_MAX_AGE_HOURS, rotstellen = {}, explainedMax = 0, fcfAltMax = 0, frozenMax = 0 } = {}) {
+function checkFill(feed, floors, { now = Date.now(), maxAgeHours = DEFAULT_MAX_AGE_HOURS, rotstellen = {}, explainedMax = 0, fcfAltMax = 0, frozenMax = 0, highOldMax = 0 } = {}) {
   const rows = feed?.rows;
   if (!Array.isArray(rows) || !rows.length) return { shares: {}, explainedShares: {}, fcfAltShares: {}, frozenShares: {}, problems: ['Der Filter-Feed hat keine Zeilen.'], notices: [] };
   const problems = [], notices = [];
@@ -100,15 +102,16 @@ function checkFill(feed, floors, { now = Date.now(), maxAgeHours = DEFAULT_MAX_A
   for (const row of rows) for (const key of Object.keys(row)) fields.add(key);
   const shares = {}, explainedShares = {}, fcfAltShares = {}, frozenShares = {};
   for (const field of fields) {
-    let filled = 0, quoteWithheld = 0, fcfAltWithheld = 0, frozenWithheld = 0;
+    let filled = 0, quoteWithheld = 0, fcfAltWithheld = 0, frozenWithheld = 0, highOldWithheld = 0;
     for (const row of rows) {
       if (isFilled(row[field])) { filled++; continue; }
       const reason = explanation(row, field);
       if (reason === 'quote') quoteWithheld++;
       else if (reason === 'fcf-alt') fcfAltWithheld++;
       else if (reason === 'frozen') frozenWithheld++;
+      else if (reason === 'high-old') highOldWithheld++;
     }
-    const withheld = quoteWithheld + fcfAltWithheld + frozenWithheld;
+    const withheld = quoteWithheld + fcfAltWithheld + frozenWithheld + highOldWithheld;
     const shown = rows.length - withheld;
     shares[field] = shown ? 100 * filled / shown : 0;
     explainedShares[field] = 100 * quoteWithheld / rows.length;
@@ -119,6 +122,8 @@ function checkFill(feed, floors, { now = Date.now(), maxAgeHours = DEFAULT_MAX_A
     if (explainedShares[field] > explainedMax) problems.push(`Das Feld ${field} ist auf ${percent(explainedShares[field])} der ${rows.length} Zeilen wegen eines zu alten Kurses ausgeblendet, erlaubt sind höchstens ${percent(explainedMax)}. So viele alte Kurse deuten auf eine Störung beim Kursabruf, nicht auf einzelne Zeilen.`);
     if (fcfAltShares[field] > fcfAltMax) problems.push(`Das Feld ${field} ist auf ${percent(fcfAltShares[field])} der ${rows.length} Zeilen ausgeblendet, weil der Free Cashflow veraltet ist; erlaubt sind höchstens ${percent(fcfAltMax)}. So viele veraltete Cashflows deuten auf eine Störung beim Abruf der Kapitalflussrechnung, nicht auf einzelne Zeilen.`);
     if (frozenShares[field] > frozenMax) problems.push(`Das Feld ${field} ist auf ${percent(frozenShares[field])} der ${rows.length} Zeilen ausgeblendet, weil der Kurs einer OTC-Notierung seit Wochen unverändert ist; erlaubt sind höchstens ${percent(frozenMax)}. So viele unveränderte Kurse deuten auf eine Störung im Kursspeicher, nicht auf einzelne Notierungen.`);
+    const highOldShare = 100 * highOldWithheld / rows.length;
+    if (highOldShare > highOldMax) problems.push(`Das Feld ${field} ist auf ${percent(highOldShare)} der ${rows.length} Zeilen leer, weil das gespeicherte 52-Wochen-Hoch älter ist als der Kurs; erlaubt sind höchstens ${percent(highOldMax)}.`);
   }
   for (const field of active) if (shares[field] >= floors[field]) notices.push(`Das Feld ${field} steht mit ${percent(shares[field])} wieder über seiner normalen Untergrenze, die Rotstelle kann weg.`);
   return { shares, explainedShares, fcfAltShares, frozenShares, problems, notices, floors: effective };
@@ -146,9 +151,9 @@ function rotstelleFault(field, spot, floors) {
  * @returns {{feed: object, floors: Object<string, number>, rotstellen: object}} Throws when fewer firms than minRows are left.
  */
 function officialPart(feed, rule) {
-  if (!(rule?.minRows > 0)) throw new Error('floors file without the entry amtlich');
+  if (!(rule?.minRows > 0) || !rule.floors) throw new Error('floors file without the entry amtlich');
   const rows = (feed.rows || []).filter((r) => !(r.aus || []).includes(NO_OFFICIAL))
-    .map((r) => ({ ...r, aus: (r.aus || []).filter((a) => !/ wird nicht gezeigt, weil /.test(a)) })); // a figure the reports do not prove is a gap, no old quote
+    .map((r) => ({ ...r, aus: (r.aus || []).filter((a) => a === HIGH_OLDER || !/ wird nicht gezeigt, weil /.test(a)) })); // a figure the reports do not prove is a gap, no old quote; a high older than its price is one in every list, with a cap of its own
   if (rows.length < rule.minRows) throw new Error(`nur ${rows.length} Firmen mit amtlichen Zahlen, erwartet sind mindestens ${rule.minRows}`);
   return { feed: { ...feed, rows }, floors: rule.floors, rotstellen: {} };
 }
@@ -156,25 +161,26 @@ function officialPart(feed, rule) {
 function main(argv) {
   const value = name => { const i = argv.indexOf(name); return i >= 0 ? argv[i + 1] : undefined; };
   const feedFile = value('--feed');
-  let feed, floors, rotstellen, erklaertMax, fcfAltMax, eingefrorenMax, amtlich;
+  let feed, floors, rotstellen, erklaertMax, fcfAltMax, eingefrorenMax, hochAltMax;
   try {
     if (!feedFile) throw new Error('--feed <universum.json> is required');
     feed = JSON.parse(fs.readFileSync(feedFile, 'utf8'));
-    ({ floors, rotstellen = {}, erklaertMax, fcfAltMax, eingefrorenMax, amtlich } = JSON.parse(fs.readFileSync(value('--floors') ?? DEFAULT_FLOORS, 'utf8')));
-    // W17: a feed of official figures is measured on the firms that have them, against floors of its own.
-    if (feed?.figuresSource === 'official') ({ feed, floors, rotstellen } = officialPart(feed, amtlich));
+    ({ floors, rotstellen = {}, erklaertMax, fcfAltMax, eingefrorenMax, hochAltMax = 0 } = JSON.parse(fs.readFileSync(value('--floors') ?? DEFAULT_FLOORS, 'utf8')));
     if (!floors || typeof floors !== 'object') throw new Error('floors file without a floors object');
     if (!rotstellen || typeof rotstellen !== 'object' || Array.isArray(rotstellen)) throw new Error('rotstellen must be an object');
+    // W17: a feed of official figures is measured on the firms that have them, against floors of its own.
+    if (feed?.figuresSource === 'official') ({ feed, floors, rotstellen } = officialPart(feed, JSON.parse(fs.readFileSync(value('--floors') ?? DEFAULT_FLOORS, 'utf8')).amtlich));
     // At most half: a cap of 100 would let a field hidden on every row pass (the floor sentence needs a row that can show it).
     if (!(Number.isFinite(erklaertMax) && erklaertMax >= 0 && erklaertMax <= 50)) throw new Error('erklaertMax must be a percentage from 0 to 50');
     if (!(Number.isFinite(fcfAltMax) && fcfAltMax >= 0 && fcfAltMax <= 50)) throw new Error('fcfAltMax must be a percentage from 0 to 50');
     if (!(Number.isFinite(eingefrorenMax) && eingefrorenMax >= 0 && eingefrorenMax <= 50)) throw new Error('eingefrorenMax must be a percentage from 0 to 50');
+    if (!(Number.isFinite(hochAltMax) && hochAltMax >= 0 && hochAltMax <= 50)) throw new Error('hochAltMax must be a percentage from 0 to 50');
   } catch (error) {
     console.error('::error::Der Füllstand des Filter-Feeds ist heute nicht geprüft, die Eingabe ist nicht lesbar: ' + error.message);
     return 2;
   }
   const maxAgeHours = Number(value('--max-age-hours') ?? DEFAULT_MAX_AGE_HOURS);
-  const { shares, explainedShares = {}, fcfAltShares = {}, frozenShares = {}, problems, notices, floors: applied = floors } = checkFill(feed, floors, { maxAgeHours, rotstellen, explainedMax: erklaertMax, fcfAltMax, frozenMax: eingefrorenMax });
+  const { shares, explainedShares = {}, fcfAltShares = {}, frozenShares = {}, problems, notices, floors: applied = floors } = checkFill(feed, floors, { maxAgeHours, rotstellen, explainedMax: erklaertMax, fcfAltMax, frozenMax: eingefrorenMax, highOldMax: hochAltMax });
   for (const notice of notices) console.log('::warning::' + notice);
   for (const [field, share] of Object.entries(shares)) console.log(field.padEnd(6), percent(share).padStart(9), ' floor', percent(applied[field] ?? NaN).padStart(9),
     explainedShares[field] ? ` explained ${percent(explainedShares[field])} of all rows` : '',
