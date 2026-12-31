@@ -159,8 +159,8 @@ test('net income without the share of outside owners, also where no tag marks th
   const row = historyOf(831259);
   printed(row, '2022-12-31', M, { netIncome: 3468 });
   printed(row, '2020-12-31', M, { netIncome: 599 });
-  // -745 less 523 for outside owners; the 40 of preferred dividends below them stand in the -1,308 for the common shares.
-  printed(row, '2014-12-31', M, { netIncome: -1268 });
+  // -745 less 523 for outside owners and 40 of "preferred dividends attributable to redeemable noncontrolling interest", theirs too: -1,308, which over 1,039 million shares is the printed -1.26.
+  printed(row, '2014-12-31', M, { netIncome: -1308 });
   printed(historyOf(744187), '2026-01-31', 1e3, { netIncome: 82951 });
   printed(historyOf(744187), '2025-01-31', 1e3, { netIncome: 58167 });
 });
@@ -368,6 +368,24 @@ test('first and newest value of a year with their days', () => {
 test('a filing three years later no longer changes a year', () => {
   const row = run([report(2017, { NetIncomeLoss: 50 }), report(2020, { NetIncomeLoss: 60 }, {}, [], { more: [['NetIncomeLoss', ...Y(2017), 11]] })]);
   assert.equal(year(row, '2017-12-31').f.netIncome.v, 50);
+});
+
+test('preferred dividends of a subsidiary go to outside owners too; what stands taken off above the net income is not taken off again', () => {
+  const part = 'NetIncomeLossAttributableToNoncontrollingInterest', common = 'NetIncomeLossAvailableToCommonStockholdersBasic', pref = 'PreferredStockDividendsIncomeStatementImpact', held = { MinorityInterest: 50 }, none = 'only-with-the-share-of-minorities';
+  const rows = [IS('ProfitLoss', 'Net loss', 1), IS(part, 'Net income attributable to noncontrolling interests', 2), IS(pref, 'Preferred dividends attributable to redeemable noncontrolling interest', 3), IS(common, 'Net loss attributable to common stockholders', 4)];
+  // Freeport 2015, in millions.
+  assert.equal(only({ ProfitLoss: -12089e6, [part]: 106e6, [pref]: 41e6, [common]: -12236e6 }, held, rows, 'netIncome'), -12236e6);
+  assert.equal(only({ ProfitLoss: -12089e6, [part]: 106e6, [pref]: 41e6, [common]: -12300e6 }, held, rows, 'netIncome'), none);
+  assert.equal(only({ ProfitLoss: -12089e6, [part]: 106e6, [pref]: 41e6 }, held, rows.slice(0, 3), 'netIncome'), none);
+  // The parent's own preferred dividends are not taken off.
+  const own = rows.map((x) => (x[3] === pref ? IS(pref, 'Preferred dividends', 3) : x));
+  assert.equal(only({ ProfitLoss: 1000, [part]: 100, [pref]: 40, [common]: 860 }, held, own, 'netIncome'), 900);
+  // "Net income", then the dividends of the subsidiary (PG&E); a row that is the parent's by name stands.
+  const after = (label) => only({ NetIncomeLoss: 1000, [pref]: 14, [common]: 986 }, {}, [IS('NetIncomeLoss', label, 1), IS(pref, 'Preferred stock dividend requirement of subsidiary', 2), IS(common, 'Income available for common shareholders', 3)], 'netIncome');
+  assert.deepEqual([after('Net income'), after('Net income attributable to shareholders')], [986, 1000]);
+  // Analog Devices 2007: "Minority interest" above "Net income".
+  const place = (line) => only({ ProfitLoss: 496907, [part]: -219 }, held, [IS(part, 'Minority interest', line), IS('ProfitLoss', 'Net income', 5)], 'netIncome');
+  assert.deepEqual([place(6), place(2)], [497126, none]);
 });
 
 test('opening figures that differ, and no balance sheet of the day: none is taken (Berkshire Hills 2009)', () => {
