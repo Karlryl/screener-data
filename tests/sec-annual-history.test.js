@@ -436,7 +436,7 @@ test('a column of another year, and the results of another business, are not rea
   assert.deepEqual(['operatingCashFlow', 'assets'].map((k) => year(joined({ NetIncomeLoss: 145 }), E20).f[k].v), [377 * 11, 6045]);
   // The same cash and nearly the same net income: a restatement of one business (Cardinal Health 2022).
   const cash = 'CashAndCashEquivalentsAtCarryingValue', again = (n, c) => year(run([report(2020, { ...full(2020, 1), NetIncomeLoss: 9380 }, { Assets: 6045, [cash]: 4717 }), report(2022, full(2022, 7), { Assets: 57000 }, [], { more: [...more(2020, { ...full(2020, 11), NetIncomeLoss: n }), [cash, null, E20, c]] })]), E20).f.assets.v;
-  assert.deepEqual([again(9330, 4717), again(9330, 5000), again(5000, 5000)], [6045, null, null]);
+  assert.deepEqual([again(9330, 4717), again(9330, 5123), again(5012, 5123)], [6045, null, null]);
   // Crane NXT 0001628280-24-006375: 2,129.4 million of assets at the end of 2022 and of 2023, 1,345.6 owed and 783.8 of equity at the end of 2022.
   const twice = (Liabilities) => year(run([report(2020, {}, { Assets: 4390 }), report(2021, {}, { Assets: 21294 }, [], { more: [['Assets', null, E20, 21294], ['Liabilities', null, E20, Liabilities], ['StockholdersEquity', null, E20, 7838]] })]), E20).f.assets.v;
   assert.deepEqual([twice(13456), twice(9999)], [21294, 4390]);
