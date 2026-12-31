@@ -180,9 +180,10 @@ test('fees beside rents and sales to related parties are not the revenue (Camden
   assert.notEqual(year(historyOf(1510295), '2011-12-31').f.revenue.v, 55 * M);
 });
 
-test('a later nought does not wipe out an amount (Kite Realty 10-K 0001286043-17-000025: 174,564; 0 in the facts of 0001286043-19-000021)', () => {
-  const c = year(historyOf(1286043), '2016-12-31').f.depreciation;
-  assert.deepEqual([c.v, c.filed], [174564000, '2017-02-27']);
+test('a lone later nought against an amount is no figure, and the amount is none either (Kite Realty 0001286043-19-000021 prints 174,564 for 2016 and tags 0)', () => {
+  const row = historyOf(1286043);
+  assert.deepEqual([year(row, '2016-12-31').f.depreciation.v, why(row, '2016-12-31', 'depreciation')], [null, 'nought-against-an-amount-in-another-report']);
+  assert.equal(year(row, '2017-12-31').f.depreciation.v, 172091000);
 });
 
 // Rows with a figure in the filing: what the statement prints under any name is found, and what it does not print keeps its reason.
@@ -207,9 +208,10 @@ test('short-term investments under any tag (Visa 10-K 0001403161-23-000099, -25-
   assert.equal(why(historyOf('procter'), '2026-06-30', 'shortTermInvestments'), 'not-on-the-statement');
 });
 
-test('an empty cell beside an amount is a nought (Monster 10-K 0001104659-26-020831: long-term debt, none in 2025, 373,951 in 2024)', () => {
+test('an amount in the column beside it does not make an empty cell a nought (Monster 10-K 0001104659-26-020831: long-term debt, a dash in 2025 that SEC’s data do not hold, 373,951 in 2024)', () => {
   const row = historyOf('monster');
-  printed(row, '2025-12-31', 1e3, { totalDebt: 0, longTermDebt: 0 });
+  printed(row, '2025-12-31', 1e3, { totalDebt: null, longTermDebt: null });
+  assert.equal(why(row, '2025-12-31', 'totalDebt'), 'printed-row-without-a-figure');
   printed(row, '2024-12-31', 1e3, { totalDebt: 373951 });
 });
 
@@ -407,12 +409,77 @@ test('the row printed as total revenue goes before the tag, rents never count as
   assert.equal(only({ Revenues: 0, [rents]: 80 }, {}, [IS(rents, 'Rents'), IS('Revenues', 'Trading', 2)], 'revenue'), 'may-be-one-part-of-the-revenue');
 });
 
-test('a nought beside a figure for the same year is no figure, in either order', () => {
-  const later = (v) => ({ more: [['Goodwill', null, '2019-12-31', v]] });
-  assert.equal(year(run([report(2019, {}, { Goodwill: 9 }), report(2020, {}, {}, [], later(0))]), '2019-12-31').f.goodwill.v, 9);
-  const c = year(run([report(2019, {}, { Goodwill: 0 }), report(2020, {}, {}, [], later(9))]), '2019-12-31').f.goodwill;
-  assert.deepEqual([c.v1, c.filed1], [9, '2021-02-15']);
-  assert.equal(year(run([report(2019, {}, { Goodwill: 0 })]), '2019-12-31').f.goodwill.v, 0);
+test('a nought a report gives is a filed value like any other; an empty cell is none beside an amount', () => {
+  const at19 = (v, tag = 'Goodwill') => ({ more: [[tag, null, '2019-12-31', v]] }), filed = (...list) => { const row = run(list), c = year(row, '2019-12-31').f.goodwill; return c.v === null ? why(row, '2019-12-31', 'goodwill') : [c.v, c.v1]; };
+  const first = (v) => report(2019, {}, { Goodwill: v }), doubt = 'nought-against-an-amount-in-another-report';
+  assert.deepEqual(filed(first(0)), [0, 0]);
+  assert.deepEqual(filed(first(0), report(2020, {}, {}, [], at19(9))), [9, 0]);
+  // A later nought: from one report it may be a slip, from a corrected report of the year or from two reports it is the newest value.
+  assert.equal(filed(first(9), report(2020, {}, {}, [], at19(0))), doubt);
+  assert.deepEqual(filed(first(9), report(2019, {}, { Goodwill: 0 }, [], { form: '10-K/A', filed: '2020-06-15' })), [0, 9]);
+  assert.deepEqual(filed(first(9), report(2020, {}, {}, [], { ...at19(0), form: '10-K/A' })), doubt);
+  assert.deepEqual(filed(first(9), report(2020, {}, {}, [], at19(0)), report(2020, {}, {}, [], { ...at19(0), form: '10-K/A', filed: '2021-06-15' })), [0, 9]);
+  assert.deepEqual(filed(first(9), report(2020, {}, {}, [], at19(0)), report(2020, {}, {}, [], { ...at19(8), form: '10-K/A', filed: '2021-06-15' })), [8, 9]);
+  // Under another tag the nought may be another thing.
+  const income = (tag, v, y, extra) => report(y, y === 2019 ? { [tag]: v } : {}, {}, [], { more: y === 2019 ? [] : [[tag, ...Y(2019), v]], ...extra });
+  const net = (...list) => { const row = run(list), c = year(row, '2019-12-31').f.interestExpense; return c.v === null ? why(row, '2019-12-31', 'interestExpense') : [c.v, c.v1]; };
+  assert.equal(net(income('InterestExpense', 0, 2019), income('InterestAndDebtExpense', 7, 2020)), doubt);
+  assert.deepEqual(net(income('InterestExpense', 0, 2019), income('InterestExpense', 7, 2020)), [7, 0]);
+  // An empty cell says nothing against the amount of another report.
+  const E19 = '2019-12-31', empty = report(2019, {}, {}, [['BS', 1, 0, 'Goodwill', 'Goodwill']], { figures: [['Goodwill', E19, 0, 'USD', '', null]] });
+  assert.deepEqual(filed(empty, { ...report(2020, {}, {}, [], at19(9)), figures: [] }), [9, 9]);
+});
+
+test('a balance that cannot be less than nothing is none with a minus', () => {
+  const minus = 'amount-with-a-minus', sheet = [BS('Assets', 'Total assets', 1), BS('LiabilitiesCurrent', 'Total current liabilities', 30), BS('LiabilitiesAndStockholdersEquity', 'Total', 60)];
+  for (const [field, tag] of [['cash', 'CashAndCashEquivalentsAtCarryingValue'], ['goodwill', 'Goodwill'], ['shortTermInvestments', 'ShortTermInvestments'], ['financeLeases', 'FinanceLeaseLiability'], ['currentDebt', 'LongTermDebtCurrent']]) assert.deepEqual([-5, 5].map((v) => only({}, { [tag]: v }, field === 'currentDebt' ? sheet : [], field)), [minus, 5], field);
+  assert.equal(only({}, { MinorityInterest: -5, LiabilitiesAndStockholdersEquity: 1000 }, [...sheet, BS('MinorityInterest', 'Noncontrolling interest', 50)], 'minorityInterest'), -5);
+});
+
+test('a figure read with the printed rows of another report names that report (HP 10-K filed 2026-12-04, not yet in the statement sets)', () => {
+  const row = historyOf(47217), newest = row.years[0].f;
+  assert.deepEqual([newest.operatingIncome.v, newest.operatingIncome.layout], [3107 * M, '0000047217-25-000071']);
+  // Its own rows: no mark. A field that needs no row: none either.
+  assert.equal(year(row, '2024-10-31').f.operatingIncome.layout1, undefined);
+  assert.equal(newest.operatingCashFlow.layout, undefined);
+  const own = historyOf(1141391);
+  assert.ok(own.years.every((y) => Object.values(y.f).every((c) => !('layout' in c))));
+});
+
+test('free cash flow comes from one report: the newest with both parts, as shown beside it, or none', () => {
+  const O = 'NetCashProvidedByUsedInOperatingActivities', X = 'PaymentsToAcquirePropertyPlantAndEquipment', doubt = 'parts-from-different-reports';
+  const again = (list) => ({ more: list.map(([tag, v]) => [tag, ...Y(2019), v]) }), first = report(2019, { [O]: 100, [X]: 20 });
+  const of = (...list) => { const row = run(list), c = year(row, '2019-12-31').f.freeCashFlow; return c.v === null ? why(row, '2019-12-31', 'freeCashFlow') : [c.v, c.v1, c.filed]; };
+  assert.deepEqual(of(first), [80, 80, '2020-02-15']);
+  assert.deepEqual(of(first, report(2020, {}, {}, [], again([[O, 200], [X, 30]]))), [170, 80, '2021-02-15']);
+  // Only one of the parts is restated: the two shown figures stand in no report together.
+  assert.equal(of(first, report(2020, {}, {}, [], again([[O, 200]]))), doubt);
+  // Given again unchanged: the older report still holds both.
+  assert.deepEqual(of(first, report(2020, {}, {}, [], again([[O, 100]]))), [80, 80, '2020-02-15']);
+  // The parts first come together in the second report.
+  assert.deepEqual(of(report(2019, { [O]: 90 }), report(2020, {}, {}, [], again([[O, 100], [X, 20]]))), [80, 80, '2021-02-15']);
+  assert.equal(of(report(2019, { [O]: 90 })), 'capex:not-reported');
+});
+
+test('a total of the debt that is less than one of its parts is no figure, and interest or a part in a note speaks against "no debt"', () => {
+  const total = { Assets: 900, LiabilitiesAndStockholdersEquity: 900, LiabilitiesCurrent: 90 }, sheet = [BS('Assets', 'Total assets', 10), BS('LiabilitiesCurrent', 'Total current liabilities', 30), BS('LiabilitiesAndStockholdersEquity', 'Total', 60)], less = 'less-than-a-part-of-it';
+  const long = BS('LongTermDebtNoncurrent', 'Long-term debt', 40), due = BS('LongTermDebtCurrent', 'Current maturities', 21), of = (instants, rows = [], flows = {}, field = 'totalDebt') => only(flows, { ...total, ...instants }, [...sheet, ...rows], field);
+  assert.equal(of({ LongTermDebtNoncurrent: 50, LongTermDebtCurrent: 5 }, [long, due]), 55);
+  // A nought on the sheet, and a note of borrowings (WhiteFiber 2025: 0 beside 20 million).
+  assert.equal(of({ LongTermDebtNoncurrent: 0, ShortTermBorrowings: 20 }, [long]), less);
+  assert.equal(of({ LongTermDebtNoncurrent: 50, LongTermDebtCurrent: 5, ShortTermBorrowings: 56 }, [long, due]), less);
+  // Together with the long-term part it does not fit either.
+  assert.equal(of({ LongTermDebtNoncurrent: 50, LongTermDebtCurrent: 5, ShortTermBorrowings: 6 }, [long, due]), less);
+  assert.equal(of({ LongTermDebtNoncurrent: 50, LongTermDebtCurrent: 5, ShortTermBorrowings: 5 }, [long, due]), 55);
+  assert.equal(of({}), 'no-debt-on-the-statement');
+  assert.equal(of({}, [], { InterestExpense: 3 }), 'interest-without-a-row-of-debt');
+  assert.equal(of({}, [], { InterestExpenseRelatedParty: 3 }), 'interest-without-a-row-of-debt');
+  assert.equal(of({}, [], { InterestExpense: 0 }), 'no-debt-on-the-statement');
+  assert.equal(of({ ShortTermBorrowings: 20 }), 'debt-only-in-notes');
+  // Total and part from two reports: neither report contradicts itself, the row would.
+  const rows = [...sheet, BS('DebtCurrent', 'Debt due within a year', 20), long], next = { more: [['LongTermDebtNoncurrent', null, '2020-12-31', 70], ['Assets', null, '2020-12-31', 900]], figures: [] };
+  const row = run([report(2020, {}, { ...total, DebtCurrent: 5, LongTermDebtNoncurrent: 50 }, rows, { figures: [] }), report(2021, {}, { ...total, DebtCurrent: 5, LongTermDebtNoncurrent: 50 }, rows, next)]);
+  assert.deepEqual([year(row, '2020-12-31').f.totalDebt.v, why(row, '2020-12-31', 'totalDebt'), year(row, '2020-12-31').f.longTermDebt.v], [null, less, 70]);
 });
 
 test('the fees of a bank are not its revenue, whatever the order of the rows', () => {
@@ -576,9 +643,10 @@ test('software in a further row: called capital expenditures it counts, mixed wi
   assert.equal(investing([[PPE, 'Purchase of software', 364]]), 'label-and-tag-disagree');
 });
 
-test('capex: a further row without an amount is a nought where another column of the report has one, a minus leaves the field empty', () => {
+test('capex: a further row without an amount leaves the field empty also where another column of the report has one, and so does a minus', () => {
   const more = { more: [OWN, PPE].map((t) => [t, ...Y(2019), 7]) }, rows = (v) => [[PPE, 'Capital expenditures', 10], [OWN, 'Purchase of aircraft', v, 1]];
-  assert.equal(investing(rows(undefined), more), 10);
+  assert.equal(investing(rows(undefined), more), 'may-be-one-part-of-the-capital-expenditures');
+  assert.equal(investing(rows(undefined), { ...more, figures: [[OWN, '2020-12-31', 1, 'USD', '', null]] }), 10);
   assert.equal(investing(rows(-2)), 'may-be-one-part-of-the-capital-expenditures');
 });
 
@@ -814,7 +882,7 @@ test('an empty cell is a nought only where nothing speaks against it', () => {
   // A row that shows nothing in any column is a heading; one with amounts by part only has no figure of its own.
   assert.equal(sheetOf([paper.slice(0, 3), DUE, LONG]), 55);
   assert.equal(only({}, { LongTermDebtCurrent: 5, LongTermDebtNoncurrent: 50 }, [TOP, CURRENT, END, BS('CommercialPaper', 'Commercial paper', 18), BS(DUE[0], DUE[1], 21), BS(LONG[0], LONG[1], 40)], 'totalDebt', { figures: [['CommercialPaper', E20, 0, 'USD', '~parts', null]] }), 'printed-row-without-a-figure');
-  assert.equal(only({}, { LongTermDebtCurrent: 5, LongTermDebtNoncurrent: 50 }, [TOP, CURRENT, END, BS('CommercialPaper', 'Commercial paper', 18), BS(DUE[0], DUE[1], 21), BS(LONG[0], LONG[1], 40)], 'totalDebt', { more: [['CommercialPaper', null, '2019-12-31', 8]] }), 55);
+  assert.equal(only({}, { LongTermDebtCurrent: 5, LongTermDebtNoncurrent: 50 }, [TOP, CURRENT, END, BS('CommercialPaper', 'Commercial paper', 18), BS(DUE[0], DUE[1], 21), BS(LONG[0], LONG[1], 40)], 'totalDebt', { more: [['CommercialPaper', null, '2019-12-31', 8]] }), 'printed-row-without-a-figure');
   // The amount stands under another tag of the same line.
   assert.equal(only({}, { ShortTermBorrowings: 8 }, [TOP, CURRENT, END, BS('CommercialPaper', 'Commercial paper', 20), BS('ShortTermBorrowings', 'Commercial paper', 21)], 'totalDebt', { figures: [none('CommercialPaper')] }), 8);
   // Another report gives an amount for the same day.
@@ -928,7 +996,10 @@ const ofGoodwill = (rows, instants, extra) => only({}, instants, [TOP, ...rows],
 test('an empty cell: what speaks against a nought, one by one', () => {
   const row = BS('Goodwill', 'Goodwill', 5), before = { more: [['Goodwill', null, '2019-12-31', 8]] };
   assert.equal(ofGoodwill([row], {}, { figures: [none('Goodwill')] }), 0);
-  assert.equal(ofGoodwill([row], {}, before), 0);
+  // An amount in the column beside it proves nothing; the nought another report gives does.
+  assert.equal(ofGoodwill([row], {}, before), 'printed-row-without-a-figure');
+  const own20 = { ...report(2020, {}, {}, [TOP, row], before), figures: [] }, next = report(2021, {}, { Goodwill: 0 }, [TOP, row], { more: [['Goodwill', null, E20, 0]], figures: [] });
+  assert.deepEqual([run([own20, next]), run([own20])].map((x) => year(x, E20).f.goodwill.v), [0, null]);
   assert.equal(ofGoodwill([row], {}, { ...before, figures: [['Goodwill', E20, 0, 'USD', '~parts', null]] }), 'printed-row-without-a-figure');
   assert.equal(ofGoodwill([row, BS('OtherGoodwill', 'Goodwill', 6, 1)], {}, { figures: [none('Goodwill'), own('OtherGoodwill', 9)] }), 'printed-row-without-a-figure');
   // An amount of the same year for another span of days.

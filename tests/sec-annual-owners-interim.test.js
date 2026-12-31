@@ -223,8 +223,10 @@ test('unknown rows, two values and empty cells of the owners’ fields', () => {
   assert.equal(two(NCI, 'Noncontrolling interest', 'BS', [null, '2020-12-31'], 'minorityInterest'), 'two-values-in-one-filing');
   assert.equal(two('ProfitLoss', 'Net income', 'IS', Y(2020), 'netIncomeAll'), 'two-values-in-one-filing');
   assert.equal(two('NetIncomeLoss', 'Net income', 'IS', Y(2020), 'netIncomeAll'), 'two-values-in-one-filing');
-  // An empty cell of this year beside the amount of the year before.
-  const row = run([report('10-K', '2021-02-15', [['Assets', null, '2020-12-31', 1000], ['Assets', null, '2019-12-31', 900], ['IncomeTaxExpenseBenefit', ...Y(2020), 7], [NCI, null, '2019-12-31', 40]], [['BS', 1, 0, 'Assets', 'Total assets'], ['BS', 5, 0, NCI, 'Noncontrolling interest']])]);
+  // An empty cell of this year: the amount of the year before proves no nought, the empty cell in SEC's sets does.
+  const held = (figures) => run([report('10-K', '2021-02-15', [['Assets', null, '2020-12-31', 1000], ['Assets', null, '2019-12-31', 900], ['IncomeTaxExpenseBenefit', ...Y(2020), 7], [NCI, null, '2019-12-31', 40]], [['BS', 1, 0, 'Assets', 'Total assets'], ['BS', 5, 0, NCI, 'Noncontrolling interest']], figures)]);
+  assert.equal(why(held([]), 'minorityInterest'), 'printed-row-without-a-figure');
+  const row = held([[NCI, '2020-12-31', 0, 'USD', '', null]]);
   assert.deepEqual([row.years[0].f.minorityInterest.v, row.years[0].f.minorityInterest.tag], [0, NCI]);
   assert.equal(sheetOf([[NCI, 'Noncontrolling interest', 50], [NCI, 'Noncontrolling interest', 50]], 'minorityInterest'), 50);
   assert.equal(sheetOf([['A', 'Noncontrolling interest in A', 20], ['B', 'Noncontrolling interest in B', 30], [NCI, 'Total noncontrolling interests', 50]], 'minorityInterest'), 50);
