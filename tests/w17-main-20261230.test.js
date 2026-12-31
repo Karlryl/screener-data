@@ -1,6 +1,6 @@
 'use strict';
 // 30.12.2026: the rules main brought up to Tag 1708 and the switch "official company figures only" (W17_SWITCH). A verdict on a vendor figure must
-// not touch an official one; a verdict from the filings (three-year growth) and one on a price (52-week high after a split) act in both modes.
+// not touch an official one; a verdict from the filings (three-year growth) and one on a price or an estimate (52-week high and forward P/E after a split) act in both modes.
 // The tests run with the switch on; "off" asks a second process for the same tables and compares them with main's files.
 process.env.RUN_DATE_UTC = '2026-12-30'; process.env.W17_OFFICIAL_ONLY = '1'; process.env.W17_OFFICIAL_AS_OF = '2026-12-29';
 const test = require('node:test'), assert = require('node:assert/strict');
@@ -55,16 +55,38 @@ test('three-year growth the filings refute is empty in an official row too; ever
   assert.ok(Number.isFinite(free.g3)); assert.equal(free.g3b, r.newest.end);
 });
 
-test('a split withholds the old high of an official row and nothing else, in words without the vendor', () => {
+test('a split withholds the old high and the forward P/E of an official row and nothing else, in words without the vendor', () => {
   for (const t of Object.keys(guard.splits)) {
     const hand = HAND[t], s = { meta: { ticker: t, tradingFxRateApplied: 1 }, price: { regularMarketPrice: hand.maxQuote / 2 }, marketCap: { regularMarketTime: '2026-12-30T06:00:00.000Z' },
       metrics: Object.fromEntries(['fiftyTwoWeekHigh', 'pe', 'forwardPE', 'dividendYield'].map((k) => [k, { value: hand.oldBasisHigh, asOf: '2026-12-30T10:00:00.000Z' }])) };
-    const gaps = splitBasisGaps(s); assert.deepEqual(Object.keys(gaps), ['d52'], t);
+    const gaps = splitBasisGaps(s); assert.deepEqual(Object.keys(gaps).sort(), ['d52', 'fpe'], t);
     assert.doesNotMatch(gaps.d52, VENDOR); assert.match(gaps.d52, /^Abstand zum 52-Wochen-Hoch wird nicht gezeigt, weil das gespeicherte Hoch noch für die Aktie vor der Änderung der Aktienzahl vom /);
-    assert.equal(splitGapKey(gaps.d52), 'd52', 'the validator knows the sentence');
-    assert.deepEqual(contradictions({ aus: [gaps.d52] }, {}, []), []); assert.deepEqual(contradictions({ aus: [gaps.d52], d52: -80 }, {}, []).map((e) => e.field), ['d52']);
+    assert.doesNotMatch(gaps.fpe, VENDOR); assert.match(gaps.fpe, /^Forward P\/E wird nicht gezeigt, weil nicht belegt ist, dass die Quelle der Schätzungen die Beträge je Aktie auf die neue Aktienzahl vom [\d.]+ umgerechnet hat\.$/);
+    for (const [key, value] of [['d52', -80], ['fpe', 20]]) {
+      assert.equal(splitGapKey(gaps[key]), key, 'the validator knows the sentence');
+      assert.deepEqual(contradictions({ aus: [gaps[key]] }, {}, []), []); assert.deepEqual(contradictions({ aus: [gaps[key]], [key]: value }, {}, []).map((e) => e.field), [key]);
+    }
   }
   assert.ok(Object.keys(guard.splits).length > 0);
+});
+
+test('forward P/E after a split, share in Tokyo and its US lines: empty with its reason in both modes, the P/E only with the switch off', () => {
+  const row = (t, asOf) => {
+    const s = { meta: { ticker: t, name: t, tradingFxRateApplied: 1 }, price: { regularMarketPrice: HAND[t].maxQuote / 2 }, marketCap: { value: null, regularMarketTime: '2026-12-30T06:00:00.000Z' },
+      metrics: { pe: { value: 17.7, asOf }, forwardPE: { value: 21.4, asOf } }, timeseries: {}, annual: {} };
+    const feed = buildUniverse({ snapshots: [s], excluded: new Map([[t, ['test']]]), generatedAt: AT }), r = feed.rows[0];
+    return [r.pe, r.fpe, r.aus.map(splitGapKey).filter(Boolean).sort(), r.aus.find((a) => splitGapKey(a) === 'fpe')];
+  };
+  const BEFORE = '2026-12-22T12:00:00.000Z', AFTER = '2026-12-30T10:00:00.000Z';
+  try {
+    for (const t of ['6856.T', 'HRIBF', 'MSLOF', 'HTCMF']) for (const on of ['1', '0']) {
+      process.env.W17_OFFICIAL_ONLY = on;
+      const [pe, fpe, keys, reason] = row(t, AFTER), at = `${t}, switch ${on}`;
+      assert.deepEqual([pe, fpe, keys], on === '1' ? [17.7, undefined, ['fpe']] : [undefined, undefined, ['fpe', 'pe']], at);
+      assert.equal(VENDOR.test(reason), on === '0', at);
+      assert.deepEqual(row(t, BEFORE).slice(0, 3), [17.7, 21.4, []], at + ': pulled before the split, old by old');
+    }
+  } finally { process.env.W17_OFFICIAL_ONLY = '1'; }
 });
 
 test('listings with name and price only: the split rule knows their rate, and the check of the high reads the closes of the current run', () => {

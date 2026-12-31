@@ -32,8 +32,8 @@ With the switch off each of them acts as on main. With it on (`tests/w17-main-20
 |---|---|---|
 | Refuted three-year growth (`growth` in `configs/refuted-figures.json`) | acts | the proof is a printed amount and the key two filed revenues with their year ends. 24 of the 35 firms have an official record of 2026-12-19 with exactly these two years, and 23 of them showed the refuted growth |
 | Refuted revenue of twelve months (`rows`, same file) | empty | judges the vendor's ratios and the store behind the vendor's margin; the official twelve months have a rule of their own |
-| 52-week high after a split (`lib/split-basis.js`) | acts, without the vendor in the sentence | the high is a price and still comes from the vendor. A listing with name and price only is judged with its exchange rate; only the verdict reaches the row |
-| P/E, forward P/E, dividend yield, P/S and EV/sales after a split (same file) | silent | official ratios are calculated against the price of the day (`toPriceOfDay`), with sentences of their own |
+| 52-week high and forward P/E after a split (`lib/split-basis.js`) | acts, without the vendor in the sentence | the high is a price, the forward P/E an estimate; both still come from the vendor. `fpe` stays empty when it was pulled on or after the ex-date. A listing with name and price only is judged with its exchange rate; only the verdict reaches the row |
+| P/E, dividend yield, P/S and EV/sales after a split (same file) | silent | official ratios are calculated against the price of the day (`toPriceOfDay`), with sentences of their own |
 | Share counts and size holds of the hand table | empty | they repair the vendor's market value |
 | 52-week high against our own closes, with the closes of the current run | acts | both are prices |
 | No 0 % distance to a 52-week high older than its price (`highOlderThanPrice`, Tag 1708) | acts | price, high and both times come from the price source for official records and for listings with a name only. In the run on 2026-12-19 it concerns at most 31 of 1,538 official rows and 391 of the others. The fill guard counts it apart (`hochAltMax`) for official lists too |
