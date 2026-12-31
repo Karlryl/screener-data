@@ -431,7 +431,7 @@ test('an operating income of a note or a pretax line is none', () => {
 });
 
 test('net income with the share of minorities or after preferred dividends is not the net income', () => {
-  assert.equal(only({ ProfitLoss: 100, NetIncomeLossAttributableToNoncontrollingInterest: 20 }, {}, [IS('ProfitLoss'), IS('NetIncomeLossAttributableToNoncontrollingInterest')], 'netIncome'), 'only-with-the-share-of-minorities');
+  assert.equal(only({ ProfitLoss: 100, NetIncomeLossAttributableToNoncontrollingInterest: 20 }, {}, [IS('ProfitLoss'), IS('NetIncomeLossAttributableToNoncontrollingInterest')], 'netIncome'), 80);
   assert.equal(only({ NetIncomeLossAvailableToCommonStockholdersBasic: 90, PreferredStockDividendsIncomeStatementImpact: 10 }, {}, [], 'netIncome'), 'only-after-preferred-dividends');
 });
 
@@ -442,13 +442,36 @@ test('net income with outside owners: the row for the common shares, a derived f
   assert.equal(only({ ProfitLoss: 100, [part]: 20, [common]: 70, [preferred]: 5 }, others, [], 'netIncome'), 'only-with-the-share-of-minorities');
   assert.equal(only({ ProfitLoss: 100 }, own, [], 'netIncome'), 100);
   assert.equal(only({ ProfitLoss: 100 }, others, [], 'netIncome'), 'only-with-the-share-of-minorities');
-  assert.equal(only({ ProfitLoss: 100 }, { ...own, MinorityInterest: 4 }, [], 'netIncome'), 100);
+  assert.equal(only({ ProfitLoss: 100 }, { ...own, MinorityInterest: 4 }, [], 'netIncome'), 'only-with-the-share-of-minorities');
   assert.equal(only({ ProfitLoss: 100, [common]: 99.5, [preferred]: 0.5 }, others, [], 'netIncome'), 100);
   assert.equal(only({ ProfitLoss: 0, [common]: 80 }, own, [], 'netIncome'), 80);
   assert.equal(only({ ProfitLoss: 100 }, own, [IS('ProfitLoss'), IS(part, 'Less: share of others', 2)], 'netIncome'), 'only-with-the-share-of-minorities');
   const s = (eps) => ({ shares: { WeightedAverageNumberOfDilutedSharesOutstanding: 50, EarningsPerShareDiluted: eps } });
-  assert.equal(only({ ProfitLoss: 100 }, others, [], 'netIncome', s(2)), 100);
+  assert.equal(only({ ProfitLoss: 100 }, others, [], 'netIncome', s(2)), 'only-with-the-share-of-minorities');
   assert.equal(only({ ProfitLoss: 100 }, others, [], 'netIncome', s(1.6)), 'only-with-the-share-of-minorities');
+});
+
+test('the parent’s profit is the whole less the profit of the others, however small, and the whole only where the report says so (Mastercard 10-K 0001141391-26-000013: 14,968 of net income, 21 of "activity related to non-controlling interests" in the equity statement)', () => {
+  const part = 'NetIncomeLossAttributableToNoncontrollingInterest', [red, rest] = [part.replace('To', 'ToRedeemable'), part.replace('To', 'ToNonredeemable')], none = 'only-with-the-share-of-minorities', held = { MinorityInterest: 9 };
+  const of = (flows, { rows = [], count, eps, instants = held } = {}) => only({ ProfitLoss: 1000, ...flows }, instants, rows, 'netIncome', { shares: count ? { [D_]: count, [E_]: eps } : {} });
+  const D_ = 'WeightedAverageNumberOfDilutedSharesOutstanding', E_ = 'EarningsPerShareDiluted', shown = [IS('ProfitLoss'), IS(part, 'Less: share of others', 2)];
+  assert.equal(of({ [part]: 5 }, { rows: shown }), 995);
+  assert.equal(of({ [part]: -5 }, { rows: shown }), 1005);
+  // Printed, and the earnings per share speak for the whole: one of the two is wrong.
+  assert.equal(of({ [part]: 5 }, { rows: shown, count: 201, eps: 4.98 }), none);
+  // Not on the income statement: the earnings per share decide, and without them nothing is claimed.
+  assert.deepEqual([of({ [part]: 50 }, { count: 201, eps: 4.98 }), of({ [part]: 50 }, { count: 201, eps: 4.73 }), of({ [part]: 50 }, { count: 201, eps: 3 }), of({ [part]: 50 })], [1000, 950, none, none]);
+  // Two kinds of outside owners are added; one of them alone, or a total that is not their sum, is no whole.
+  const two = [IS('ProfitLoss'), IS(red, 'Redeemable', 2), IS(rest, 'Others', 3)];
+  assert.equal(of({ [red]: 5, [rest]: 6 }, { rows: two }), 989);
+  assert.equal(of({ [red]: 5 }, { rows: two }), none);
+  assert.equal(of({ [red]: 5, [rest]: 6, [part]: 6 }, { rows: two }), none);
+  assert.equal(of({ [part]: 0 }), 1000);
+  // Redeemable interests are outside owners as well, whatever their measure.
+  assert.equal(of({}, { instants: { RedeemableNoncontrollingInterestEquityFairValue: 3 } }), none);
+  assert.equal(of({}, { instants: { MinorityInterest: 0 } }), 1000);
+  const mc = historyOf(1141391);
+  for (const [end, v] of [['2018-12-31', 5859], ['2017-12-31', 3915], ['2014-12-31', 3617]]) assert.equal(year(mc, end).f.netIncome.v, v * M);
 });
 
 test('discontinued operations belong to the operating cash flow', () => {
@@ -1190,7 +1213,7 @@ test('derived count: refusals, one by one', () => {
     ['something-between-net-income-and-earnings-per-share', { income: -PROFIT, eps: -5, basic: -4.9 }],
     ['preferred-shares-outstanding', day('PreferredStockValue')],
     ['interests-of-others-that-can-be-redeemed', day('RedeemableNoncontrollingInterestEquityCarryingAmount')],
-    ['net-income-of-the-common-shares-not-shown', { income: null, flows: { ProfitLoss: PROFIT }, instants: { MinorityInterest: 1, StockholdersEquity: 1000 } }],
+    ['net-income:only-with-the-share-of-minorities', { income: null, flows: { ProfitLoss: PROFIT }, instants: { MinorityInterest: 1, StockholdersEquity: 1000 } }],
     ['net-income-and-earnings-per-share-of-different-signs-or-nought', { income: -PROFIT }],
     ['convertible-debt-in-the-report', day('ConvertibleNotesPayable')],
     ['report-of-an-investment-company', flow('GrossInvestmentIncomeOperating')],
@@ -1219,7 +1242,7 @@ test('derived count: the tags that show another income, other owners or converti
     [redeemable]: ['TemporaryEquityRedemptionValue', 'TemporaryEquityAccretionToDate', 'TemporaryEquityCarryingAmountIncludingPortionAttributableToNoncontrollingInterests'], [convertible]: ['ConvertibleDebtNoncurrent'] };
   for (const [reason, tags] of Object.entries(flows)) for (const tag of tags) assert.equal(one({ flows: { [tag]: 100 } }), reason, tag);
   for (const [reason, tags] of Object.entries(instants)) for (const tag of tags) assert.ok([reason, ...(reason === redeemable ? [preferred] : [])].includes(one({ instants: { [tag]: 100 } })), tag);
-  for (const flow of ['MinorityInterestDecreaseFromDistributions', 'NetIncomeLossAttributableToNoncontrollingInterest']) assert.equal(one({ income: null, flows: { ProfitLoss: PROFIT, [flow]: 100 } }), owners, flow);
+  for (const [flow, reason] of [['MinorityInterestDecreaseFromDistributions', owners], ['NetIncomeLossAttributableToNoncontrollingInterest', 'net-income:only-with-the-share-of-minorities']]) assert.equal(one({ income: null, flows: { ProfitLoss: PROFIT, [flow]: 100 } }), reason, flow);
   // Words of these tags in the name of something else: numbers of shares, loans, cash, terms of a contract, results before other owners.
   for (const tag of ['PreferredStockDividendsSharesIssued', 'PreferredStockDividendsPerShareDeclared', 'LoansParticipatingInsuranceLoans', 'ParticipatingPolicyDividends', 'ParticipatingPoliciesAmount', 'PaymentsOfDividendsPreferredStock', 'ProceedsFromParticipatingMortgages', 'ConvertiblePreferredDividendsPayableRights',
     'DebtInstrumentConvertibleConversionRatio', 'DebtInstrumentConvertibleConversionPrice', 'DebtInstrumentConvertibleInterestRate', 'DebtInstrumentConvertiblePercentage', 'DebtInstrumentConvertibleTerm', 'DebtInstrumentConvertibleTradingDays', 'ConvertibleSharesAuthorized', 'ConvertiblePreferredStockConverted', 'ConvertibleDebtPerShareAmount']) assert.equal(one({ flows: { [tag]: 100 } }), WHOLE, tag);
