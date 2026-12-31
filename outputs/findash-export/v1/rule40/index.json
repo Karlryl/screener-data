@@ -1,17 +1,17 @@
 {
   "schema": "findash-export/v1",
-  "generated_at": "2026-12-30T10:57:49.210Z",
+  "generated_at": "2026-12-31T11:06:06.185Z",
   "coverage": {
     "status": "ok",
     "degraded": false,
     "blocked": false,
-    "coverage_pct": 91.5,
-    "generated_at": "2026-12-30T10:33:15.729Z",
+    "coverage_pct": 91.7,
+    "generated_at": "2026-12-31T10:40:42.436Z",
     "honest_coverage_pct": 98.3,
-    "n_addressable": 16165,
-    "n_ok": 15883,
-    "n_total": 17349,
-    "n_failed": 87,
+    "n_addressable": 16209,
+    "n_ok": 15930,
+    "n_total": 17363,
+    "n_failed": 78,
     "reporting_ccy_held": [
       {
         "ticker": "PSQL",
@@ -25,7 +25,7 @@
     ],
     "manifest_partial": false
   },
-  "generatedFromSnapshots": 16026,
+  "generatedFromSnapshots": 16069,
   "boards": [
     "rule40"
   ],
@@ -45,8 +45,8 @@
   },
   "counts": {
     "rule40": {
-      "profitable": 583,
-      "unprofitable": 45
+      "profitable": 580,
+      "unprofitable": 46
     }
   },
   "rule40": {
@@ -71,58 +71,58 @@
       "Internet Content & Information"
     ],
     "growthBounds": {
-      "p1": -26.700701070251164,
-      "p99": 165.4177612029049
+      "p1": -26.70413943313244,
+      "p99": 165.4422970241766
     },
     "counts": {
       "universeBasis": "routed",
-      "universe": 16037,
-      "onBoard": 8858,
-      "computable": 4176,
-      "above40": 853,
-      "exported": 628,
-      "exportedLargeCap": 579,
-      "exportedSmallCap": 49,
-      "largeCapBeforeCap": 804,
-      "smallCapBeforeCap": 49,
-      "offBoardMcapUsdDirect": 1750,
+      "universe": 16081,
+      "onBoard": 8871,
+      "computable": 4174,
+      "above40": 852,
+      "exported": 626,
+      "exportedLargeCap": 574,
+      "exportedSmallCap": 52,
+      "largeCapBeforeCap": 800,
+      "smallCapBeforeCap": 52,
+      "offBoardMcapUsdDirect": 1737,
       "offBoardMcapNull": 0,
-      "excludedNotRouted": 3213,
-      "excludedMarketCap": 1358,
-      "excludedDataSuspect": 61,
-      "excludedSector": 1224,
+      "excludedNotRouted": 3237,
+      "excludedMarketCap": 1367,
+      "excludedDataSuspect": 64,
+      "excludedSector": 1223,
       "excludedOutlier": 1,
       "excludedStale": 0,
       "excludedNoPeriod": 0,
-      "excludedTinyBase": 27,
+      "excludedTinyBase": 26,
       "excludedFcfAboveRevenue": 4,
-      "excludedDuplicateIssuer": 1745,
+      "excludedDuplicateIssuer": 1732,
       "noValidMargin": 3836,
-      "noGrowth": 99,
-      "noRank": 291,
+      "noGrowth": 108,
+      "noRank": 307,
       "unreadableSnapshot": 0,
       "missingFullBoard": 0
     },
     "rejected": {
       "keinVollboard": 0,
-      "nichtGeroutet": 3213,
-      "datenSuspekt": 61,
-      "sektorAusgeschlossen": 1224,
-      "keinWachstum": 99,
+      "nichtGeroutet": 3237,
+      "datenSuspekt": 64,
+      "sektorAusgeschlossen": 1223,
+      "keinWachstum": 108,
       "fcfUnterdrueckt": 107,
       "fcfUngueltig": 3729,
       "fcfUeberUmsatz": 4,
       "einheitenVerdacht": 1,
-      "basisQuartalStub": 27,
+      "basisQuartalStub": 26,
       "basisJahrStub": 2,
       "veraltet": 0,
       "frischeUnbekannt": 0,
-      "ohneRang": 291,
+      "ohneRang": 307,
       "snapshotUnlesbar": 0,
-      "dupEmittent": 1745,
-      "offBoardMcapUsdDirect": 1750,
+      "dupEmittent": 1732,
+      "offBoardMcapUsdDirect": 1737,
       "offBoardMcapNull": 0,
-      "marketCap": 1358
+      "marketCap": 1367
     }
   }
 }
