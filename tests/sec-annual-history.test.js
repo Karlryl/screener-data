@@ -480,6 +480,9 @@ test('a total of the debt that is less than one of its parts is no figure, and i
   const rows = [...sheet, BS('DebtCurrent', 'Debt due within a year', 20), long], next = { more: [['LongTermDebtNoncurrent', null, '2020-12-31', 70], ['Assets', null, '2020-12-31', 900]], figures: [] };
   const row = run([report(2020, {}, { ...total, DebtCurrent: 5, LongTermDebtNoncurrent: 50 }, rows, { figures: [] }), report(2021, {}, { ...total, DebtCurrent: 5, LongTermDebtNoncurrent: 50 }, rows, next)]);
   assert.deepEqual([year(row, '2020-12-31').f.totalDebt.v, why(row, '2020-12-31', 'totalDebt'), year(row, '2020-12-31').f.longTermDebt.v], [null, less, 70]);
+  // The next report gives a nought for a day the first one gave a borrowing for (PG&E 2019).
+  const sheets = [...sheet, long], gone = run([report(2020, {}, { ...total, LongTermDebtNoncurrent: 70, LongTermDebtCurrent: 5 }, sheet, { figures: [] }), report(2021, {}, { ...total, LongTermDebtNoncurrent: 0 }, sheets, { more: [['LongTermDebtNoncurrent', null, '2020-12-31', 0], ['Assets', null, '2020-12-31', 900]], figures: [] })]);
+  assert.deepEqual([year(gone, '2020-12-31').f.totalDebt.v, why(gone, '2020-12-31', 'totalDebt'), year(gone, '2020-12-31').f.longTermDebt.v], [null, less, null]);
 });
 
 test('the fees of a bank are not its revenue, whatever the order of the rows', () => {
@@ -533,6 +536,8 @@ test('the parent’s profit is the whole less the profit of the others, however 
   assert.equal(of({ [red]: 5, [rest]: 6 }, { rows: two }), 989);
   assert.equal(of({ [red]: 5 }, { rows: two }), none);
   assert.equal(of({ [red]: 5, [rest]: 6, [part]: 6 }, { rows: two }), none);
+  // A total beside redeemable interests it does not hold: the whole stands where neither amount taken off fits (Mastercard 2024: 16 and 5).
+  assert.deepEqual([of({ [red]: 50, [part]: 40 }, { count: 201, eps: 4.98 }), of({ [red]: 50, [part]: 40 }, { count: 201, eps: 4.78 }), of({ [red]: 50, [part]: 40 })], [1000, none, none]);
   assert.equal(of({ [part]: 0 }), 1000);
   // Redeemable interests are outside owners as well, whatever their measure.
   assert.equal(of({}, { instants: { RedeemableNoncontrollingInterestEquityFairValue: 3 } }), none);
