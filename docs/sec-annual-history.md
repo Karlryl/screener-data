@@ -33,6 +33,7 @@
 * `equity` is the parent's. Where a report only gives the equity of all owners and shows others in any row, the cell is empty (`only-with-the-share-of-minorities`).
 * A nought in a later report never replaces an amount, however many reports repeat it, except in a corrected report of that year.
 * Reports whose totals stand a thousand or a million times apart: dollars is the unit in which profit over earnings per share has the size of the shares on the cover. Without that proof none of these reports is read.
+* `{ field: '*', reason: 'newer-annual-report-not-in-company-facts:<day>' }`: the statement sets hold a newer annual report that company facts lack (Clorox, June 2026). Its figures are not read; the series ends a year early.
 * The basis of the share counts: where basic and diluted counts of a year, both on today's basis, no longer stand to each other as in the reports that give both, `adj` of both is empty.
 * `layout` (`layout1` for `v1`) stands only where the report of the figure is not in the statement sets yet: it is the accession number of the report whose printed rows were used to read it.
 * `v1` and `filed1` can be `null` beside a `v`: the first figure contradicts itself or is in another unit. `gaps` then has `<field>.v1`.

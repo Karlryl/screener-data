@@ -429,10 +429,14 @@ test('a column of another year, and the results of another business, are not rea
   assert.deepEqual(['netIncome', 'operatingCashFlow'].map((k) => year(slip, E20).f[k].v), [145, 377]);
   // A restatement to another amount stands.
   assert.equal(year(run([report(2020, full(2020, 1)), report(2021, full(2021, 3), {}, [], { more: more(2020, { NetIncomeLoss: 151 }) })]), E20).f.netIncome.v, 151);
-  // EchoStar 2021: after a merger the results of the joined business, the balance sheet still of the old one.
+  // EchoStar 2021: after a merger the results of the joined business; the balance sheet of the old one does not go with them.
   const joined = (extra) => run([report(2020, full(2020, 1), { Assets: 6045 }), report(2022, full(2022, 7), { Assets: 57000 }, [], { more: more(2020, { ...full(2020, 11), ...extra }) })]);
-  assert.deepEqual(['netIncome', 'operatingCashFlow', 'assets'].map((k) => year(joined({}), E20).f[k].v), [145, 377, 6045]);
-  assert.equal(year(joined({ NetIncomeLoss: 145 }), E20).f.operatingCashFlow.v, 377 * 11);
+  const whole = joined({});
+  assert.deepEqual([...['netIncome', 'operatingCashFlow', 'assets'].map((k) => year(whole, E20).f[k].v), why(whole, E20, 'assets')], [145 * 11, 377 * 11, null, 'another-business-than-in-the-newest-report']);
+  assert.deepEqual(['operatingCashFlow', 'assets'].map((k) => year(joined({ NetIncomeLoss: 145 }), E20).f[k].v), [377 * 11, 6045]);
+  // Crane NXT 0001628280-24-006375: 2,129.4 million of assets at the end of 2022 and of 2023, 1,345.6 owed and 783.8 of equity at the end of 2022.
+  const twice = (Liabilities) => year(run([report(2020, {}, { Assets: 4390 }), report(2021, {}, { Assets: 21294 }, [], { more: [['Assets', null, E20, 21294], ['Liabilities', null, E20, Liabilities], ['StockholdersEquity', null, E20, 7838]] })]), E20).f.assets.v;
+  assert.deepEqual([twice(13456), twice(9999)], [21294, 4390]);
 });
 
 test('no debt above all that is owed, none in bankruptcy, no balance sheet without assets, no equity with the part of others', () => {
@@ -458,6 +462,30 @@ test('parts in a foreign currency leave a row open, whichever other row shows th
   const of = (list) => only({}, { Assets: 1000, Liabilities: 700 }, rows, 'totalDebt', { figures: [part('Assets', 'A', 600), part('Assets', 'B', 400), part('LineOfCredit', 'A', 30), part('LineOfCredit', 'B', 10), ...list] });
   assert.equal(of([]), 40);
   assert.equal(typeof of([part('LineOfCredit', 'C', 4000, 'JPY')]), 'string');
+});
+
+test('a newer annual report that company facts lack is named', () => {
+  const x = expand(1, 'Test', { '0000000001-21-000001': report(2020, { NetIncomeLoss: 5 }) }), of = (end) => H.annualHistory(x.facts, { rows: x.rows, figures: { '0000000001-22-000001': [{ tag: 'Assets', end, flow: false, unit: 'USD', part: '~parts', val: null }] } }).gaps.filter((g) => g.field === '*');
+  assert.deepEqual(of('2021-12-31'), [{ field: '*', end: '2020-12-31', reason: 'newer-annual-report-not-in-company-facts:2021-12-31' }]);
+  assert.deepEqual(of('2020-12-31'), []);
+});
+
+test('the parent’s profit is open where others hold equity under any name, and another year is no proof of a loss', () => {
+  const common = 'NetIncomeLossAvailableToCommonStockholdersBasic', part = 'NetIncomeLossAttributableToNoncontrollingInterest', own = 'NoncontrollingInterestInVariableInterestEntity', none = 'only-with-the-share-of-minorities';
+  const sheet = [BS('Assets', 'Total assets', 1), BS('Liabilities', 'Total liabilities', 5), BS(own, 'Noncontrolling interests', 8), BS('LiabilitiesAndStockholdersEquity', 'Total', 12)];
+  assert.equal(only({ ProfitLoss: 1000 }, { [own]: 100 }, sheet, 'netIncome'), none);
+  assert.equal(only({ ProfitLoss: 1000 }, {}, sheet.slice(0, 2), 'netIncome'), 1000);
+  // 2019 shows the whole to be the parent's; 2020 has 100 of profit, 150 for the others, and nothing that tells.
+  const row = run([report(2019, { ProfitLoss: 1000, [part]: 30, [common]: 1000 }, { MinorityInterest: 9 }), report(2020, { ProfitLoss: 100, [part]: 150 }, { MinorityInterest: 9 })]);
+  assert.deepEqual([year(row, '2019-12-31').f.netIncome.v, why(row, '2020-12-31', 'netIncome')], [1000, none]);
+});
+
+test('basic and diluted counts of two bases give no count of today', () => {
+  const D = 'WeightedAverageNumberOfDilutedSharesOutstanding', B = 'WeightedAverageNumberOfSharesOutstandingBasic', E = 'EarningsPerShareDiluted';
+  // The later report restates the basic count and the loss per share for a split of 1:20 and leaves the diluted count as it was.
+  const row = run([report(2020, { NetIncomeLoss: -4e6 }, {}, [], { shares: { [D]: 2e6, [B]: 2e6, [E]: -2 } }), report(2021, { NetIncomeLoss: -4e6 }, {}, [], { shares: { [D]: 1e5, [B]: 1e5, [E]: -40 }, more: [[B, ...Y(2020), 1e5, 'shares'], [E, ...Y(2020), -40, 'USD/shares']] })]);
+  const f = year(row, '2020-12-31').f, k = f.dilutedShares.adj && f.basicShares.adj ? f.dilutedShares.adj / f.basicShares.adj : 1;
+  assert.ok(k < 1.2 && k > 1 / 1.2, String(k));
 });
 
 test('opening figures that differ, and no balance sheet of the day: none is taken (Berkshire Hills 2009)', () => {
@@ -731,7 +759,7 @@ test('rows of equipment, wells and borrowings by other names reach the rules', (
 
 test('capex: rows that are no further purchase of property and equipment stay out', () => {
   for (const label of ['Purchases of equipment held for lease', 'Purchase of rental equipment', 'Change in accrued property and equipment', 'Prepayment for equipment', 'Grants for equipment', 'Improvements to OREO property and equipment', 'Purchase of equipment, discontinued operations',
-    'Write-off of property and equipment', 'Proceeds from sale of vehicles', 'Capitalized computer software', 'Acquisition of oil and gas properties', 'Net repayment by consolidated investment vehicles', 'Acquisitions of property and equipment']) assert.equal(investing([[PPE, 'Capital expenditures', 10], [OWN, label, 4, 1]]), 10, label);
+    'Write-off of property and equipment', 'Proceeds from sale of vehicles', 'Proceeds from sale of software', 'Acquisition of a software business', 'Acquisition of oil and gas properties', 'Net repayment by consolidated investment vehicles', 'Acquisitions of property and equipment']) assert.equal(investing([[PPE, 'Capital expenditures', 10], [OWN, label, 4, 1]]), 10, label);
   // Without the total of the operating part it does not show where the investing one begins.
   assert.equal(only({ [PPE]: 10, [OWN]: 4 }, {}, [CF(PPE, 'Capital expenditures', 1), CF(OWN, 'Property and equipment', 2, 1), CF(INVESTING, 'Net cash used in investing', 4)], 'capex'), 10);
   // A row of the operating part is an adjustment, and a usual tag for another payment is none of these.
@@ -759,10 +787,55 @@ test('capex: a bought property with nothing beside it stands; capital expenditur
   assert.equal(investing([['PaymentsForRedevelopment', 'Redevelopment', 81619, 1], kept]), 'several-rows-of-investment');
 });
 
-test('software in a further row: called capital expenditures it counts, mixed with equipment it empties the sum, alone it is no capex', () => {
-  const part = 'may-be-one-part-of-the-capital-expenditures';
+test('payments for software count with those for property and equipment (0001559865-26-000012: 23,336 + 68,165; 0001408198-26-000011: 39,319 + 90,542)', () => {
+  const bought = 'PaymentsForSoftware', made = 'PaymentsToDevelopSoftware', beside = 'software-beside-it-not-read', ppe = [PPE, 'Capital expenditures', 39319];
+  assert.equal(investing([[bought, 'Additions to software', 68165], [PPE, 'Property and equipment acquired', 23336]]), 91501);
+  assert.equal(investing([ppe, [bought, 'Capitalized software development costs', 90542]]), 129861);
+  for (const label of ['Capitalized internal-use software costs', 'Internally developed assets', 'Website development costs', 'Computer software developed']) { assert.equal(investing([ppe, [OWN, label, 1, 1]]), 39320, label); assert.equal(H.isUsefulRow('CF', OWN, true, label), true, label); }
+  // A total holds the rows above it, "including" names a part, and what cannot be read leaves no figure.
+  assert.equal(investing([[made, 'Software', 4], [PPE, 'Total capital expenditures', 10]]), 10);
+  assert.equal(investing([ppe, [made, 'Including software', 4]]), 39319);
+  assert.deepEqual([undefined, -4, 0].map((v) => investing([ppe, [made, 'Software developed', v]])), [beside, beside, 39319]);
+  assert.equal(only({ [PPE]: 10, [made]: 4 }, {}, [], 'capex'), beside);
+  assert.equal(only({ [PPE]: 10 }, {}, [], 'capex'), 10);
+});
+
+test('goods bought on credit from a lender are debt (AutoNation, ePlus 0001140361-26-023171, Insight 0000932696-26-000007)', () => {
+  const floor = (label, tag = 'AccountsPayableOtherCurrent') => only({}, { Assets: 900, Liabilities: 800, LiabilitiesCurrent: 700, [tag]: 225, LongTermDebtNoncurrent: 100 }, [BS('Assets', 'Total assets', 1), BS(tag, label, 2), BS('LiabilitiesCurrent', 'Total current liabilities', 3), BS('LongTermDebtNoncurrent', 'Long-term debt', 4), BS('Liabilities', 'Total liabilities', 5)], 'totalDebt');
+  for (const label of ['Accounts payable - inventory financing facilities', 'Accounts payable—floor plan', 'Floor plan payable', 'Vehicle floorplan payable - trade', 'Vehicle floorplan payable - non-trade', 'Floor plan notes payable']) { assert.equal(floor(label), 325, label); assert.equal(H.isUsefulRow('BS', OWN, true, label), true, label); }
+  assert.equal(floor('Accounts payable and floor plan payable'), 'printed-debt-row-not-counted');
+  assert.equal(floor('Accrued floor plan interest'), 'only-long-term-debt-on-the-statement');
+});
+
+test('a total of the operating cash flow under the tag of the continuing part is not added to (Encompass Health 0000785161-25-000009)', () => {
+  const going = OPERATING + 'ContinuingOperations', ended = 'CashProvidedByUsedInOperatingActivitiesDiscontinuedOperations', d = CF(ended, 'Net cash used in operating activities of discontinued operations', 1), t = (label) => CF(going, label, 2);
+  const flows = { [going]: 10028, [ended]: -31, [INVESTING]: -6533, NetCashProvidedByUsedInFinancingActivities: -3306 }, change = 'CashCashEquivalentsRestrictedCashAndRestrictedCashEquivalentsPeriodIncreaseDecreaseIncludingExchangeRateEffect';
+  const of = (extra, rows) => only({ ...flows, ...extra }, {}, rows, 'operatingCashFlow'), total = t('Net cash provided by operating activities');
+  assert.equal(of({ [change]: 189 }, [d, total]), 10028);
+  assert.equal(of({ [change]: 158 }, [d, total]), 9997);
+  assert.equal(of({}, [d, total]), 'total-or-continuing-part-of-the-cash-flow');
+  assert.equal(of({}, [d, t('Net cash provided by continuing operations')]), 9997);
+  assert.equal(of({}, [CF(ended, 'Net cash used in operating activities of discontinued operations', 3), total]), 9997);
+});
+
+test('names and tags that only look like a contradiction leave the figures alone', () => {
+  const part = 'NetIncomeLossAttributableToNoncontrollingInterest';
+  // EPAM 2012 (0001193125-13-101372): the tag for outside owners on the part of participating securities.
+  assert.equal(only({ NetIncomeLoss: 54484, [part]: 3341, NetIncomeLossAvailableToCommonStockholdersBasic: 51143 }, {}, [IS('NetIncomeLoss', 'Net income', 1), IS(part, 'Net income allocated to participating securities', 2), IS('NetIncomeLossAvailableToCommonStockholdersBasic', 'Net income available for common stockholders', 3)], 'netIncome'), 54484);
+  // NXP: a provision for claims is no bankruptcy.
+  assert.equal(only({}, { Assets: 900, LongTermDebt: 500, Liabilities: 600, LiabilitiesSubjectToCompromiseProvisionForExpectedAndAllowedClaims: 4 }, [BS('LongTermDebt', 'Long-term debt', 5), BS('Liabilities', 'Total liabilities', 6)], 'totalDebt'), 500);
+  // Ironwood 2023: a loss of 1,002 million above all assets, a thousand times the next year's profit of 0.9.
+  const loss = run([report(2019, { NetIncomeLoss: 880 }, { Assets: 4e5 }), report(2020, { NetIncomeLoss: -1002239, ProfitLoss: -1031559, IncomeTaxExpenseBenefit: 83490, IncomeLossFromContinuingOperationsBeforeIncomeTaxesExtraordinaryItemsNoncontrollingInterest: -948069 }, { Assets: 471073 })]);
+  assert.equal(year(loss, '2020-12-31').f.netIncome.v, -1002239);
+  // TE Connectivity 2025: interests the others can hand back stand outside the total of the equity.
+  const all = 'StockholdersEquityIncludingPortionAttributableToNoncontrollingInterest', red = 'RedeemableNoncontrollingInterestEquityCarryingAmount', sheet = [BS('Assets', 'Total assets', 1), BS('Liabilities', 'Total liabilities', 2), BS(red, 'Redeemable noncontrolling interests', 3), BS(all, 'Total equity', 9), BS('LiabilitiesAndStockholdersEquity', 'Total', 10)];
+  const held = (Assets) => only({}, { Assets, Liabilities: 12351, [red]: 145, [all]: 12585 }, sheet, 'equity');
+  assert.deepEqual([held(25081), held(24936)], [12585, 'only-with-the-share-of-minorities']);
+});
+
+test('software in a further row: with equipment it counts, alone it is no capex', () => {
   // Sonim 10-K 0001564590-20-013676: equipment 992, tooling and software 364 thousand in 2019.
-  assert.equal(investing([[PPE, 'Purchase of property and equipment', 992], ['PaymentsForSoftware', 'Development of tooling and purchased software licenses', 364]]), part);
+  assert.equal(investing([[PPE, 'Purchase of property and equipment', 992], ['PaymentsForSoftware', 'Development of tooling and purchased software licenses', 364]]), 1356);
   assert.equal(investing([[PPE, 'Purchase of property and equipment', 992], ['PaymentsForSoftware', 'Development of tooling and purchased software licenses', 0]]), 992);
   assert.equal(investing([[PPE, 'Purchases of property, equipment and software', 992]]), 992);
   assert.equal(investing([[PPE, 'Purchase of software', 364]]), 'label-and-tag-disagree');
