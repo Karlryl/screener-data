@@ -9,9 +9,10 @@
  *   company_tickers.json                  the filers with a ticker today
  *
  *   node scripts/build-sec-annual-history.js [--zip <companyfacts.zip>] [--tickers <company_tickers.json>] [--cache <dir>] [--out <file>] [--all-filers <file>]
- *     [--limit <n>] [--workers <n>] [--accept-loss "<reason>"]
+ *     [--limit <n>] [--workers <n>] [--newest-quarter <2026q3>] [--accept-loss "<reason>"]
  *
- * --cache keeps the cut statement rows per quarter; closed quarters are never read twice. --all-filers also writes the filers without a ticker today
+ * --newest-quarter names the last statement set to read, so that a run on a stored archive gives the same file on any later day; without it every closed quarter is asked for,
+ * and a set SEC has not published yet (HTTP 404, the newest two only) is named and left out. --cache keeps the cut statement rows per quarter; closed quarters are never read twice. --all-filers also writes the filers without a ticker today
  * (they are read in any case: a changed registrant is found among them). At most four requests a second. SEC_CONTACT must be set.
  * An unreadable entry refuses the output, like the bulk file. So does a result that holds less than the file it would replace (a filer or a period is gone, or a filer
  * ends on an older day): a readable part or an old archive is no error of its own. --accept-loss names the reason and lets it pass.
@@ -34,12 +35,13 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
 /** Command line options; an unknown one or a missing value is an error. */
 function parseArgs(argv) {
-  const o = { out: OUT, cache: path.join(os.tmpdir(), 'sec-annual-history'), workers: Math.max(1, Math.min(6, os.cpus().length - 2)), limit: Infinity, zip: null, tickers: null, allFilers: null, acceptLoss: null };
-  const names = { '--out': 'out', '--cache': 'cache', '--workers': 'workers', '--limit': 'limit', '--zip': 'zip', '--tickers': 'tickers', '--all-filers': 'allFilers', '--accept-loss': 'acceptLoss' };
+  const o = { out: OUT, cache: path.join(os.tmpdir(), 'sec-annual-history'), workers: Math.max(1, Math.min(6, os.cpus().length - 2)), limit: Infinity, zip: null, tickers: null, allFilers: null, acceptLoss: null, newestQuarter: null };
+  const names = { '--out': 'out', '--cache': 'cache', '--workers': 'workers', '--limit': 'limit', '--zip': 'zip', '--tickers': 'tickers', '--all-filers': 'allFilers', '--accept-loss': 'acceptLoss', '--newest-quarter': 'newestQuarter' };
   for (let i = 0; i < argv.length; i += 2) {
     const key = names[argv[i]], value = argv[i + 1];
     if (!key || value === undefined || value.startsWith('--')) throw new Error('unknown option or missing value: ' + argv[i]);
-    o[key] = key === 'workers' || key === 'limit' ? Number(value) : key === 'acceptLoss' ? value.trim() : path.resolve(value);
+    o[key] = key === 'workers' || key === 'limit' ? Number(value) : key === 'acceptLoss' || key === 'newestQuarter' ? value.trim() : path.resolve(value);
+    if (key === 'newestQuarter' && !/^\d{4}q[1-4]$/.test(o[key])) throw new Error('--newest-quarter must look like 2026q3');
     if (key === 'acceptLoss' && !o[key]) throw new Error('--accept-loss needs a reason');
     if ((key === 'workers' || key === 'limit') && !(Number.isSafeInteger(o[key]) && o[key] > 0)) throw new Error(argv[i] + ' must be a positive integer');
   }
@@ -145,18 +147,23 @@ function tickersByCik(list) {
  * The cut sets of every closed quarter; only the newest two may still be missing at SEC.
  * @param {string} cache Directory of the cut sets; missing ones are read from SEC and cut.
  * @param {Date} today
+ * @param {string|null} newest The last set to read; it has to be there. null: every closed quarter, as far as SEC has published it.
  * @returns {Promise<{rows: Map<string, Buffer[]>, industry: Map<string, string>, quarters: Map<string, {end: string, filed: string, form: string}>}>} By CIK (ten digits): the "R" and "V" lines in pieces, the industry code, the newest quarterly report.
  */
-async function statementRows(cache, today) {
+async function statementRows(cache, today, newest = null) {
   fs.mkdirSync(cache, { recursive: true });
   const year = today.getUTCFullYear(), quarter = Math.floor(today.getUTCMonth() / 3) + 1, rows = new Map(), industry = new Map(), quarters = new Map(), names = [];
   for (let y = FIRST_YEAR; y <= year; y++) for (let q = 1; q <= 4; q++) if (y < year || q < quarter) names.push(y + 'q' + q);
+  if (newest) {
+    if (!names.includes(newest)) throw new Error('--newest-quarter ' + newest + ' is no closed quarter since ' + FIRST_YEAR);
+    names.length = names.indexOf(newest) + 1;
+  }
   for (const [i, name] of names.entries()) {
     const file = path.join(cache, name + '.cut.gz');
     if (!fs.existsSync(file)) {
       let archive;
       try { archive = await openArchive(SETS + name + '.zip'); }
-      catch (e) { if (i < names.length - 2 || !/HTTP 404/.test(e.message)) throw e; console.log('statement set ' + name + ' not published yet'); continue; }
+      catch (e) { if (newest || i < names.length - 2 || !/HTTP 404/.test(e.message)) throw e; console.log('statement set ' + name + ' not published yet'); continue; }
       const parts = {};
       for (const e of await directory(archive)) if (e.name === 'sub.txt' || e.name === 'pre.txt' || e.name === 'num.txt') parts[e.name] = zip.entpackeEintrag(await readEntry(archive, e), e);
       if (!parts['sub.txt'] || !parts['pre.txt'] || !parts['num.txt']) throw new Error('statement set ' + name + ' without sub.txt, pre.txt or num.txt');
@@ -304,7 +311,7 @@ async function run() {
   if (!o.tickers) await pace();
   const tickersOf = tickersByCik(JSON.parse((o.tickers ? fs.readFileSync(o.tickers) : await require('./fetch-secbulk.js').hole(TICKERS)).toString('utf8')));
   if (tickersOf.size < 5000) throw new Error('ticker list incomplete: ' + tickersOf.size);
-  const { rows, industry, quarters } = await statementRows(o.cache, new Date());
+  const { rows, industry, quarters } = await statementRows(o.cache, new Date(), o.newestQuarter);
   console.log('filers with a ticker: ' + tickersOf.size + ', filers with printed rows: ' + rows.size);
 
   const archive = await openArchive(o.zip || BULK_URL);

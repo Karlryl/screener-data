@@ -4,9 +4,9 @@
 
 ## Run
 
-    node scripts/build-sec-annual-history.js [--zip <companyfacts.zip>] [--tickers <company_tickers.json>] [--cache <dir>] [--out <file>] [--all-filers <file>] [--limit <n>] [--workers <n>] [--accept-loss "<reason>"]
+    node scripts/build-sec-annual-history.js [--zip <companyfacts.zip>] [--tickers <company_tickers.json>] [--cache <dir>] [--out <file>] [--all-filers <file>] [--limit <n>] [--workers <n>] [--newest-quarter <2026q3>] [--accept-loss "<reason>"]
 
-`SEC_CONTACT` must be set. Without `--zip` the archive is read in ranges and not stored. The first run cuts about 70 quarterly statement sets (keep `--cache`), later runs only the new quarter. A cache cut before a field was added lacks its rows: use a new directory then. `--all-filers` also writes the filers without a current ticker, to another file. An unreadable entry refuses the output. So does a result that holds less than the file it would replace: a filer that is gone, fewer periods up to the old newest one, or a newest day that went back. Nothing is written then; `--accept-loss` names the reason and lets it pass.
+`SEC_CONTACT` must be set. Without `--zip` the archive is read in ranges and not stored. The first run cuts about 70 quarterly statement sets (keep `--cache`), later runs only the new quarter. A closed quarter SEC has not published yet (HTTP 404, the newest two only) is named in the log and left out; any other answer stops the run. `--newest-quarter` names the last set to read, which then has to be there: with a stored `--zip` the same call gives the same file on any later day. A cache cut before a field was added lacks its rows: use a new directory then. `--all-filers` also writes the filers without a current ticker, to another file. An unreadable entry refuses the output. So does a result that holds less than the file it would replace: a filer that is gone, fewer periods up to the old newest one, or a newest day that went back. Nothing is written then; `--accept-loss` names the reason and lets it pass.
 
 ## Sources
 

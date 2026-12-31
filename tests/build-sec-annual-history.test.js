@@ -16,8 +16,9 @@ const tests = [], test = (name, run) => tests.push([name, run]);
 const p10 = (n) => String(n).padStart(10, '0');
 
 test('options: unknown ones, missing values and a part over the full file are refused', () => {
-  for (const argv of [['--foo', '1'], ['--limit'], ['--zip', '--limit'], ['--limit', '0', '--out', 'x'], ['--limit', '5'], ['--accept-loss'], ['--accept-loss', ' ']]) assert.throws(() => B.parseArgs(argv), undefined, argv.join(' '));
+  for (const argv of [['--foo', '1'], ['--limit'], ['--zip', '--limit'], ['--limit', '0', '--out', 'x'], ['--limit', '5'], ['--accept-loss'], ['--accept-loss', ' '], ['--newest-quarter', '2026-3'], ['--newest-quarter', '2026q5']]) assert.throws(() => B.parseArgs(argv), undefined, argv.join(' '));
   assert.equal(B.parseArgs(['--limit', '5', '--out', 'x.gz']).limit, 5);
+  assert.deepEqual([B.parseArgs([]).newestQuarter, B.parseArgs(['--newest-quarter', '2026q3']).newestQuarter], [null, '2026q3']);
   assert.equal(path.basename(B.parseArgs([]).out), 'sec-annual-history.jsonl.gz');
   assert.equal(B.parseArgs([]).allFilers, null);
 });
@@ -48,6 +49,30 @@ test('the cut sets are handed on by filer, whatever the order and the letters of
     assert.deepEqual(lines(8), [sets['2009q1'][4], sets['2009q2'][2]]);
     assert.deepEqual([got.rows.size, got.industry.get(p10(7)), got.quarters.get(p10(7))], [2, '3572', { end: '2009-03-31', filed: '2009-05-01', form: '10-Q' }]);
   } finally { fs.rmSync(dir, { recursive: true, force: true }); }
+});
+
+test('the turn of the year: a set SEC has not published is named and left out, and a named newest quarter gives the same rows on any day', async () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'sec-annual-history-')), bulk = require('../scripts/fetch-secbulk.js'), size = bulk.groesse, log = console.log, asked = [], said = [];
+  let answer = 'HEAD HTTP 404';
+  bulk.groesse = async (url) => { asked.push(url.match(/(\d{4}q\d)\.zip$/)[1]); throw new Error(answer); };
+  const read = async (day, newest) => {
+    asked.length = said.length = 0;
+    console.log = (x) => said.push(x);
+    try { const got = await B.statementRows(dir, new Date(day), newest); return [got.rows.get(p10(7)).length, [...asked], [...said]]; } catch (e) { return [e.message, [...asked]]; } finally { console.log = log; }
+  };
+  try {
+    for (let y = 2009; y <= 2026; y++) for (let q = 1; q <= 4; q++) if (y < 2026 || q < 4) fs.writeFileSync(path.join(dir, y + 'q' + q + '.cut.gz'), zlib.gzipSync(y === 2026 && q === 3 ? 'R\t' + p10(7) + '\tx\tBS\t1\t0\tAssets\tAssets' : ''));
+    assert.deepEqual(await read('2026-12-31T23:59:59Z'), [1, [], []]);
+    assert.deepEqual(await read('2027-01-01T00:00:00Z'), [1, ['2026q4'], ['statement set 2026q4 not published yet']]);
+    // Another answer is no sign that the set is not there yet.
+    answer = 'HEAD HTTP 503';
+    assert.deepEqual(await read('2027-01-01T00:00:00Z'), ['HEAD HTTP 503', ['2026q4']]);
+    answer = 'HEAD HTTP 404';
+    for (const day of ['2026-12-31T23:59:59Z', '2027-01-01T00:00:00Z', '2028-06-01T00:00:00Z']) assert.deepEqual(await read(day, '2026q3'), [1, [], []], day);
+    // A named quarter has to be closed, and there.
+    assert.deepEqual(await read('2026-12-31T23:59:59Z', '2026q4'), ['--newest-quarter 2026q4 is no closed quarter since 2009', []]);
+    assert.deepEqual(await read('2027-01-01T00:00:00Z', '2026q4'), ['HEAD HTTP 404', ['2026q4']]);
+  } finally { bulk.groesse = size; fs.rmSync(dir, { recursive: true, force: true }); }
 });
 
 test('tickers by filer', () => {
