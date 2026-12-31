@@ -631,6 +631,9 @@ test('cash together with securities or restricted money is not the cash', () => 
 test('interest: net or negative figures are no expense', () => {
   assert.equal(only({ InterestIncomeExpenseNet: -4 }, {}, [], 'interestExpense'), 'only-net-of-interest-income');
   assert.equal(only({ InterestExpense: -4 }, {}, [], 'interestExpense'), 'expense-with-a-minus');
+  // Also under the tag for the interest on debt (Mondelez 2011: -1,383 million).
+  assert.equal(only({ InterestExpenseDebt: -8 }, {}, [], 'interestExpense'), 'expense-with-a-minus');
+  assert.equal(only({ InterestExpenseDebt: 8 }, {}, [], 'interestExpense'), 8);
   assert.equal(only({ InterestExpenseDebt: 4, InterestExpenseOther: 1 }, {}, [], 'interestExpense'), 'only-parts-of-the-interest');
 });
 
