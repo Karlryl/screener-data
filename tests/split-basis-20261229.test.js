@@ -180,6 +180,7 @@ test('every split row carries what the mechanism needs, no other row has an old-
   assert.deepEqual(Object.keys(guard.table).filter(t => guard.table[t].oldBasisHigh !== undefined).sort(), Object.keys(CASES).sort());
 });
 
+const { HIGH_CONTRADICTED, HIGH_OLDER } = require('../lib/high52-check.js');
 test('part B: the writer reads the closes of the current run (FINDASH_PRICES_DIR), not the store of the checkout', t => {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'split-prices-')), v1 = path.join(dir, 'v1'), snapshots = path.join(dir, 'snapshots');
   t.after(() => fs.rmSync(dir, { recursive: true, force: true }));
@@ -199,11 +200,13 @@ test('part B: the writer reads the closes of the current run (FINDASH_PRICES_DIR
   store.saveAll(path.join(dir, 'before'), { FEIM: closes.slice(0, -1) }); store.saveAll(path.join(dir, 'today'), { FEIM: closes });
   const saved = process.env.FINDASH_PRICES_DIR;
   t.after(() => { if (saved === undefined) delete process.env.FINDASH_PRICES_DIR; else process.env.FINDASH_PRICES_DIR = saved; });
-  const d52 = name => {
+  const reason = name => {
     process.env.FINDASH_PRICES_DIR = path.join(dir, name);
     assert.equal(main(['--snapshots', snapshots, '--v1-dir', v1, '--ath-file', path.join(dir, 'none.json')]), 0);
-    return JSON.parse(fs.readFileSync(path.join(v1, 'filter', 'universum.json'), 'utf8')).rows[0].d52;
+    const row = JSON.parse(fs.readFileSync(path.join(v1, 'filter', 'universum.json'), 'utf8')).rows[0];
+    assert.equal(row.d52, undefined, name);
+    return row.aus.filter(a => a === HIGH_CONTRADICTED || a === HIGH_OLDER);
   };
-  assert.equal(d52('today'), undefined);
-  assert.equal(d52('before'), 0, 'the store of the run before leaves the rule silent');
+  assert.deepEqual(reason('today'), [HIGH_CONTRADICTED]);
+  assert.deepEqual(reason('before'), [HIGH_OLDER], 'the store of the run before leaves the rule on the closes silent; since 30.12.2026 the old high alone withholds the 0');
 });

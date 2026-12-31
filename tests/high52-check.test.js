@@ -11,7 +11,7 @@ const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
 const store = require('../lib/price-history-store.js');
-const { highContradicted, loadContradictedHighs, HIGH_CONTRADICTED } = require('../lib/high52-check.js');
+const { highContradicted, loadContradictedHighs, highOlderThanPrice, HIGH_CONTRADICTED, HIGH_OLDER } = require('../lib/high52-check.js');
 const { buildUniverse, validateUniverse, build } = require('../scripts/write-filter-universe.js');
 const { explained } = require('../scripts/feed-fill-guard.js');
 const { run: checkExpectations } = require('../scripts/tageslauf-erwartungen.js');
@@ -193,13 +193,16 @@ test('filter row: only d52 and one sentence change; the guard counts it as expla
   assert.deepEqual(validateUniverse(feed, 1000), []);
   for (const [i, row] of feed.rows.entries()) {
     const old = before[i];
-    assert.ok(Math.abs(old.d52 - firms[row.t].shown) <= 0.011, row.t);
+    // 003013.SZ stood at 0 % on a high of an earlier day: since 30.12.2026 that alone withholds it, with the other sentence.
+    const zero = firms[row.t].shown === 0;
+    if (zero) assert.ok(old.d52 === undefined && old.aus.includes(HIGH_OLDER), row.t);
+    else assert.ok(Math.abs(old.d52 - firms[row.t].shown) <= 0.011, row.t);
     if (!HELD.includes(row.t)) { assert.deepEqual(row, old); continue; }
     const { d52, aus, ...rest } = old, { aus: ausNow, ...now } = row;
     assert.equal(row.d52, undefined, row.t);
-    assert.deepEqual(now, rest); assert.deepEqual(ausNow, [...aus, HIGH_CONTRADICTED]);
+    assert.deepEqual(now, rest); assert.deepEqual(ausNow, [...aus.filter(a => a !== HIGH_OLDER), HIGH_CONTRADICTED]);
     assert.equal(explained(row, 'd52'), true); assert.equal(explained(row, 'ath'), false);
-    const both = structuredClone(feed); both.rows[i].d52 = d52;
+    const both = structuredClone(feed); both.rows[i].d52 = d52 ?? 0;
     assert.ok(validateUniverse(both, 1000).some(e => e.includes('d52 beside a contradicted 52-week high')));
   }
 });
@@ -207,6 +210,26 @@ test('filter row: only d52 and one sentence change; the guard counts it as expla
 test('one sentence that names the field first, without a cause, a time or a promise', () => {
   assert.equal(HIGH_CONTRADICTED, 'Abstand zum 52-Wochen-Hoch wird nicht gezeigt, weil das gespeicherte Hoch nicht zu unseren gespeicherten Schlusskursen passt.');
   assert.equal(HIGH_CONTRADICTED.match(/\./g).length, 1);
+});
+
+// 30.12.2026: 601886.SS showed 0 % on a high of 01.12. while it had traded at 17.09 on 18.12. (price 15.40, right -9.9).
+test('a shown 0 % stays only when the high was fetched after the price', () => {
+  const at = (price, high, fetched, quoted) => { const s = snap('X', { price, high, asOf: fetched, meta: {} }); if (quoted === null) delete s.marketCap.regularMarketTime; else s.marketCap.regularMarketTime = quoted; return s; };
+  const EARLY = '2026-12-01T20:04:18.216Z', LATE = '2026-12-26T10:00:00.000Z', QUOTE = '2026-12-26T07:00:01.000Z';
+  const row = s => { const feed = buildUniverse({ snapshots: [s], excluded: new Map([['X', ['non-us']]]), generatedAt: AT }); assert.deepEqual(validateUniverse(feed, 1000), []); return { row: feed.rows[0], feed }; };
+  for (const [name, s] of Object.entries({ above: at(2.31, 2.13, EARLY, QUOTE), equal: at(2.13, 2.13, EARLY, QUOTE), 'same day, high first': at(2.31, 2.13, '2026-12-26T06:00:00.000Z', QUOTE), 'no quote time': at(2.31, 2.13, LATE, null), 'no fetch time': at(2.31, 2.13, undefined, QUOTE) })) {
+    const { row: r, feed } = row(s);
+    assert.equal(r.d52, undefined, name); assert.equal(r.aus.filter(a => a === HIGH_OLDER).length, 1, name);
+    assert.equal(explained(r, 'd52'), true, name); assert.equal(explained(r, 'ath'), false, name);
+    feed.rows[0].d52 = 0;
+    assert.ok(validateUniverse(feed, 1000).some(e => e.includes('d52 beside a contradicted 52-week high')), name);
+  }
+  for (const [name, s, d52] of [['fetched after the price', at(2.31, 2.13, LATE, QUOTE), 0], ['at the same moment', at(2.13, 2.13, QUOTE, QUOTE), 0], ['below an old high', at(2, 2.13, EARLY, QUOTE), -6.1]]) {
+    const { row: r } = row(s);
+    assert.equal(r.d52, d52, name); assert.ok(!r.aus.includes(HIGH_OLDER), name);
+  }
+  assert.equal(highOlderThanPrice({}), true);
+  assert.match(HIGH_OLDER, /^Abstand zum 52-Wochen-Hoch wird nicht gezeigt, weil [^.]+\.$/);
 });
 
 test('the writer itself reads the closes, withholds the value, and survives a failure of that read', t => {
