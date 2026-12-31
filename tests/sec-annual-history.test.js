@@ -827,10 +827,13 @@ test('a count filed between the two days of a split is not adjusted', () => {
 });
 
 test('registrants are joined on their figures, never on total assets alone', () => {
-  const old = { cik: '0000000001', firstReport: '2010-01-01', firstYear: '2009-12-31', assets: ['2014-12-31|5000000'], flows: ['NetIncomeLoss|2014-12-31|9', 'ProfitLoss|2014-12-31|9'], accns: ['0000000001-15-000001'] };
-  const now = { cik: '0000000002', firstReport: '2016-02-01', firstYear: '2015-12-31', assets: ['2014-12-31|5000000'], flows: old.flows, accns: ['0000000002-16-000001'] };
+  const old = { cik: '0000000001', firstReport: '2010-01-01', firstYear: '2009-12-31', lastYear: '2014-12-31', assets: ['2014-12-31|5000000'], flows: ['NetIncomeLoss|2014-12-31|9', 'NetIncomeLoss|2013-12-31|8', 'ProfitLoss|2014-12-31|9'], accns: ['0000000001-15-000001'] };
+  const now = { cik: '0000000002', firstReport: '2016-02-01', firstYear: '2015-12-31', lastYear: '2016-12-31', assets: ['2014-12-31|5000000'], flows: old.flows, accns: ['0000000002-16-000001'] };
   assert.ok(H.continues(now, old));
   assert.equal(H.continues({ ...now, flows: [] }, old), null);
+  // Two figures of one year are one coincidence, and two firms of a group that both go on reporting are no succession.
+  assert.equal(H.continues({ ...now, flows: ['NetIncomeLoss|2014-12-31|9', 'ProfitLoss|2014-12-31|9'] }, old), null);
+  assert.equal(H.continues(now, { ...old, lastYear: '2015-12-31' }), null);
   assert.equal(H.continues({ ...now, assets: ['2014-12-31|6000000'] }, old), null);
   assert.equal(H.continues(old, now), null);
 });
