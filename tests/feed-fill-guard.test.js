@@ -15,12 +15,12 @@ const { JOB_REIHENFOLGE } = require('../scripts/pipeline-status.js');
 
 const root = path.resolve(__dirname, '..');
 const JOB = 'feed-fill-waechter';
-const { floors, erklaertMax, fcfAltMax, eingefrorenMax } = JSON.parse(fs.readFileSync(DEFAULT_FLOORS, 'utf8'));
+const { floors, erklaertMax, fcfAltMax, eingefrorenMax, hochAltMax } = JSON.parse(fs.readFileSync(DEFAULT_FLOORS, 'utf8'));
 const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'feed-fill-guard-'));
 let floorsFiles = 0;
 const floorsFile = (rotstellen, extra = {}) => {
   const file = path.join(tmp, `floors-${floorsFiles++}.json`);
-  fs.writeFileSync(file, JSON.stringify({ floors, rotstellen, erklaertMax, fcfAltMax, eingefrorenMax, ...extra }));
+  fs.writeFileSync(file, JSON.stringify({ floors, rotstellen, erklaertMax, fcfAltMax, eingefrorenMax, hochAltMax, ...extra }));
   return ['--floors', file];
 };
 
@@ -254,6 +254,16 @@ const [noYieldRow] = W.buildUniverse({ snapshots: [noYield], excluded: new Map([
 assert.equal(explained(noYieldRow, 'dy'), false, 'a field the reason does not name is not explained');
 assert.equal(explained(noYieldRow, 'mc'), true);
 assert.deepEqual(FC.frozenFields(frozenRow.aus.find(a => a.endsWith(FC.FROZEN_CLOSE_RETURN))), frozenNamed);
+// 30.12.2026: a 0 % distance to a high older than the price leaves the denominator of d52 under a cap of its own, not under the quote cap.
+const { HIGH_OLDER } = require('../lib/high52-check.js');
+const highOldFeed = n => feedWith((row, i) => { if (i < n) { delete row.d52; row.aus = [HIGH_OLDER]; } });
+const highOldRun = guard(highOldFeed(80));
+assert.equal(highOldRun.status, 0, highOldRun.stdout);
+assert.match(highOldRun.stdout, /^d52 .*100,0 %/m);
+assert.doesNotMatch(highOldRun.stdout, /^d52 .*explained/m);
+const highOldOver = guard(highOldFeed(81));
+assert.equal(highOldOver.status, 1);
+assert.match(highOldOver.stdout, /::error::Das Feld d52 ist auf 8,1 % der 1000 Zeilen leer, weil das gespeicherte 52-Wochen-Hoch älter ist als der Kurs; erlaubt sind höchstens 8,0 %/);
 const frozenAus = frozenRow.aus;
 const frozenFeed = n => feedWith((row, i) => { if (i < n) { for (const k of frozenNamed) delete row[k]; row.peSt = 'unbekannt'; row.dySt = 'unbekannt'; row.aus = frozenAus; } });
 assert.ok(eingefrorenMax >= 3, 'the cases below hide 3 % of the rows; a lower cap needs new cases');
