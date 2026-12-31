@@ -756,6 +756,36 @@ test('a count a thousand times off the years beside it is refused', () => {
   assert.equal(year(row, '2020-12-31').f.dilutedShares.v, 520e3);
 });
 
+test('a count in thousands is found over gaps and in rows of years by the shares on the cover of its report, and never converted (New Concept Energy, New Peoples Bankshares, CION)', () => {
+  const D_ = 'WeightedAverageNumberOfDilutedSharesOutstanding', odd = 'count-in-another-unit';
+  /** Reports [year, diluted count or null, shares on the cover or null, further facts]. */
+  const of = (...list) => {
+    const x = expand(1, 'Test', Object.fromEntries(list.map(([y, n, , more = []], i) => ['0000000001-' + String(y + 1).slice(2) + '-00000' + (i + 1), report(y, {}, {}, [], { shares: n ? { [D_]: n } : {}, more })])));
+    x.facts.facts.dei = { EntityCommonStockSharesOutstanding: { units: { shares: list.filter((l) => l[2]).map(([y, , k]) => ({ end: (y + 1) + '-01-31', val: k, filed: (y + 1) + '-02-15', form: '10-K', accn: 'x' })) } } };
+    const row = H.annualHistory(x.facts, {});
+    return row.years.map((y) => [y.f.dilutedShares.v, y.f.dilutedShares.adj, why(row, y.end, 'dilutedShares') || why(row, y.end, 'dilutedShares.adj')]);
+  };
+  const none = [null, null, odd], fine = (n) => [n, n, undefined], missing = [null, null, 'not-reported'];
+  // The year before is missing, so no two neighbours stand against it.
+  assert.deepEqual(of([2018, 23.9e6, 24e6], [2019, 23.9e9, 24e6], [2020, null, 24e6], [2021, 24e6, 24e6]), [fine(24e6), missing, none, fine(23.9e6)]);
+  // Several years in a row, also the newest ones, and one without a cover beside them.
+  assert.deepEqual(of([2017, 5132e3, 5132e3], [2018, 5132e3, 5132e3], [2019, 5132, 5132e3], [2020, 5132, null], [2021, 5132, 5132e3]), [none, none, none, fine(5132e3), fine(5132e3)]);
+  assert.deepEqual(of([2018, 5132e3, null], [2019, 5132, null], [2020, 5132, null]), [none, none, none]);
+  // A firm that really had a thousand shares: the cover says so. Its basis does not lead on.
+  assert.deepEqual(of([2019, 1000, 1000], [2020, 1e6, 1e6]), [fine(1e6), [1000, null, 'basis-of-the-shares-not-shown']]);
+});
+
+test('today’s basis ends where a step between two counts stands in no report', () => {
+  const D_ = 'WeightedAverageNumberOfDilutedSharesOutstanding', basis = 'basis-of-the-shares-not-shown';
+  const of = (...list) => { const row = run(list.map(([y, n, before]) => report(y, {}, {}, [], { shares: n ? { [D_]: n } : {}, more: before ? [[D_, ...Y(y - 1), before, 'shares']] : [] }))); return row.years.map((y) => [y.f.dilutedShares.v, y.f.dilutedShares.adj, why(row, y.end, 'dilutedShares.adj')]); };
+  assert.deepEqual(of([2018, 100e3], [2019, 110e3], [2020, 220e3]), [[220e3, 220e3, undefined], [110e3, null, basis], [100e3, null, basis]]);
+  // One report gives both years: shares were issued.
+  assert.deepEqual(of([2018, 100e3], [2019, 110e3], [2020, 220e3, 110e3]), [[220e3, 220e3, undefined], [110e3, 110e3, undefined], [100e3, 100e3, undefined]]);
+  // Over a missing year.
+  assert.deepEqual(of([2018, 100e3], [2019, null], [2020, 200e3]).map((x) => x[1]), [200e3, null, null]);
+  assert.deepEqual(of([2018, 100e3], [2019, null], [2020, 110e3]).map((x) => x[1]), [110e3, null, 100e3]);
+});
+
 test('versions in another unit are left out, or the cell stays empty', () => {
   const more = (v, y = 2018) => ({ more: [['NetIncomeLoss', ...Y(y), v]] });
   const three = run([report(2018, { NetIncomeLoss: 5000 }), report(2019, { NetIncomeLoss: 6000 }, {}, [], more(5000)), report(2020, { NetIncomeLoss: 7000 }, {}, [], more(5))]);
@@ -1433,9 +1463,9 @@ test('earnings per share in thousandths are no split of a thousand and five in a
 });
 
 test('why a count has no figure on today’s basis: the days of the split, or restated counts that do not agree', () => {
-  const at = (filed, pairs) => { const row = run([{ ...report(2012, { NetIncomeLoss: 200 }, {}, [], { shares: { [D]: 50000 } }), filed }, ...pairs]); return [year(row, '2012-12-31').f.dilutedShares.adj, why(row, '2012-12-31', 'dilutedShares.adj')]; };
+  const at = (filed, pairs) => { const row = run([{ ...report(2012, { NetIncomeLoss: 200 }, {}, [], { shares: { [D]: 100000 } }), filed }, ...pairs]); return [year(row, '2012-12-31').f.dilutedShares.adj, why(row, '2012-12-31', 'dilutedShares.adj')]; };
   const two = (k) => [report(2018, { NetIncomeLoss: 9 }, {}, [], { more: many(1).flatMap(([y, n, b]) => [[D, ...Y(y), n, 'shares'], ['WeightedAverageNumberOfSharesOutstandingBasic', ...Y(y), b, 'shares']]) }), report(2019, { NetIncomeLoss: 9 }, {}, [], { more: many(k[0]).flatMap(([y, n, b], i) => [[D, ...Y(y), Math.round(n * (k[1 + i] || 1)), 'shares'], ['WeightedAverageNumberOfSharesOutstandingBasic', ...Y(y), Math.round(b * (k[1 + i] || 1)), 'shares']]) })];
-  assert.deepEqual(at('2018-02-15', two([2])), [100000, undefined]);
+  assert.deepEqual(at('2018-02-15', two([2])), [200000, undefined]);
   assert.deepEqual(at('2019-06-15', two([2])), [null, 'filed-while-the-split-took-effect']);
   assert.deepEqual(at('2018-02-15', two([2, 1, 1, 1.7, 1.37, 2.6])), [null, 'restated-counts-disagree']);
 });
