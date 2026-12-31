@@ -131,6 +131,9 @@ test('repurchased common shares: withheld taxes, other securities and issues', (
   assert.equal(back([BACK, 'Repurchases of common stock and shares withheld for taxes', 89]), 'together-with-withheld-taxes');
   assert.equal(back([BACK, 'Repurchase of common and preferred stock', 89]), 'together-with-other-securities');
   assert.equal(back([BACK, 'Purchase of treasury stock, net of issuances', 70]), 'only-net-of-issues');
+  // National Fuel Gas 10-K 0000070145-25-000039.
+  assert.equal(back([BACK, 'Shares Repurchased Under Repurchase Plan', 64], ['Mine', 'Net Repurchases of Common Stock Under Stock and Benefit Plans', 4, 1]), 'net-of-what-not-shown');
+  assert.equal(back([BACK, 'Repurchases of common stock, net', 70]), 'net-of-what-not-shown');
   assert.equal(back([BACK, 'Repurchase of common stock', 80], ['PaymentsForRepurchaseOfPreferredStockAndPreferenceStock', 'Repurchase of preferred stock', 9], ['RepaymentsOfConvertibleDebt', 'Repurchase of convertible notes', 9], ['Mine', 'Net change in repurchase agreements', 9, 1], ['Mine2', 'Excise tax on share repurchases', 1, 1]), 80);
   assert.equal(back(['ProceedsFromIssuanceOfCommonStock', 'Issuance of treasury stock', 80]), 'not-on-the-statement');
 });
