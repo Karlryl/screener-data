@@ -520,6 +520,9 @@ test('net income with outside owners: the row for the common shares, a derived f
   assert.equal(only({ ProfitLoss: 100, [common]: 99 }, others, [IS('ProfitLoss', 'Net income')], 'netIncome'), 'only-with-the-share-of-minorities');
   assert.deepEqual([named('Net earnings attributable to The Estee Lauder Companies Inc.'), named('Net income attributable to common stockholders'), named('Net income')], [99, 99, 'only-with-the-share-of-minorities']);
   assert.equal(only({ ProfitLoss: 100, [common]: 99 }, others, [IS('ProfitLoss', 'Net income'), IS('OwnRow', 'Less: income attributable to preferred units', 2, 1), IS(common, 'Net income attributable to common stockholders', 3)], 'netIncome'), 'only-with-the-share-of-minorities');
+  // An older report calls net income what the next one gives as the whole, with another figure for the common shares: which it is stays open (IFF 2018). Without outside owners the two are one.
+  const later = (held) => run([report(2020, { NetIncomeLoss: 100 }, held), report(2021, { ProfitLoss: 120 }, held, [], { more: [['ProfitLoss', ...Y(2020), 100], ...Object.entries(held).map(([t, v]) => [t, null, '2020-12-31', v])] })]).years.find((y) => y.end === '2020-12-31').f.netIncome.v;
+  assert.deepEqual([later(own), later(others)], [100, null]);
   const sharing = 'UndistributedEarningsLossAllocatedToParticipatingSecuritiesBasic';
   assert.deepEqual([only({ [common]: 99, [sharing]: 1 }, own, [], 'netIncome'), only({ [common]: 99, [sharing]: 1 }, own, [IS(common, 'Net income')], 'netIncome'), only({ [common]: 99 }, own, [], 'netIncome')], ['only-after-the-part-of-participating-securities', 99, 99]);
   assert.equal(only({ ProfitLoss: 100 }, own, [IS('ProfitLoss'), IS(part, 'Less: share of others', 2)], 'netIncome'), 'only-with-the-share-of-minorities');
@@ -803,6 +806,10 @@ test('a count in thousands is found over gaps and in rows of years by the shares
   // The cover itself is a thousand times off (ResMed 2021, Packaging Corp 2026): two other covers speak for the count. One other cover does not settle it.
   assert.deepEqual(of([2018, 144e6, 144e6], [2019, 144e6, 145681], [2020, 146e6, 146e6]), [fine(146e6), fine(144e6), fine(144e6)]);
   assert.deepEqual(of([2019, 144e6, 144e6], [2020, 144e6, 145681]), [none, fine(144e6)]);
+  // The two others have to be of the same size: a count in thousands beside covers of another size is still one (SRM Entertainment 2024: 2,030).
+  assert.deepEqual(of([2018, 9e6, 9e6], [2019, 10e6, 10e6], [2020, 2030, 2.1e6])[0], none);
+  // Hundreds of times less than its own cover, whatever the exact factor (Tron 2025).
+  assert.deepEqual(of([2019, 9e6, 9e6], [2020, 9296, 260e6])[0], none);
   // A firm that really had a thousand shares: the cover says so. Its basis does not lead on.
   assert.deepEqual(of([2019, 1000, 1000], [2020, 1e6, 1e6]), [fine(1e6), [1000, null, 'basis-of-the-shares-not-shown']]);
 });
