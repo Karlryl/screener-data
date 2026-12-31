@@ -818,9 +818,9 @@ test('a count in thousands is found over gaps and in rows of years by the shares
   // The cover itself is a thousand times off (ResMed 2021, Packaging Corp 2026): two other covers speak for the count. One other cover does not settle it.
   assert.deepEqual(of([2018, 144e6, 144e6], [2019, 144e6, 145681], [2020, 146e6, 146e6]), [fine(146e6), fine(144e6), fine(144e6)]);
   assert.deepEqual(of([2019, 144e6, 144e6], [2020, 144e6, 145681]), [none, fine(144e6)]);
-  // The two others have to be of the same size: a count in thousands beside covers of another size is still one (SRM Entertainment 2024: 2,030).
+  // The two others have to be of the same size: a count far from its own cover beside covers of another size stays in doubt (Tron 2024: 2,030, one cover 796 times as large).
   assert.deepEqual(of([2018, 9e6, 9e6], [2019, 10e6, 10e6], [2020, 2030, 2.1e6])[0], none);
-  // Hundreds of times less than its own cover, whatever the exact factor (Tron 2025).
+  // Hundreds of times less than its own cover, whatever the exact factor, and nothing in the report bears it out.
   assert.deepEqual(of([2019, 9e6, 9e6], [2020, 9296, 260e6])[0], none);
   // A firm that really had a thousand shares: the cover says so. Its basis does not lead on.
   assert.deepEqual(of([2019, 1000, 1000], [2020, 1e6, 1e6]), [fine(1e6), [1000, null, 'basis-of-the-shares-not-shown']]);
@@ -835,6 +835,42 @@ test('today’s basis ends where a step between two counts stands in no report',
   // Over a missing year.
   assert.deepEqual(of([2018, 100e3], [2019, null], [2020, 200e3]).map((x) => x[1]), [200e3, null, null]);
   assert.deepEqual(of([2018, 100e3], [2019, null], [2020, 110e3]).map((x) => x[1]), [110e3, null, 100e3]);
+});
+
+test('a report tagged in thousands as if they were dollars gives no figure', () => {
+  // New Concept Energy: the report of 2012 (168) covers 2011 too, the next one gives 2012 in dollars (168,000).
+  const full = (y, k, before, own = {}) => report(y, { NetIncomeLoss: y * k, NetCashProvidedByUsedInOperatingActivities: (y + 7) * k, IncomeTaxExpenseBenefit: (y + 1) * k, ...own }, { Assets: (y + 9) * k, StockholdersEquity: (y + 4) * k }, [],
+    { more: before ? [['NetIncomeLoss', ...Y(y - 1), (y - 1) * k], ['IncomeTaxExpenseBenefit', ...Y(y - 1), y * k], ['Assets', null, (y - 1) + '-12-31', (y + 8) * k], ['StockholdersEquity', null, (y - 1) + '-12-31', (y + 3) * k]] : [] });
+  const net = (row) => row.years.map((y) => y.f.netIncome.v ?? why(row, y.end, 'netIncome')), odd = 'report-in-another-unit';
+  assert.deepEqual(net(run([full(2010, 1), full(2011, 1, true), full(2012, 1000, true), full(2013, 1000, true), full(2014, 1000, true)])), [2014000, 2013000, 2012000, 2011000, odd]);
+  // The other way round: one report a thousand times too large.
+  assert.deepEqual(net(run([full(2011, 1000), full(2012, 1, true), full(2013, 1, true), full(2014, 1, true)])), [2014, 2013, 2012, 2011]);
+  // As many on either side: nothing shows which are in dollars.
+  assert.deepEqual(net(run([full(2011, 1), full(2012, 1000, true)])), [odd, odd]);
+  // The slip of one tag, or a table of quarters in thousands, says nothing about the report (Avnet 2018, Ameresco 2012).
+  const slip = full(2013, 1000, true);
+  slip.facts.IncomeTaxExpenseBenefit.USD.forEach((f) => { f[2] /= 1000; });
+  assert.deepEqual(net(run([full(2011, 1000), full(2012, 1000, true), slip, full(2014, 1000, true)])), [2014000, 2013000, 2012000, 2011000]);
+  const quarters = full(2013, 1000, true), q = [['2013-01-01', '2013-03-31'], ['2013-04-01', '2013-06-30'], ['2013-07-01', '2013-09-30']];
+  for (const t of ['NetIncomeLoss', 'IncomeTaxExpenseBenefit']) quarters.facts[t].USD.push(...q.map(([a, b], i) => [a, b, 5 + i]));
+  const ten = { form: '10-Q', filed: '2013-11-05', fy: 2013, rows: [], facts: { NetIncomeLoss: { USD: q.map(([a, b], i) => [a, b, (5 + i) * 1000]) }, IncomeTaxExpenseBenefit: { USD: q.map(([a, b], i) => [a, b, (5 + i) * 1000]) } } };
+  assert.deepEqual(net(run([full(2012, 1000), ten, quarters, full(2014, 1000, true)])), [2014000, 2013000, 2012000]);
+});
+
+test('after reverse splits a tiny count far below the cover stands where its own report bears it out', () => {
+  // Tron 2025: 1:80, 1:10 and 1:10; loss over loss per share and the shares outstanding of the balance sheet give the same size.
+  const D_ = 'WeightedAverageNumberOfDilutedSharesOutstanding', odd = 'count-in-another-unit';
+  const of = (n, eps, loss, sheet, cover) => { const x = expand(1, 'Test', { '0000000001-21-000001': report(2020, { NetIncomeLoss: loss, NetCashProvidedByUsedInOperatingActivities: loss }, { Assets: 9e6, CommonStockSharesOutstanding: undefined }, [], { shares: { [D_]: n, EarningsPerShareDiluted: eps }, more: sheet ? [['CommonStockSharesOutstanding', null, '2020-12-31', sheet, 'shares']] : [] }) });
+    delete x.facts.facts['us-gaap'].IncomeTaxExpenseBenefit;
+    (x.facts.facts.dei ||= {}).EntityCommonStockSharesOutstanding = { units: { shares: [{ end: '2021-02-01', val: cover, accn: '0000000001-21-000001', fy: 2020, form: '10-K', filed: '2021-02-15' }] } };
+    const row = H.annualHistory(x.facts, { rows: x.rows }); return row.years[0].f.dilutedShares.v ?? why(row, '2020-12-31', 'dilutedShares'); };
+  assert.equal(of(3000, -1000, -3000000, 9000, 9e6), 3000);
+  // Without the balance sheet, or against it, the report proves nothing; loss per thousand shares would look the same.
+  assert.equal(of(3000, -1000, -3000000, null, 9e6), odd);
+  assert.equal(of(3000, -1000, -3000000, 3e6, 9e6), odd);
+  // Printed to the dollar and the cover about a thousand times the count: count and amounts may both be in thousands (Rave 2012: 8,017 beside 8,438,684).
+  assert.equal(of(3000, -1000, -3000001, 9000, 3.1e6), odd);
+  assert.equal(of(3000, -1000, -3000001, 9000, 9e6), 3000);
 });
 
 test('versions in another unit are left out, or the cell stays empty', () => {
