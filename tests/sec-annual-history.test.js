@@ -1135,6 +1135,31 @@ test('derived count: net income over diluted earnings per share, with what the r
   assert.equal(run([plain(2020, { income: 500e6, sheet: 1e8 })]).years[0].f[DERIVED].roundHigh, Math.ceil(500.5e6 / 4.995));
 });
 
+test('every figure is read in the unit its tag asks for: dollars, shares, dollars per share', () => {
+  const cad = 'not-in-us-dollars', sheet = [TOP, CURRENT, END], total = { DebtCurrent: 0, Assets: 900, LiabilitiesAndStockholdersEquity: 900, LiabilitiesCurrent: 90 };
+  const owed = (tag, unit, v = 700) => only({}, total, [...sheet, BS(tag, 'Long-term notes', 40, 1), BS('DebtCurrent', 'Current debt', 25)], 'totalDebt', { figures: [[tag, E20, 0, unit, '', v]] });
+  assert.equal(owed('BankNotesOwed', 'USD'), 700);
+  assert.equal(owed('BankNotesOwed', 'CAD'), 'printed-debt-row-not-counted');
+  // A usual tag whose amount the sets hold in another currency only: neither a figure nor an empty cell.
+  assert.equal(only({}, total, [...sheet, BS('LongTermDebtNoncurrent', 'Long-term debt', 40)], 'totalDebt', { figures: [['LongTermDebtNoncurrent', E20, 0, 'CAD', '', 700]] }), cad);
+  assert.equal(only({ [OPERATING]: 90, [INVESTING]: -50 }, {}, [CF(OPERATING, 'Net cash from operations', 1), CF('OwnPlant', 'Purchases of property and equipment', 2, 1), CF(INVESTING, 'Net cash used in investing', 3)], 'capex', { figures: [['OwnPlant', E20, 1, 'EUR', '', 40]] }), 'own-tag-of-the-filer');
+  // The same in company facts, by the kind of the tag.
+  const money = (unit) => only({}, {}, [IS('Revenues')], 'revenue', { more: [['Revenues', ...Y(2020), 500, unit]] });
+  assert.deepEqual([money('USD'), money('CAD'), money('shares'), money('USD/shares')], [500, cad, cad, cad]);
+  const goodwill = (unit) => only({}, {}, [TOP, BS('Goodwill', 'Goodwill', 20)], 'goodwill', { more: [['Goodwill', null, E20, 30, unit]] });
+  assert.deepEqual([goodwill('USD'), goodwill('GBP')], [30, cad]);
+  const count = (unit) => only({}, {}, [IS(D, 'Diluted')], 'dilutedShares', { more: [[D, ...Y(2020), 5e6, unit]] });
+  assert.deepEqual([count('shares'), count('USD'), count('USD/shares')], [5e6, 'count-in-another-unit', 'count-in-another-unit']);
+  // The sets write earnings per share as dollars; a number of shares is none.
+  const perShare = (unit) => one({ eps: null, more: [[E, ...Y(2020), 5, unit]] });
+  assert.deepEqual([perShare('USD/shares'), perShare('USD'), perShare('shares')], [WHOLE, WHOLE, 'not-in-us-dollars']);
+  // Dollars beside another currency are read as before.
+  assert.equal(only({ Revenues: 400 }, {}, [IS('Revenues')], 'revenue', { more: [['Revenues', ...Y(2020), 500, 'CAD']] }), 400);
+  // Counts by class in another unit say nothing.
+  const classed = (unit) => only({ NetIncomeLoss: 3000 }, {}, [IS(D, 'Diluted')], 'dilutedShares', { shares: { [E]: 1 }, figures: [[D, E20, 1, unit, 'ClassOfStock=A', 1000], [D, E20, 1, unit, 'ClassOfStock=B', 2000]] });
+  assert.deepEqual([classed('shares'), classed('USD') === 3000], [3000, false]);
+});
+
 test('a printed count keeps the derived one out, and a derived one never enters the printed column', () => {
   const row = run([plain(2020, { more: [[D, ...Y(2020), WHOLE + 5, 'shares']] }), plain(2021, { more: [[E, ...Y(2020), 5, 'USD/shares']] })]);
   assert.equal(DERIVED in year(row, '2020-12-31').f, false);
