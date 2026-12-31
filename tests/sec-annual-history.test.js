@@ -832,15 +832,22 @@ test('a count filed between the two days of a split is not adjusted', () => {
 });
 
 test('registrants are joined on their figures, never on total assets alone', () => {
-  const old = { cik: '0000000001', firstReport: '2010-01-01', firstYear: '2009-12-31', lastYear: '2014-12-31', assets: ['2014-12-31|5000000'], flows: ['NetIncomeLoss|2014-12-31|9', 'NetIncomeLoss|2013-12-31|8', 'ProfitLoss|2014-12-31|9'], accns: ['0000000001-15-000001'] };
-  const now = { cik: '0000000002', firstReport: '2016-02-01', firstYear: '2015-12-31', lastYear: '2016-12-31', assets: ['2014-12-31|5000000'], flows: old.flows, accns: ['0000000002-16-000001'] };
+  const print = (cik, firstReport, firstYear, assets, flows, filed) => ({ cik, firstReport, firstYear, assets, flows, first: Object.fromEntries([...assets, ...flows].map((k) => [k, filed])), accns: [cik + '-16-000001'] });
+  const sheet = ['2014-12-31|5000000'], flows = ['NetIncomeLoss|2014-12-31|9', 'IncomeTaxExpenseBenefit|2014-12-31|4'];
+  const old = print('0000000001', '2010-01-01', '2009-12-31', sheet, flows, '2015-02-01'), now = print('0000000002', '2016-02-01', '2015-12-31', sheet, flows, '2016-02-01');
   assert.ok(H.continues(now, old));
   assert.equal(H.continues({ ...now, flows: [] }, old), null);
-  // Two figures of one year are one coincidence, and two firms of a group that both go on reporting are no succession.
-  assert.equal(H.continues({ ...now, flows: ['NetIncomeLoss|2014-12-31|9', 'ProfitLoss|2014-12-31|9'] }, old), null);
-  assert.equal(H.continues(now, { ...old, lastYear: '2015-12-31' }), null);
   assert.equal(H.continues({ ...now, assets: ['2014-12-31|6000000'] }, old), null);
   assert.equal(H.continues(old, now), null);
+  // One amount under two tags is one amount; a restated figure beside two that agree does not undo a succession.
+  const twice = ['NetIncomeLoss|2014-12-31|9', 'ProfitLoss|2014-12-31|9'], first = Object.fromEntries([...sheet, ...twice].map((k) => [k, '2015-02-01']));
+  const early14 = ['2013-12-31|4000000'];
+  assert.equal(H.continues({ ...now, assets: early14, flows: twice }, { ...old, assets: early14, flows: twice, first }), null);
+  assert.ok(H.continues({ ...now, flows: [...flows, 'ProfitLoss|2014-12-31|7'] }, { ...old, flows: [...flows, 'ProfitLoss|2014-12-31|8'], first: { ...old.first, 'ProfitLoss|2014-12-31|8': '2015-02-01' } }));
+  // Knight and Swift: the same figures only after the merger, another business before it.
+  const early = ['2010-12-31|3000000', 'NetIncomeLoss|2010-12-31|2', 'IncomeTaxExpenseBenefit|2010-12-31|1'];
+  const both = { ...old, assets: [early[0], ...sheet], flows: [...early.slice(1), ...flows], first: { ...Object.fromEntries(early.map((k) => [k, '2011-02-01'])), ...Object.fromEntries([...sheet, ...flows].map((k) => [k, '2015-02-01'])) } };
+  assert.equal(H.continues({ ...now, firstReport: '2011-08-01', firstYear: '2011-12-31' }, both), null);
 });
 
 const TOP = BS('Assets', 'Total assets', 10), CURRENT = BS('LiabilitiesCurrent', 'Total current liabilities', 30), END = BS('LiabilitiesAndStockholdersEquity', 'Total liabilities and equity', 60);
