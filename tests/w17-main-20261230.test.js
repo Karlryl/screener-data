@@ -1,5 +1,5 @@
 'use strict';
-// 30.12.2026: the rules main brought up to Tag 1707 and the switch "official company figures only" (W17_SWITCH). A verdict on a vendor figure must
+// 30.12.2026: the rules main brought up to Tag 1708 and the switch "official company figures only" (W17_SWITCH). A verdict on a vendor figure must
 // not touch an official one; a verdict from the filings (three-year growth) and one on a price (52-week high after a split) act in both modes.
 // The tests run with the switch on; "off" asks a second process for the same tables and compares them with main's files.
 process.env.RUN_DATE_UTC = '2026-12-30'; process.env.W17_OFFICIAL_ONLY = '1'; process.env.W17_OFFICIAL_AS_OF = '2026-12-29';
@@ -9,7 +9,7 @@ const store = require('../lib/price-history-store.js');
 const guard = require('../lib/market-cap-guard.js');
 const R = require('../lib/refuted-figures.js');
 const { splitBasisGaps, splitGapKey } = require('../lib/split-basis.js');
-const { HIGH_CONTRADICTED } = require('../lib/high52-check.js');
+const { HIGH_CONTRADICTED, HIGH_OLDER } = require('../lib/high52-check.js');
 const { build, buildUniverse } = require('../scripts/write-filter-universe.js');
 const { contradictions } = require('../scripts/official-export-check.js');
 const { steps } = require('../scripts/old-sources-files.js');
@@ -88,8 +88,25 @@ test('listings with name and price only: the split rule knows their rate, and th
   assert.equal(now['6856.T'].d52, undefined); assert.ok(now['6856.T'].aus.some((a) => splitGapKey(a) === 'd52'));
   assert.equal(now['9104.T'].d52, -7.45, 'price and high are both per old share'); assert.ok(!now['9104.T'].aus.some(splitGapKey));
   assert.equal(now.FEIM.d52, undefined); assert.ok(now.FEIM.aus.includes(HIGH_CONTRADICTED));
-  assert.equal(rows(before).FEIM.d52, 0, 'the store of the run before leaves the rule silent');
+  assert.ok(!now.FEIM.aus.includes(HIGH_OLDER), 'one reason, the stronger one');
+  const old = rows(before).FEIM; // the store of the run before leaves that rule silent; the 0 % beside a high older than its price stays out all the same
+  assert.deepEqual([old.d52, old.aus.includes(HIGH_CONTRADICTED), old.aus.includes(HIGH_OLDER)], [undefined, false, true]);
   for (const r of Object.values(now)) { assert.equal(r.pe, undefined); for (const a of r.aus) assert.doesNotMatch(a, VENDOR); }
+});
+
+test('no 0 % distance to a high older than its price, with the switch on and off; a high fetched after the price keeps it', () => {
+  const row = (price, asOf) => buildUniverse({ snapshots: [{ meta: { ticker: 'HIGH', name: 'HIGH', tradingFxRateApplied: 1 }, price: { regularMarketPrice: price }, marketCap: { value: null, regularMarketTime: '2026-12-29T21:00:00.000Z' },
+    metrics: { fiftyTwoWeekHigh: { value: 100, asOf } }, timeseries: {}, annual: {} }], excluded: new Map([['HIGH', ['test']]]), generatedAt: AT }).rows[0];
+  const OLD = '2026-12-11T18:00:00.000Z', NEW = '2026-12-30T10:00:00.000Z';
+  try {
+    for (const on of ['1', '0']) {
+      process.env.W17_OFFICIAL_ONLY = on;
+      for (const price of [100, 104]) { const r = row(price, OLD); assert.deepEqual([r.d52, r.aus.includes(HIGH_OLDER)], [undefined, true], on + ' ' + price); }
+      const fresh = row(100, NEW), below = row(90, OLD); assert.deepEqual([fresh.d52, fresh.aus.includes(HIGH_OLDER), below.d52, below.aus.includes(HIGH_OLDER)], [0, false, -10, false], on);
+    }
+  } finally { process.env.W17_OFFICIAL_ONLY = '1'; }
+  assert.doesNotMatch(HIGH_OLDER, VENDOR); assert.deepEqual(contradictions({ aus: [HIGH_OLDER] }, {}, []), []);
+  assert.deepEqual(contradictions({ aus: [HIGH_OLDER], d52: 0 }, {}, []).map((e) => e.field), ['d52'], 'the barrier refuses the figure beside the sentence');
 });
 
 test('the side files of the old sources take the two price stores as the daily run does', () => {

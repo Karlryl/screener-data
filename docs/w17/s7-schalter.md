@@ -25,7 +25,7 @@ The owner wants company figures from official sources only. Prices, price target
 
 7. **Watchers.** The fill guard measures the firms with official figures against floors of their own (entry `amtlich` in `configs/feed-fill-floors.json`) and turns red below 1,200 firms. The plausibility watcher does not compare market values with a day of the other source, says so (`quellenwechsel: true`), and the comparison list accepts exactly this gap. Rule of 40 takes ranked firms only, so a report not read yet gives no rank there either.
 
-## Rules main brought up to Tag 1707 (30.12.2026)
+## Rules main brought up to Tag 1708 (31.12.2026)
 With the switch off each of them acts as on main. With it on (`tests/w17-main-20261230.test.js`):
 
 | Rule | Switch on | Why |
@@ -36,6 +36,7 @@ With the switch off each of them acts as on main. With it on (`tests/w17-main-20
 | P/E, forward P/E, dividend yield, P/S and EV/sales after a split (same file) | silent | official ratios are calculated against the price of the day (`toPriceOfDay`), with sentences of their own |
 | Share counts and size holds of the hand table | empty | they repair the vendor's market value |
 | 52-week high against our own closes, with the closes of the current run | acts | both are prices |
+| No 0 % distance to a 52-week high older than its price (`highOlderThanPrice`, Tag 1708) | acts | price, high and both times come from the price source for official records and for listings with a name only. In the run on 2026-12-19 it concerns at most 31 of 1,538 official rows and 391 of the others. The fill guard counts it apart (`hochAltMax`) for official lists too |
 | `lib/scope-detect.js`, the year in `lib/fcf-ttm.js`, `scripts/fcf-ttm-overlay.js`, quarterly earnings in `bewertung.json` | no effect | a report started by hand; an overlay on the vendor's snapshots before they are exchanged; earnings the official file never carries |
 
 The side files of the old sources are built with the switch off, so all rules act there. EDGAR closures from 2026 on stand in `configs/edgar-holidays.json` alone; `lib/filing-deadlines.js` had a list of its own without 2026-12-24.
