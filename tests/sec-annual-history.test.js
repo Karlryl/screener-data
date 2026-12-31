@@ -373,6 +373,8 @@ test('a filing three years later no longer changes a year', () => {
 test('opening figures that differ, and no balance sheet of the day: none is taken (Berkshire Hills 2009)', () => {
   const C = 'CashAndCashEquivalentsAtCarryingValue', of = (a, b) => { const row = run([report(2021, {}, { [C]: 5 }, [], { more: [[C, null, '2019-12-31', a], ['NetIncomeLoss', ...Y(2019), 3]] }), report(2022, {}, { [C]: 6 }, [], { more: [[C, null, '2019-12-31', b]] })]); return row.years.find((y) => y.end === '2019-12-31')?.f.cash.v; };
   assert.deepEqual([of(32608, 32608), of(32608, 13858)], [32608, null]);
+  // Rounded further in one of them, it is the same figure (Nike 2008); a last digit that differs is not rounding.
+  assert.deepEqual([of(2133900000, 2134000000), of(2133900000, 2135000000), of(1768000, 1767000)], [2134000000, null, null]);
 });
 
 test('parts by currency are no split of a row (Edwards Lifesciences 0001047469-11-001550)', () => {
@@ -535,6 +537,9 @@ test('net income with outside owners: the row for the common shares, a derived f
   // An older report calls net income what the next one gives as the whole, with another figure for the common shares: which it is stays open (IFF 2018). Without outside owners the two are one.
   const later = (held) => run([report(2020, { NetIncomeLoss: 100 }, held), report(2021, { ProfitLoss: 120 }, held, [], { more: [['ProfitLoss', ...Y(2020), 100], ...Object.entries(held).map(([t, v]) => [t, null, '2020-12-31', v])] })]).years.find((y) => y.end === '2020-12-31').f.netIncome.v;
   assert.deepEqual([later(own), later(others)], [100, null]);
+  // They came only in the year after: the older figure stands (Gentex 2022).
+  const came = run([report(2020, { NetIncomeLoss: 100 }), report(2021, { ProfitLoss: 120 }, others, [], { more: [['ProfitLoss', ...Y(2020), 100]] })]);
+  assert.equal(year(came, '2020-12-31').f.netIncome.v, 100);
   const sharing = 'UndistributedEarningsLossAllocatedToParticipatingSecuritiesBasic';
   assert.deepEqual([only({ [common]: 99, [sharing]: 1 }, own, [], 'netIncome'), only({ [common]: 99, [sharing]: 1 }, own, [IS(common, 'Net income')], 'netIncome'), only({ [common]: 99 }, own, [], 'netIncome')], ['only-after-the-part-of-participating-securities', 99, 99]);
   assert.equal(only({ ProfitLoss: 100 }, own, [IS('ProfitLoss'), IS(part, 'Less: share of others', 2)], 'netIncome'), 'only-with-the-share-of-minorities');
