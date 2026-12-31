@@ -434,6 +434,9 @@ test('a column of another year, and the results of another business, are not rea
   const whole = joined({});
   assert.deepEqual([...['netIncome', 'operatingCashFlow', 'assets'].map((k) => year(whole, E20).f[k].v), why(whole, E20, 'assets')], [145 * 11, 377 * 11, null, 'another-business-than-in-the-newest-report']);
   assert.deepEqual(['operatingCashFlow', 'assets'].map((k) => year(joined({ NetIncomeLoss: 145 }), E20).f[k].v), [377 * 11, 6045]);
+  // The same cash and nearly the same net income: a restatement of one business (Cardinal Health 2022).
+  const cash = 'CashAndCashEquivalentsAtCarryingValue', again = (n, c) => year(run([report(2020, { ...full(2020, 1), NetIncomeLoss: 9380 }, { Assets: 6045, [cash]: 4717 }), report(2022, full(2022, 7), { Assets: 57000 }, [], { more: [...more(2020, { ...full(2020, 11), NetIncomeLoss: n }), [cash, null, E20, c]] })]), E20).f.assets.v;
+  assert.deepEqual([again(9330, 4717), again(9330, 5000), again(5000, 5000)], [6045, null, null]);
   // Crane NXT 0001628280-24-006375: 2,129.4 million of assets at the end of 2022 and of 2023, 1,345.6 owed and 783.8 of equity at the end of 2022.
   const twice = (Liabilities) => year(run([report(2020, {}, { Assets: 4390 }), report(2021, {}, { Assets: 21294 }, [], { more: [['Assets', null, E20, 21294], ['Liabilities', null, E20, Liabilities], ['StockholdersEquity', null, E20, 7838]] })]), E20).f.assets.v;
   assert.deepEqual([twice(13456), twice(9999)], [21294, 4390]);
@@ -798,6 +801,9 @@ test('payments for software count with those for property and equipment (0001559
   assert.deepEqual([undefined, -4, 0].map((v) => investing([ppe, [made, 'Software developed', v]])), [beside, beside, 39319]);
   assert.equal(only({ [PPE]: 10, [made]: 4 }, {}, [], 'capex'), beside);
   assert.equal(only({ [PPE]: 10 }, {}, [], 'capex'), 10);
+  // Rows of the report before say what that one prints: a tag the newer report does not have at all is no row of it (Synopsys 0000883241, year to October 2026).
+  const flows = { [OPERATING]: 90, [INVESTING]: -50, [PPE]: 10 }, newer = (extra) => year(run([report(2020, { ...flows, [made]: 2 }, {}, [CF(OPERATING, 'Net cash from operations', 1), CF(PPE, 'Capital expenditures', 2), CF(made, 'Software developed', 3), CF(INVESTING, 'Net cash used in investing', 9)]), report(2021, flows, {}, [], { more: extra })]), '2021-12-31').f.capex.v;
+  assert.deepEqual([newer([]), newer([[made, ...Y(2020), 2]])], [10, null]);
 });
 
 test('goods bought on credit from a lender are debt (AutoNation, ePlus 0001140361-26-023171, Insight 0000932696-26-000007)', () => {
@@ -840,6 +846,12 @@ test('a sign the label or the other figures of the report speak against is not s
   assert.deepEqual([of(OPERATING, 'Net cash flows used in operating activities', 35181, 'operatingCashFlow'), of(OPERATING, 'Net cash provided by (used in) operating activities', 35181, 'operatingCashFlow')], [sign, 35181]);
   // The label of the newest year on an older one that was a profit: the earnings per share bear it out.
   assert.equal(only({ NetIncomeLoss: 500 }, {}, [IS('NetIncomeLoss', 'Net loss')], 'netIncome', { shares: { EarningsPerShareDiluted: 0.5 } }), 500);
+  // Toro 0000737758-17-000056: "Total operating loss" on earnings before taxes of 353,184, less 85,467 of taxes 267,717.
+  const pre = 'IncomeLossFromContinuingOperationsBeforeIncomeTaxesExtraordinaryItemsNoncontrollingInterest';
+  assert.equal(only({ [pre]: 353184, IncomeTaxExpenseBenefit: 85467, NetIncomeLossAvailableToCommonStockholdersBasic: 267717 }, {}, [IS(pre, 'Total operating loss')], 'pretaxIncome'), 353184);
+  // The name follows the newest column (Brinker 0000703351-17-000030: a deficit in 2017, 63,094 of equity in 2014).
+  const net = 'StockholdersEquity', older = (now) => year(run([report(2019, {}, { [net]: 63094 }), report(2020, {}, { [net]: now }, [BS(net, "Total shareholders' deficit")], { more: [[net, null, '2019-12-31', 63094]] })]), '2019-12-31').f.equity.v;
+  assert.deepEqual([older(-5), older(5)], [63094, null]);
   // Both signs in one report, and an older report that only repeats one of them.
   const E = '2020-12-31', row = run([report(2020, { NetIncomeLoss: 17837 }), report(2021, { NetIncomeLoss: 9 }, {}, [], { more: [['NetIncomeLoss', ...Y(2020), 17837], ['ProfitLoss', ...Y(2020), -17837]] })]);
   assert.deepEqual([year(row, E).f.netIncome.v, year(row, E).f.netIncomeAll.v, why(row, E, 'netIncome')], [null, null, sign]);
