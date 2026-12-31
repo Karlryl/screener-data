@@ -388,6 +388,23 @@ test('preferred dividends of a subsidiary go to outside owners too; what stands 
   assert.deepEqual([place(6), place(2)], [497126, none]);
 });
 
+test('a net income tagged as the parent\'s that the statement contradicts', () => {
+  const part = 'NetIncomeLossAttributableToNoncontrollingInterest', common = 'NetIncomeLossAvailableToCommonStockholdersBasic', held = { MinorityInterest: 50 }, none = 'only-with-the-share-of-minorities';
+  const rows = (label = 'Net Income', line = 1) => [IS('NetIncomeLoss', label, line), IS(part, 'Net Income Attributable to Noncontrolling Interests', 2), IS(common, 'Net Income Attributable to Common Shareholders', 3)];
+  const flows = { NetIncomeLoss: 1212686, [part]: 7519 };
+  // Eversource 2020 (0000072741-23-000004), in thousands: the same figure for all owners and for the parent's.
+  assert.equal(only({ ...flows, ProfitLoss: 1212686, [common]: 1205167 }, held, rows(), 'netIncome'), 1205167);
+  // Eversource 2009: no row for all owners, the tag stands on "Net Income" above the part of the others.
+  assert.equal(only({ ...flows, [common]: 1205167 }, held, rows(), 'netIncome'), 1205167);
+  // Nothing tells, or neither fits.
+  assert.equal(only(flows, held, rows().slice(0, 2), 'netIncome'), none);
+  assert.equal(only({ ...flows, [common]: 1190000 }, held, rows(), 'netIncome'), none);
+  // The figure for the common shares speaks for the tag; the row is the parent's by name; it stands below the others.
+  assert.equal(only({ ...flows, [common]: 1212686 }, held, rows(), 'netIncome'), 1212686);
+  assert.equal(only(flows, held, rows('Net income attributable to Eversource').slice(0, 2), 'netIncome'), 1212686);
+  assert.equal(only({ ...flows, ProfitLoss: 1220205 }, held, rows('Net income', 4).slice(0, 2), 'netIncome'), 1212686);
+});
+
 test('opening figures that differ, and no balance sheet of the day: none is taken (Berkshire Hills 2009)', () => {
   const C = 'CashAndCashEquivalentsAtCarryingValue', of = (a, b) => { const row = run([report(2021, {}, { [C]: 5 }, [], { more: [[C, null, '2019-12-31', a], ['NetIncomeLoss', ...Y(2019), 3]] }), report(2022, {}, { [C]: 6 }, [], { more: [[C, null, '2019-12-31', b]] })]); return row.years.find((y) => y.end === '2019-12-31')?.f.cash.v; };
   assert.deepEqual([of(32608, 32608), of(32608, 13858)], [32608, null]);
