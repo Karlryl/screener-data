@@ -112,6 +112,10 @@ test('a whole run: every board listing is counted once, linked, unlinked or empt
     assert.equal(spawnSync(process.execPath, args, { encoding: 'utf8' }).status, 0);
     const w = JSON.parse(fs.readFileSync(p('out/report.json'), 'utf8'));
     assert.deepEqual([w.status['withdrawn-by-issuer'], w.fields.revenue.official, w.withdrawn.heldBack, w.completeSets.quarters.missesOnly['withdrawn-by-issuer']], [1, 0, { 'notice-not-read': ['AAPL'] }, 1]);
+    // An own XBRL file without its note: the run is red and names the file, on the screen and in the report.
+    fs.mkdirSync(p('inst/0000000002'), { recursive: true }); for (const n of ['0000000002-26-000008', '0000000002-26-000009']) fs.writeFileSync(p('inst/0000000002', n + '.xml.gz'), zlib.gzipSync('<xbrl/>'));
+    const bare = spawnSync(process.execPath, [...args, '--instances', p('inst')], { encoding: 'utf8' }), why = 'own XBRL file without its note, not read: 0000000002/0000000002-26-000008.xml.gz, 0000000002/0000000002-26-000009.xml.gz';
+    assert.deepEqual([bare.status, JSON.parse(fs.readFileSync(p('out/report.json'), 'utf8')).errors, bare.stderr.includes(why)], [1, [{ cik: '0000000002', error: why }], true]);
     // A firm that cannot be read turns the run red and is named; it is never counted as merely empty.
     fs.writeFileSync(p('sec/facts/0000000002.json.gz'), 'broken');
     const bad = spawnSync(process.execPath, args, { encoding: 'utf8' });

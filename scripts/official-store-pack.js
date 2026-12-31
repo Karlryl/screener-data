@@ -17,7 +17,7 @@ const { writeFileAtomic } = require('../lib/atomic-write.js');
 const { loadManifest, unfinished, dayIsOver } = require('../lib/official-store-inputs.js');
 
 const POINTER = 'official-store.json', MIN_ADMITTED = 1000, SHARE_OF_BEFORE = 0.9, OPEN_AT_MOST = 0.1;
-/** Of the admitted firms so many have a row in cash.json at least; on 2026-12-19 it was 93 %, the rest is not on the official list. */
+/** Of the admitted firms so many have a row in cash.json at least; on 2026-12-19 it was 93 %, the rest was not on the official list. Since then every firm has a row whose figures the list does not refuse. */
 const CASH_AT_LEAST = 0.8;
 /** So many of the admitted listings have a figure in these two cells at least; on 2026-12-19 it was 88 % for cash and 84 % for the operating cash flow. */
 const CASH_CELLS = [['balance', 'cash'], ['cash', 'operatingCashFlowTtm']], CELLS_AT_LEAST = 0.7;

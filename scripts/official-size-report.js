@@ -143,7 +143,7 @@ function main(argv) {
   const inToday = (row) => Number.isFinite(row.today) && row.today >= floor;
   const inOfficial = (row) => row.proof.status === 'proven-at-least-floor';
   const comingIn = listings.filter((row) => !inToday(row) && inOfficial(row)).map(brief);
-  const droppingOut = listings.filter((row) => inToday(row) && row.proof.status === 'below-floor').map(brief);
+  const droppingOut = listings.filter((row) => inToday(row) && row.proof.reason === 'listed-value-under-floor').map(brief);
   const unproven = board.filter((row) => row.proof.status === 'not-proven');
   const assumed = [...new Map(listings.filter((row) => row.evidence.marketCapLowerBound?.classes.some((part) => part.roundingBasis === 'trailing-zeros-assumed')).map((row) => [row.cik || row.ticker, row])).values()].map((row) => ({ ticker: row.ticker, name: row.name, bound: row.evidence.marketCapLowerBound.value, classes: row.evidence.marketCapLowerBound.classes.filter((part) => part.roundingBasis === 'trailing-zeros-assumed').map((part) => ({ class: part.class, count: part.count, countLow: part.countLow })) }));
   const report = { asOf: opt.asOf, floorUsd: floor, inputListings: source.length, baselineValueReasonPreserved: decisions.length, board: { listings: board.length, ...buckets, notProvenTotal: unproven.length, notProvenByReason: count(unproven, (row) => row.proof.reason) }, transitions: { comingIn, droppingOut }, trailingZerosAssumed: { firms: assumed.length, list: assumed } };

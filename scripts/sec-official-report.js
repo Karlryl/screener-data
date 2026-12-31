@@ -136,11 +136,17 @@ function questions(facts, official) {
 
 function readGz(file) { return JSON.parse(zlib.gunzipSync(fs.readFileSync(file)).toString('utf8')); }
 
-/** The filings of a firm that companyfacts leaves out and that were fetched as XBRL instances. */
+/**
+ * The filings of a firm that companyfacts leaves out and that were fetched as XBRL instances. The day and the period of a file stand in the note beside it. A file
+ * without its note is an error that names it, never a file less: the firm would keep older figures, or empty ones, for a reason that is not true. The build stops
+ * there; the daily collecting (lib/official-store-inputs.js) puts the firm on the open list with this text and goes on with the others.
+ */
 function cachedInstances(dir, cik) {
   const folder = dir && path.join(dir, cik);
   if (!folder || !fs.existsSync(folder)) return [];
-  return fs.readdirSync(folder).filter((n) => n.endsWith('.json')).sort().map((n) => {
+  const names = fs.readdirSync(folder), bare = names.filter((n) => n.endsWith('.xml.gz') && !names.includes(n.replace(/\.xml\.gz$/, '.json'))).sort();
+  if (bare.length) throw new Error('own XBRL file without its note, not read: ' + bare.map((n) => cik + '/' + n).join(', '));
+  return names.filter((n) => n.endsWith('.json')).sort().map((n) => {
     const filing = JSON.parse(fs.readFileSync(path.join(folder, n), 'utf8'));
     return { accn: filing.accn, filed: filing.filed, reportDate: filing.reportDate, ...readInstance(zlib.gunzipSync(fs.readFileSync(path.join(folder, filing.accn + '.xml.gz'))).toString('utf8'), filing) };
   });
@@ -635,7 +641,7 @@ async function main(args) {
   writeFileAtomic(path.join(opt.out, 'reihenabweichung.csv'), ['ticker,cik,board,heldBack,line,quartersMet,quartersFar,end,official,today', ...rows.filter((r) => r.series?.strong).flatMap((r) => r.series.quarters.map((q) => [r.ticker, r.cik, r.board, r.registrant ? 'yes' : 'no', r.series.line, r.series.met, r.series.far, q.end, q.official, q.today].join(',')))].join('\n') + '\n');
   writeFileAtomic(path.join(opt.out, 'report.json'), JSON.stringify(report, null, 1) + '\n');
   console.log(JSON.stringify(report, null, 1));
-  if (errors.length) console.error(errors.length + ' firms could not be read');
+  if (errors.length) console.error(errors.length + ' firms could not be read: ' + errors.sort(byCik).map((x) => x.cik + ' ' + x.error).join('; '));
   if (unread.length) console.error(unread.length + ' newest reports not read in full: figures or printed statements are missing');
   // One broken page empties the calculated gross profit of its firm and nothing else; it is named and does not turn the run red.
   if (broken.length) console.error(broken.length + ' stored income pages not read, no gross profit calculated for: ' + broken.map((x) => x.cik + ' ' + x.accn + ' ' + x.page).join(', '));

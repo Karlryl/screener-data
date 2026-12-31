@@ -625,7 +625,7 @@
     "configs/hk-interim-filed.json": "127541119ee0ee433c448924e2c7e4cb183dac92bb630645ef321ef255fe16a8",
     "lib/smallcap-split.js": "cdafc0047d7a6821d796c8fe53ccde97985a6af82fc22f951acf919eb18b0602",
     "lib/official-record.js": "ab5cdedf3a042bd9452b41511d0a86988f08492f738b46493f49227c987f9ff9",
-    "lib/official-size.js": "f94b46250f3d1855081ac2f2811f4c55db3713847a73ca495bb61a12ef1250af",
+    "lib/official-size.js": "0b861fb39f8bf386ad578be91379f2437ffe7974cf09e05563c76385c05811e9",
     "lib/growth-revenue.js": "77d0f292c178537062a89a5cc1a59f2fe48cadd38ca6ee080fb0a867094555b5",
     "lib/margin-gap.js": "184f351cf0b264ff48887181ebfcb6c67efa4589e131c9375ba3f96bb74c10fb",
     "lib/cycle-window.js": "b213eb368bcb25d3cf0868287f39c31eec9458dc27c0191c1978c195e1bd84ae"
@@ -1290,6 +1290,20 @@
     "hashMethod": "scripts/gqs00-freeze.js sourceHashes(file)[0]",
     "goldenImpact": "verify() rebuilds the golden traces: 0 score and 0 rank mismatches.",
     "evidence": "tests/share-class-shown.test.js, tests/official-scoring.test.js, tests/sec-quarter-proof.test.js.",
+    "review": "Build registration only; the independent review by the other AI decides. The builder does not merge."
+  },
+  "w17SizeUnderFloor20261228": {
+    "date": "2026-12-28",
+    "authority": "W17, method verdict of 2026-12-28 on units and classes, A8 (DRAFT for the blind review by the other AI). Build change on a branch; no release or ratification is claimed.",
+    "scope": "lib/official-size.js sizeProof(): the value of the listed classes under the floor is 'not-proven' (listed-value-under-floor) instead of 'below-floor'. Neither passed the size check before or after; no firm is admitted or refused by it, no score path reads it.",
+    "fingerprints": {
+      "lib/official-size.js": {
+        "from": "f94b46250f3d1855081ac2f2811f4c55db3713847a73ca495bb61a12ef1250af",
+        "to": "0b861fb39f8bf386ad578be91379f2437ffe7974cf09e05563c76385c05811e9"
+      }
+    },
+    "hashMethod": "scripts/gqs00-freeze.js sourceHashes(file)[0]",
+    "goldenImpact": "verify() rebuilds the golden traces: 0 score and 0 rank mismatches.",
     "review": "Build registration only; the independent review by the other AI decides. The builder does not merge."
   }
 }

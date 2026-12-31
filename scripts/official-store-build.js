@@ -16,6 +16,7 @@ const fs = require('node:fs'), path = require('node:path'), crypto = require('no
 const { writeFileAtomic } = require('../lib/atomic-write.js');
 const { loadManifest, unfinished, usableRows, changedFiles, shareEvidence } = require('../lib/official-store-inputs.js');
 const { safeSnapshotFilename } = require('../lib/snapshot-fs.js');
+const { sortUnread } = require('./official-corpus.js');
 const ROOT = path.join(__dirname, '..'), FLOOR_USD = '800000000', CASH = 'official-cash-balance.js';
 const readJson = (file) => JSON.parse(fs.readFileSync(file, 'utf8'));
 
@@ -35,8 +36,8 @@ function steps({ inputs, out, asOf, snapshots, prices, history, calendar, view }
     // The day the filing lists are complete for is the data day: the index of that day has been read.
     ['admission', 'official-admission-report.js', ['--dates', o('dates'), '--statements', o('statements'), '--size', o('size'), '--sector', o('sector'), '--code-release', path.join(ROOT, 'configs', 'sic-code-release.json'), ...day, '--fetched-at', asOf, '--readings', o('readings.json'), '--out', o('admission')], 'admission/report.json'],
     ['records', 'official-snapshot-shadow.js', ['--snapshots', snapshots, '--statements', o('statements'), '--dates', o('dates'), '--size', o('size'), '--admission', o('admission'), '--rounding', o('rounding'), '--ciks', i('ciks.json'), ...day, '--out', o('records')], 'records/report.json'],
-    ['eps', 'official-eps-report.js', ['--records', o('records', 'records.ndjson.gz'), '--facts', i('sec', 'facts'), ...day, '--out', o('eps.json')], 'eps.json'],
-    ['cash', CASH, ['--view', view || '', '--statements', o('statements'), '--rounding', o('rounding'), '--shares', o('shares'), '--size', o('size'), '--facts', i('sec', 'facts'), '--print', i('print'), '--face', i('sec', 'face'), ...day, '--out', o('cash.json')], 'cash.json'],
+    ['eps', 'official-eps-report.js', ['--records', o('records', 'records.ndjson.gz'), '--facts', i('sec', 'facts'), '--shares', o('shares'), ...day, '--out', o('eps.json')], 'eps.json'],
+    ['cash', CASH, [...(view ? ['--view', view] : []), '--statements', o('statements'), '--rounding', o('rounding'), '--shares', o('shares'), '--size', o('size'), '--facts', i('sec', 'facts'), '--subs', i('sec', 'subs'), '--print', i('print'), '--face', i('sec', 'face'), ...day, '--out', o('cash.json')], 'cash.json'],
   ];
 }
 
@@ -75,7 +76,7 @@ async function build(opt) {
   const left = new Set(kept); let report = null;
   for (const [part, script, args, dated] of steps(opt)) {
     if (part === 'cash' && !exists(script)) throw new Error('part cash: scripts/' + CASH + ' is not in this checkout (draft #275); every other part is there, but without it there is no store');
-    if (part === 'cash' && !(opt.view && fs.existsSync(opt.view))) throw new Error('part cash: --view is missing, the official-view.json of ' + asOf + ' (scripts/write-sec-official-view.js, #260); every other part is there, but without it there is no store');
+    if (part === 'cash' && opt.view && !fs.existsSync(opt.view)) throw new Error('part cash: the official-view.json given with --view is not there');
     const started = Date.now(), code = await run(script, part === 'statements' ? [...args, '--precision', path.join(opt.inputs, 'precision')] : args);
     if (code !== 0) throw new Error('part ' + part + ': ' + script + ' ended with ' + code);
     if (dated) { const day = asOfIn(part, path.join(out, dated)); if (day !== asOf) throw new Error('part ' + part + ' is of ' + day + ', not of ' + asOf); }
@@ -86,6 +87,9 @@ async function build(opt) {
       daysWithoutIndex: m.notes.daysWithoutIndex || [], notInFacts: unread, notListed: named('notListed'),
       lapsedReadings: lapsedReadings(readJson(path.join(out, 'admission', 'listings.json')), readJson(path.join(out, 'readings.json'))) };
     writeFileAtomic(path.join(out, 'build.json'), JSON.stringify(report, null, 1) + '\n');
+    // Known limit, visible and no stop: such a firm keeps its figures.
+    const older = [...sortUnread(report, 'build.json').older].sort();
+    (opt.log || console.log)((older.length ? '::warning::' : '') + '[official-store-build] older report not read, without a correction: ' + older.length + ' firms' + (older.length ? ', their figures stay: ' + older.slice(0, 40).join(', ') + (older.length > 40 ? ' and more' : '') : ''));
   }
   return report;
 }

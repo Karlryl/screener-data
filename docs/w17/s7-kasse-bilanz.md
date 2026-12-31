@@ -13,7 +13,7 @@ Data day 2026-12-19. Nothing in the daily run, the export or the boards reads th
 | `tests/official-cash-balance.test.js` | Rules, bounds held equal to the Rule of 40 board, command line |
 
 ## Format `sec-official-cash-balance/v1`
-Joined to the list by `ticker`, `cik` and `end`. A cell is `{value, unit, ...evidence}` or `{value: null, reason}`; every firm of the list has a row or stands under `without`.
+Joined to the list by `ticker`, `cik` and `end`. A cell is `{value, unit, ...evidence}` or `{value: null, reason}`; every listing of the list and of the share report has a row or stands under `without`. `counts.fromStatements` counts the rows of listings the list does not name; their margins, Rule of 40 and growth of the newest quarter are empty. A reason of the list about the firm itself holds for all its listings; only the four that name a missing cell of the list do not count (`NEEDS_OF_THE_LIST`).
 `cash`: `operatingCashFlowTtm`, `mainCapexRowTtm`, `investmentsTtm`, `freeCashFlowTtm`. `balance`: eight lines at the newest report day. `shares`: `count`, `countDay`, `classes`, `everyClassPriced`.
 `margins.freeCashFlow`, `ruleOf40`, `revenueGrowth3y`.
 

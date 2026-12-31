@@ -248,12 +248,34 @@ const unpack = (dir, pointer) => { const to = fresh('store'); const r = spawnSyn
       const before = sha(fs.readFileSync(file)); FIRMS[4].filings.push(['8-K', '2026-12-23', '2026-12-23']);
       try { await input(dir, '2026-12-23', { source: sec({ day: '2026-12-24' }) }); } finally { FIRMS[4].filings.pop(); }
       assert.equal(sha(fs.readFileSync(file)), before, 'an original that was read is not deleted when the facts bring the report later');
+      // Its note got lost: the script that writes the notes is asked again, also for a report the facts hold by now.
+      const note = file.replace(/\.xml\.gz$/, '.json'); fs.rmSync(note); await input(dir, '2026-12-28', { source: sec({ day: '2026-12-29' }) }); assert.ok(fs.existsSync(note), 'the note is back');
     }
   });
   await check('a report or correction whose own file does not come holds the firm however long it waits', async () => {
     const normal = scripts(), run = async (n, a) => { if (n !== 'sec-instance-fetch.js') return normal(n, a); const failed = JSON.parse(fs.readFileSync(arg(a, '--filings'))).map((f) => 'CIK ' + Number(f.cik) + ' ' + f.accn + ' 503'); return { code: failed.length ? 1 : 0, out: JSON.stringify({ failed }) + '\n', err: '' }; };
     const dir = fresh('waits'), go = (asOf) => input(dir, asOf, { source: sec({ day: after(asOf), partly: [accn(4, 1)] }), run });
     for (const asOf of ['2026-12-19', '2026-12-22', '2026-12-29']) { const r = await go(asOf); assert.deepEqual([asOf, r.open[pad(4)]?.reasons.instances], [asOf, 'own XBRL file not read: CIK 4 ' + accn(4, 1) + ' 503']); }
+  });
+  await check('an own XBRL file without its note holds back its firm alone: the store names the firm and the file, the day goes on', async () => {
+    const normal = scripts(), why = 'own XBRL file without its note, not read: ' + pad(4) + '/' + accn(4, 1) + '.xml.gz', run = async (n, a) => { const r = await normal(n, a); if (n !== 'sec-official-report.js') return r; const f = path.join(arg(a, '--out'), 'report.json'); put(f, { ...JSON.parse(fs.readFileSync(f)), errors: [{ cik: pad(4), error: why }] }); return { ...r, code: 1 }; };
+    const r = await input(fresh('noteless'), D1, { run }); assert.deepEqual([r.complete, r.open], [true, { [pad(4)]: { since: D1, reasons: { statements: why } } }]);
+  });
+  await check('the build log counts the firms with a plain older report nobody has read, each day and also at none; it does not stop', async () => {
+    // Known limit: a correction or a report outside the filing list takes the firm out (scripts/official-corpus.js), a plain older report that is missing does not.
+    const dir = fresh('older-missing'), file = path.join(dir, 'manifest.json'); await input(dir, D1);
+    const logOf = async (firms, notListed = {}) => { const m = JSON.parse(fs.readFileSync(file)), lines = []; for (const i of [1, 2, 3, 4]) { delete m.firms[pad(i)].notInFacts; delete m.firms[pad(i)].notListed; } for (const [i, forms] of Object.entries(firms)) m.firms[pad(i)].notInFacts = forms.map((form, n) => ({ form, accn: accn(i, 7 + n), filed: '2026-02-01' })); for (const [i, list] of Object.entries(notListed)) m.firms[pad(i)].notListed = list; put(file, m); await parts(dir, D1, { log: (x) => lines.push(x) }); return lines.filter((x) => /older report/.test(x)); };
+    assert.deepEqual(await logOf({}), ['[official-store-build] older report not read, without a correction: 0 firms']);
+    assert.deepEqual(await logOf({ 1: ['10-Q'], 2: ['10-Q', '10-K/A'], 3: ['10-Q'], 4: ['10-K'] }, { 3: [{ form: '10-Q', accn: accn(3, 9), day: '2026-02-02' }] }), ['::warning::[official-store-build] older report not read, without a correction: 2 firms, their figures stay: ' + pad(1) + ', ' + pad(4)]);
+  });
+  await check('the page reader names a firm whose own XBRL file lacks its note: that firm waits alone, and its line is the one the script really writes', async () => {
+    const normal = scripts(), dir = fresh('noteless-pages'), work = fresh('noteless-real'); let line = null;
+    // The real script on a folder of one firm, so that this test and the script cannot drift apart.
+    put(path.join(work, 'inst', pad(4), accn(4, 1) + '.xml.gz'), gz('<xbrl/>')); put(path.join(work, 'firms.json'), JSON.stringify([{ ticker: 'D', cik: pad(4), status: 'ok' }])); fs.mkdirSync(path.join(work, 'print')); fs.mkdirSync(path.join(work, 'sec'));
+    const real = require('node:child_process').spawnSync(process.execPath, [path.join(__dirname, '../scripts/sec-statement-fetch.js'), '--sec', path.join(work, 'sec'), '--listings', path.join(work, 'firms.json'), '--as-of', D1, '--print', path.join(work, 'print'), '--instances', path.join(work, 'inst')], { encoding: 'utf8', env: { ...process.env, SEC_CONTACT: 'test@example.com' } });
+    [line] = JSON.parse(real.stdout.trim().split('\n').pop()).failed; assert.match(line, /without its note/);
+    const r = await input(dir, D1, { run: async (n, a) => { const x = await normal(n, a); return n === 'sec-statement-fetch.js' && !a.includes('--breakdowns') ? { ...x, code: 1, out: JSON.stringify({ failed: [line] }) } : x; } });
+    assert.equal(r.complete, true); assert.deepEqual(Object.keys(r.open), [pad(4)]); assert.equal(r.open[pad(4)].reasons.pages, 'printed page not read: ' + line);
   });
   await check('a failure that no firm can be found for, or that a script does not name, stops the run', async () => {
     const normal = scripts(), as = (script, answer) => input(fresh('mute'), D1, { run: async (n, a) => { const r = await normal(n, a); return n === script ? { code: 1, out: '', err: '', ...answer } : r; } }), out = (o) => JSON.stringify(o) + '\n';
@@ -399,8 +421,9 @@ const unpack = (dir, pointer) => { const to = fresh('store'); const r = spawnSyn
     await assert.rejects(as('sic-sector-report.js', () => 1), /part sector: sic-sector-report.js ended with 1/);
     await assert.rejects(as('sic-sector-report.js', () => null), /part sector/, 'a killed script is no finished one');
     await assert.rejects(as('official-size-report.js', (a) => { put(path.join(arg(a, '--out'), 'report.json'), { asOf: D1 }); return 0; }), /part size is of 2026-12-16/);
-    await assert.rejects(parts(anew, D2, { scriptExists: () => false }), /part cash: scripts\/official-cash-balance.js is not in this checkout/); await assert.rejects(parts(anew, D2, { view: undefined }), /part cash: --view is missing/);
-    const stopped = fresh('no-cash'); await assert.rejects(parts(anew, D2, { out: stopped, view: undefined }), /part cash/); assert.ok(Array.isArray(JSON.parse(fs.readFileSync(path.join(stopped, 'build.json'))).lapsedReadings), 'the lapsed readings are named all the same');
+    await assert.rejects(parts(anew, D2, { scriptExists: () => false }), /part cash: scripts\/official-cash-balance.js is not in this checkout/); await assert.rejects(parts(anew, D2, { view: path.join(TMP, 'none.json') }), /part cash: the official-view.json given with --view is not there/);
+    const without = await parts(anew, D2, { view: undefined }); assert.ok(without, 'the build does not need the official list'); assert.ok(!steps({ inputs: anew, out: 'o', asOf: D2, snapshots: 's', prices: 'p', history: 'h', calendar: 'c' }).find(([p]) => p === 'cash')[2].includes('--view'));
+    const stopped = fresh('no-cash'); await assert.rejects(parts(anew, D2, { out: stopped, scriptExists: () => false }), /part cash/); assert.ok(Array.isArray(JSON.parse(fs.readFileSync(path.join(stopped, 'build.json'))).lapsedReadings), 'the lapsed readings are named all the same');
     await assert.rejects(parts(anew, D2, { sameFx: () => false }), /official-fx.json is not the table/);
     await assert.rejects(parts(anew, D2, { out: good }), /the output folder is not empty/);
     const bent = fresh('bent'); fs.cpSync(anew, bent, { recursive: true }); put(path.join(bent, 'sec/facts/0000000001.json.gz'), gz('{}'));
@@ -417,13 +440,13 @@ const unpack = (dir, pointer) => { const to = fresh('store'); const r = spawnSyn
     const argsOf = (part) => steps({ inputs: dir, out: 'o', asOf: D1, snapshots: 's', prices: 'p', history: 'h', calendar: 'c', view: 'v' }).find(([p]) => p === part)[2];
     assert.ok(seen.length > 0); for (const a of [...seen, argsOf('shares')]) assert.deepEqual(within(a), evidence);
     const names = (script) => [...fs.readFileSync(path.join(__dirname, '../scripts', script), 'utf8').matchAll(/'(--[a-z-]+)'/g)].map((x) => x[1]);
-    for (const [part, script, args] of steps({ inputs: dir, out: 'o', asOf: D1, snapshots: 's', prices: 'p', history: 'h', calendar: 'c', view: 'v' })) if (['statements', 'shares', 'size'].includes(part)) for (const x of args.filter((y) => y.startsWith('--'))) assert.ok(names(script).includes(x), script + ' knows ' + x);
+    for (const [part, script, args] of steps({ inputs: dir, out: 'o', asOf: D1, snapshots: 's', prices: 'p', history: 'h', calendar: 'c', view: 'v' })) if (['statements', 'shares', 'size', 'eps', 'cash'].includes(part)) for (const x of args.filter((y) => y.startsWith('--'))) assert.ok(names(script).includes(x), script + ' knows ' + x);
     assert.equal(arg(argsOf('size'), '--facts'), path.join(dir, 'sec', 'facts'), 'without it the count check never runs'); assert.ok(!argsOf('size').includes('--class-rights'), 'an open question of method');
     assert.ok(!argsOf('statements').includes('--predecessors')); put(path.join(dir, 'predecessors', 'ciks.json'), '{}'); assert.equal(arg(argsOf('statements'), '--predecessors'), path.join(dir, 'predecessors'));
   });
-  await check('the build takes the list of official figures from where the daily pull publishes it', () => {
-    const read = (n) => fs.readFileSync(path.join(__dirname, '../.github/workflows', n), 'utf8'), there = 'outputs/findash-export/v1';
-    assert.ok(read('daily-pull.yml').includes('cp -r ../' + there + '/. ' + there + '/')); assert.ok(read('official-store.yml').includes('git show "$PUBLISHED:' + there + '/sec/official-view.json"')); assert.ok(!read('official-store.yml').includes('FETCH_HEAD'), 'the view of the day, not the newest one');
+  await check('the build does not read the published list of official figures: no published day carries one yet, and the newest one may be of the next pull', () => {
+    const text = fs.readFileSync(path.join(__dirname, '../.github/workflows/official-store.yml'), 'utf8');
+    assert.ok(text.includes('scripts/official-store-build.js --inputs')); assert.ok(!text.includes('official-view.json') && !text.includes('--view') && !/git (?:fetch|show)|FETCH_HEAD/.test(text));
   });
 
   await check('package: every refusal names itself and nothing is written', async () => {
@@ -513,7 +536,7 @@ const unpack = (dir, pointer) => { const to = fresh('store'); const r = spawnSyn
     put(path.join(p, 'statements/statements.ndjson.gz'), gz(F.statements.map((s) => JSON.stringify(s)).join('\n') + '\n')); put(path.join(p, 'statements/report.json'), { asOf, errors: [], newestNotRead: [] });
     put(path.join(p, 'dates/listings.json'), F.dates); put(path.join(p, 'dates/report.json'), { asOf }); put(path.join(p, 'admission/listings.json'), F.admission); put(path.join(p, 'admission/report.json'), { asOf }); put(path.join(p, 'size/report.json'), { asOf });
     put(path.join(p, 'size/listings.json'), F.size.map((l) => ({ ...l, price: { value: price(l.ticker), currency: 'USD', day: l.evidence.marketCap.priceDay || '2026-12-18' } }))); put(path.join(p, 'rounding/changes.csv'), 'ticker,line,kind,end,change,amount,why\n0000000002,revenue,quarter,2025-12-31,emptied,1,x\n'); put(path.join(p, 'rounding/report.json'), { input: { asOf, firms: F.statements.length } });
-    put(path.join(p, 'eps.json'), { asOf, firms: Object.fromEntries(admitted.map((l) => [l.ticker, { value: null, reason: 'no-newest-report', price: price(l.ticker) }])) }); put(path.join(p, 'cash.json'), { asOf, rows: [] });
+    put(path.join(p, 'eps.json'), { asOf, firms: Object.fromEntries(admitted.map((l) => [l.ticker, { value: null, reason: 'no-newest-report', commonHolders: null, averageShares: null, coverClasses: { reason: 'no-newest-report' }, price: price(l.ticker) }])) }); put(path.join(p, 'cash.json'), { asOf, rows: [] });
     const late = admitted.find((l) => l.cik !== admitted[0].cik).cik; // its correction is not read: the switch gives it no figures
     put(path.join(p, 'build.json'), { asOf, listings: 32, open: {}, withoutSnapshot: [], lapsedReadings: [], notInFacts: { [late]: [{ form: '10-K/A', accn: late + '-26-000009', filed: '2026-12-15' }] }, notListed: {}, daysWithoutIndex: [], fxSha256: sha(fs.readFileSync(path.join(inputs, 'official-fx.json'))) });
     // One firm had a later period in the store before: it goes out alone, and the real readers take the package without it.
@@ -618,7 +641,7 @@ const unpack = (dir, pointer) => { const to = fresh('store'); const r = spawnSyn
     assert.match(jobs.build, /=~ \^\[0-9\]\{1,3\}\$ \]\] \|\| \[ "\$MINUTES" -gt 280 \]/); assert.ok(Number(/timeout-minutes: (\d+)/.exec(jobs.build)[1]) >= 280 + 60, 'an hour for build and saving');
     // Each of these lines once and as it stands: what goes wrong without it is seen by nobody.
     const once = (job, line) => assert.equal(jobs[job].split(line).length, 2, line), read = steps_.find((s) => s.startsWith('Read what is new'));
-    for (const line of ["awk -v t=\"$today\" '$0 < t'", 'found=$(node scripts/official-store-day.js --as-of "$as_of" --repo "$GITHUB_REPOSITORY")\n', 'gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/$artifact/zip"', 'PUBLISHED: ${{ steps.day.outputs.published }}', 'git fetch --quiet --no-tags --depth 1 origin "$PUBLISHED"\n', '--view "$RUNNER_TEMP/official-view.json"', '          if [ "$code" -eq 0 ]; then echo "complete=yes" >> "$GITHUB_OUTPUT"; exit 0; fi\n          echo "complete=no" >> "$GITHUB_OUTPUT"\n', 'complete=yes', 'if [ "$FIRST" != yes ]; then', "if: steps.inputs.outputs.complete == 'yes'\n        env:\n          AS_OF",
+    for (const line of ["awk -v t=\"$today\" '$0 < t'", 'found=$(node scripts/official-store-day.js --as-of "$as_of" --repo "$GITHUB_REPOSITORY")\n', 'gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/$artifact/zip"', '--prices "prices/$AS_OF.json"\n', '          if [ "$code" -eq 0 ]; then echo "complete=yes" >> "$GITHUB_OUTPUT"; exit 0; fi\n          echo "complete=no" >> "$GITHUB_OUTPUT"\n', 'complete=yes', 'if [ "$FIRST" != yes ]; then', "if: steps.inputs.outputs.complete == 'yes'\n        env:\n          AS_OF",
       'node scripts/official-store-pack.js --verify "$RUNNER_TEMP/last/$last" --pointer "$RUNNER_TEMP/last/official-store.json"\n            tar -xzf', '--out "$RUNNER_TEMP/package" --commit "$GITHUB_SHA" "${before[@]}" "${went[@]}"\n', 'WENT_BACK: ${{ inputs.went_back }}', 'if ! [[ "$WENT_BACK" =~ ^[A-Z0-9.-]+(,[A-Z0-9.-]+)*$ ]]; then']) once('build', line);
     once('publish', 'node scripts/official-store-pack.js --verify "back/$NAME" --pointer package/official-store.json\n          gh release upload official-store package/official-store.json --clobber'); once('publish', 'gh release upload official-store "package/$NAME" "package/$NAME.sha256"\n');
     once('tidy', "--json id --jq '.[2:][].id' | while read -r id; do gh cache delete \"$id\"; done"); assert.equal(yml.split('gh cache').length, 3);

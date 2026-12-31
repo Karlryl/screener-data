@@ -41,7 +41,7 @@ check('a list is looked up by listing only where it has every listing of a firm;
     'scripts/official-admission-report.js': { 'data.size': whole, 'data.listed': whole, 'data.sector': whole, 'data.earlier': 'the CIK of a listing at an earlier day', today: self },
     'scripts/official-cash-balance.js': { out: self, listings: whole, listed: 'the CIK of a listing', sizes: whole },
     'scripts/official-corpus.js': { 'earnings.firms': whole, closes: price, cashOf: 'its own row for each listing; the figures in it come from the firm' },
-    'scripts/official-eps-report.js': { firms: self },
+    'scripts/official-eps-report.js': { firms: self, covers: whole },
     'scripts/official-export-check.js': { held: 'excluded.json names every listing that is left out, by itself or as the other line of a firm', records: whole },
     'scripts/official-poison-run.js': { mixed: self, none: self },
     'scripts/official-snapshot-shadow.js': { out: self, admission: whole, cikOf: 'the CIK of a listing', size: whole, dates: whole, records: self, b: self, row: self },

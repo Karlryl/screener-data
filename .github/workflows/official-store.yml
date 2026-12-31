@@ -124,14 +124,10 @@ jobs:
         if: steps.inputs.outputs.complete == 'yes'
         env:
           AS_OF: ${{ steps.day.outputs.as_of }}
-          PUBLISHED: ${{ steps.day.outputs.published }}
         run: |
           set -euo pipefail
           cp official-store-inputs/official-fx.json external-data/official-fx.json   # in this checkout only, never committed
-          # The view that was published with this day; the newest one on gh-pages may already be of the next pull.
-          git fetch --quiet --no-tags --depth 1 origin "$PUBLISHED"
-          if ! git show "$PUBLISHED:outputs/findash-export/v1/sec/official-view.json" > "$RUNNER_TEMP/official-view.json"; then echo "::error::the export of $AS_OF was published without v1/sec/official-view.json ($PUBLISHED); the part cash cannot be built, so there is no store"; exit 1; fi
-          node --max-old-space-size=6000 scripts/official-store-build.js --inputs official-store-inputs --out "$RUNNER_TEMP/parts" --as-of "$AS_OF" --snapshots "$RUNNER_TEMP/snapshots" --prices "prices/$AS_OF.json" --view "$RUNNER_TEMP/official-view.json"
+          node --max-old-space-size=6000 scripts/official-store-build.js --inputs official-store-inputs --out "$RUNNER_TEMP/parts" --as-of "$AS_OF" --snapshots "$RUNNER_TEMP/snapshots" --prices "prices/$AS_OF.json"
 
       - name: Check and pack
         id: pack

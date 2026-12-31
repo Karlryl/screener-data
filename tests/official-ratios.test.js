@@ -1,7 +1,7 @@
 'use strict';
 // Run standalone: node tests/official-ratios.test.js (exit 0 green, 1 red). P/S, P/E, EV/sales and dividend yield from official figures, lib/official-ratios.js.
 const assert = require('node:assert/strict');
-const { epsTwelveMonths, otherClaims, claimsProof, equityValue, toPriceOfDay, priceSales, priceEarnings, evSales, dividendYield, setRatios } = require('../lib/official-ratios.js');
+const { epsTwelveMonths, otherClaims, claimsProof, equityValue, commonHolders, averageShares, toPriceOfDay, priceSales, priceEarnings, evSales, dividendYield, setRatios } = require('../lib/official-ratios.js');
 
 let failed = 0;
 const check = (name, fn) => { try { fn(); console.log('ok   ' + name); } catch (e) { failed++; console.log('FAIL ' + name + '\n     ' + String(e.message).slice(0, 500)); } };
@@ -53,8 +53,12 @@ check('earnings per share of continuing operations count only when nothing is so
   assert.equal(reason(facts({ concept, sold: [1e6, 0, 0] })), 'net-income-holds-a-sold-business');
 });
 
+// The cover names one class of common stock, and this listing is it.
+const ONE = { classes: [{ title: 'Common Stock', symbols: ['MRVL'] }] };
 const record = (more = {}) => ({ meta: { ticker: 'MRVL', tradingCurrency: 'USD', mostRecentQuarter: AT.end + 'T00:00:00.000Z' }, price: { regularMarketPrice: 175.2, currencyUnit: 'USD' }, marketCap: { value: 175.2 * 878e6, asOf: '2026-12-18' }, metrics: { revenueTTM: { value: 10.53e9 } }, ...more });
-const eps = epsTwelveMonths(facts(), AT);
+// What scripts/official-eps-report.js writes beside the earnings per share.
+const BUILT = { commonHolders: null, averageShares: 878e6, coverClasses: ONE };
+const eps = { ...epsTwelveMonths(facts(), AT), ...BUILT };
 check('P/E of a clean record, and P/S once the full value is proven', () => {
   const s = record(); setRatios(s, eps);
   assert.ok(Math.abs(s.metrics.pe.value - 109.5) < 1e-9); assert.equal(s.metrics.pe.periodEnd, AT.end);
@@ -62,11 +66,11 @@ check('P/E of a clean record, and P/S once the full value is proven', () => {
   assert.equal(s.metrics.pe.asOf, '2026-12-18'); assert.match(s.metrics.pe.source, /^SEC/);
 });
 check('a loss has no P/E and no sentence, an unproven figure has a sentence', () => {
-  const s = record(); setRatios(s, { value: -1.2, net: -1e9, profit: -1e9, common: null, most: -1e9, shares: 878e6, end: AT.end });
+  const s = record(); setRatios(s, { value: -1.2, net: -1e9, profit: -1e9, common: null, most: -1e9, shares: 878e6, end: AT.end, ...BUILT });
   assert.equal(s.metrics.pe.value, null); assert.equal(s.metrics.pe.financialMissing, undefined); assert.deepEqual([s.metrics.pe.loss, s.metrics.pe.periodEnd], [true, AT.end]);
-  setRatios(s, { value: null, reason: 'number-of-shares-moved' });
+  setRatios(s, { value: null, reason: 'number-of-shares-moved', ...BUILT });
   assert.match(s.metrics.pe.financialMissing.reason, /^P\/E wird nicht gezeigt, weil /);
-  assert.throws(() => setRatios(record(), { value: null, reason: 'new-reason' }), /no sentence for "new-reason"/);
+  assert.throws(() => setRatios(record(), { value: null, reason: 'new-reason', ...BUILT }), /no sentence for "new-reason"/);
 });
 check('price and earnings of different shares, no market value, other currency, revenue below zero', () => {
   assert.equal(priceEarnings(record({ marketCap: { value: 175.2 * 1756e6 } }), eps).reason, 'price-and-earnings-per-share-of-different-shares');
@@ -85,7 +89,7 @@ function withCommon(printed, more = {}) {
   for (const [concept, list] of Object.entries(more)) g['NetIncomeLossAvailableToCommonStockholders' + concept] = { units: { USD: days.map((p, i) => fact(p, list[i] * 1e6, filed[i], 'a' + i)).filter((x) => Number.isFinite(x.val)) } };
   return f;
 }
-const peOf = (f) => { const s = record(); setRatios(s, epsTwelveMonths(f, AT)); return s.metrics.pe; };
+const peOf = (f) => { const s = record(); setRatios(s, { ...epsTwelveMonths(f, AT), ...BUILT }); return s.metrics.pe; };
 // As filed. Live Nation: other owners' claims turn a net income of 151.1 m into -24.4 m. Bandwidth: the year has a basic row only, the nine months a diluted one of 0.
 const LYV = { eps: [-0.24, 0.95, 0.82], shares: [231.8e6, 235.1e6, 234.7e6], income: [496.0e6, 353.2e6, 698.1e6] }, LYV_ROWS = { Diluted: [-54.8, 222.8, 192.3], Basic: [-54.8, 222.8, 192.3] };
 const BAND = { eps: [-0.43, 0, -0.33], shares: [30.0e6, 38.0e6, 29.7e6], income: [-12.9e6, 11.8e6, -9.9e6] };
@@ -159,21 +163,21 @@ check('earnings per share of exactly zero are no loss', () => {
   for (const more of [{}, { net: -5e6, profit: -5e6 }]) assert.equal(priceEarnings(record(), { ...eps, ...more, value: 0 }).reason, 'rounding-uncertainty-too-large');
 });
 
-// Equity rows of a balance sheet: 200 for the owners, 260 with the other owners, a redeemable part of 5 and preferred stock of 40.
+// A balance sheet that adds up: debt of 100, equity of 200 for the owners (preferred stock of 40 in it), 260 with the other owners, a redeemable part of 5.
 const DAY = { end: '2026-10-31', asOf: '2026-12-19' }, B = 1e9;
-const sheet = (more = {}) => ({ facts: { 'us-gaap': Object.fromEntries(Object.entries({ StockholdersEquity: 200, StockholdersEquityIncludingPortionAttributableToNoncontrollingInterest: 260, MinorityInterest: 60, RedeemableNoncontrollingInterestEquityCarryingAmount: 5, PreferredStockValue: 40, ...more })
-  .filter(([, v]) => v !== null).map(([k, v]) => [k, { units: { USD: [{ end: DAY.end, val: v * B, filed: '2026-12-03' }, { end: '2026-01-31', val: 999 * B, filed: '2026-12-03' }, { end: DAY.end, val: 777 * B, filed: '2026-12-24' }] } }])) } });
+const sheet = (more = {}) => ({ facts: { 'us-gaap': Object.fromEntries(Object.entries({ StockholdersEquity: 200, StockholdersEquityIncludingPortionAttributableToNoncontrollingInterest: 260, MinorityInterest: 60, RedeemableNoncontrollingInterestEquityCarryingAmount: 5, PreferredStockValue: 40, Liabilities: 100, LiabilitiesAndStockholdersEquity: 365, ...more })
+  .filter(([, v]) => v !== null).map(([k, v]) => [k, { units: { USD: [{ end: DAY.end, val: Math.round(v * B), filed: '2026-12-03' }, { end: '2026-01-31', val: 999 * B, filed: '2026-12-03' }, { end: DAY.end, val: 777 * B, filed: '2026-12-24' }] } }])) } });
 const firm = () => { const s = record(); s.meta.mostRecentQuarter = DAY.end; return s; };
 const cash = (more = {}) => ({ netDebt: { value: 20 * B, unit: 'USD', end: DAY.end }, shares: { everyClassPriced: true }, dividends: { regularTtm: { value: 0.24, unit: 'USD/shares', end: DAY.end } }, ...more });
 check('claims of others: each group once, only the day of the sheet, nothing filed later', () => {
-  assert.deepEqual(otherClaims(sheet(), DAY), { value: 105 * B, gap: 0, end: DAY.end, concepts: ['MinorityInterest', 'RedeemableNoncontrollingInterestEquityCarryingAmount', 'PreferredStockValue'], alone: false });
+  assert.deepEqual(otherClaims(sheet(), DAY), { value: 105 * B, gap: 0, end: DAY.end, concepts: ['MinorityInterest', 'RedeemableNoncontrollingInterestEquityCarryingAmount', 'PreferredStockValue'], closed: true, alone: false });
   assert.equal(otherClaims(sheet({ PreferredStockValueOutstanding: 40, OtherMinorityInterests: 60 }), DAY).value, 105 * B);
   assert.equal(otherClaims(sheet({ MinorityInterest: null }), DAY).gap, 60 * B);
   assert.equal(otherClaims({ facts: {} }, DAY).value, 0);
 });
 check('claims between debt and equity: every name counts once, and the sum of the balance sheet has to agree', () => {
   const TOTAL = 'TemporaryEquityCarryingAmountIncludingPortionAttributableToNoncontrollingInterests', NCI = 'RedeemableNoncontrollingInterestEquityCarryingAmount', OWN = 'TemporaryEquityCarryingAmountAttributableToParent';
-  const COMMON = 'RedeemableNoncontrollingInterestEquityCommonCarryingAmount', claims = (more) => { const c = otherClaims(sheet({ [NCI]: null, PreferredStockValue: null, ...more }), DAY); return [c.value / B - 60, c.gap / B]; };
+  const COMMON = 'RedeemableNoncontrollingInterestEquityCommonCarryingAmount', claims = (more) => { const c = otherClaims(sheet({ [NCI]: null, PreferredStockValue: null, Liabilities: null, LiabilitiesAndStockholdersEquity: null, ...more }), DAY); return [c.value / B - 60, c.gap / B]; };
   assert.deepEqual(claims({ [TOTAL]: 14 }), [14, 0], 'Henry Schein prints only the total');
   assert.deepEqual(claims({ [COMMON]: 14 }), [14, 0], 'McKesson prints a class of it');
   assert.deepEqual(claims({ [TOTAL]: 14, [NCI]: 9, [OWN]: 5 }), [14, 0], 'the total holds its parts');
@@ -186,7 +190,7 @@ check('claims between debt and equity: every name counts once, and the sum of th
   assert.deepEqual(claims({ RedeemableNoncontrollingInterestEquityFairValue: 14 }), [0, 14], 'another value is a sign, no amount');
   assert.deepEqual(claims({ [TOTAL]: 14, TemporaryEquityLiquidationPreference: 20 }), [14, 0]);
   assert.equal(otherClaims(sheet({ MinorityInterest: null, MinorityInterestInJointVentures: 60 }), DAY).gap, 0);
-  const s = firm(), hidden = otherClaims(sheet({ [NCI]: null, RedeemableNoncontrollingInterestEquityFairValue: 40 }), DAY);
+  const s = firm(), hidden = otherClaims(sheet({ [NCI]: null, RedeemableNoncontrollingInterestEquityFairValue: 40, Liabilities: null, LiabilitiesAndStockholdersEquity: null }), DAY);
   assert.equal(evSales(s, cash(), hidden).reason, 'other-owners-unproven');
 });
 check('the full value of the equity: empty with its reason until every claim is proven, never a copy of the listed value', () => {
@@ -219,6 +223,83 @@ check('EV/sales: market value, net debt and the claims of others over the revenu
   assert.equal(evSales(s, null, null).reason, 'no-net-debt', 'the market value beside it is shown, so its share count is not the reason');
   assert.equal(evSales({ ...firm(), metrics: {} }, cash(), otherClaims(sheet(), DAY)).reason, 'no-revenue-of-twelve-months');
 });
+check('EV/sales: only over a balance sheet that adds up; a missing row is never zero, and a claim without an amount keeps it empty', () => {
+  const s = firm(), ev = (more) => { const c = evSales(s, cash(), otherClaims(sheet(more), DAY)); return c.reason ?? 'shown'; }, SHARES = (n, par, right) => (f) => { const g = f.facts['us-gaap'], put = (k, unit, val) => { if (val !== undefined) g[k] = { units: { [unit]: [{ end: DAY.end, val, filed: '2026-12-03' }] } }; }; put('PreferredStockSharesOutstanding', 'shares', n); put('PreferredStockParOrStatedValuePerShare', 'USD/shares', par); put('PreferredStockLiquidationPreferenceValue', 'USD', right); return f; };
+  assert.equal(ev({}), 'shown');
+  // Nothing says how large the claims are when a part of the sum is missing: 169 of 620 firms had an EV/sales that way.
+  for (const more of [{ Liabilities: null }, { LiabilitiesAndStockholdersEquity: null }, { StockholdersEquity: null, StockholdersEquityIncludingPortionAttributableToNoncontrollingInterest: null }]) assert.equal(ev(more), 'balance-sheet-does-not-close', JSON.stringify(more));
+  assert.equal(evSales(s, cash(), otherClaims({ facts: {} }, DAY)).reason, 'balance-sheet-does-not-close', 'silence is not zero');
+  // Debt in two printed parts and the total of the assets are the same sums under other names.
+  assert.equal(ev({ Liabilities: null, LiabilitiesCurrent: 30, LiabilitiesNoncurrent: 70 }), 'shown'); assert.equal(ev({ Liabilities: null, LiabilitiesCurrent: 30, LiabilitiesNoncurrent: 60 }), 'balance-sheet-does-not-close');
+  assert.equal(ev({ Liabilities: null, LiabilitiesCurrent: 30 }), 'balance-sheet-does-not-close'); assert.equal(ev({ LiabilitiesAndStockholdersEquity: null, Assets: 365 }), 'shown');
+  // No small gap is waved through (it was 1 % of the enterprise value); one printed unit is rounding.
+  assert.equal(ev({ LiabilitiesAndStockholdersEquity: 365.001 }), 'shown', 'printed in millions: one million'); assert.equal(ev({ LiabilitiesAndStockholdersEquity: 365.002 }), 'other-owners-unproven'); assert.equal(ev({ LiabilitiesAndStockholdersEquity: 366 }), 'other-owners-unproven');
+  // Preferred shares outstanding with a row of zero, or with nothing but their par value: a claim whose amount the sheet does not show.
+  const of = (more, ...shares) => otherClaims(SHARES(...shares)(sheet(more)), DAY), with0 = { PreferredStockValue: 0 };
+  assert.equal(evSales(s, cash(), of(with0, 2e6)).reason, 'preferred-stock-without-an-amount'); assert.equal(evSales(s, cash(), of({ PreferredStockValue: null }, 2e6)).reason, 'preferred-stock-without-an-amount'); assert.ok(evSales(s, cash(), of(with0, 0)).value > 0, 'none outstanding');
+  assert.equal(claimsProof(of({ ...with0, StockholdersEquityIncludingPortionAttributableToNoncontrollingInterest: null, MinorityInterest: null, RedeemableNoncontrollingInterestEquityCarryingAmount: null, LiabilitiesAndStockholdersEquity: 300 }, 2e6)), 'other-claims-shown', 'so such a sheet is never one with the owners alone');
+  assert.equal(evSales(s, cash(), of({ PreferredStockValue: 0.00002 }, 2e6, 0.01, 5e8)).reason, 'preferred-stock-without-an-amount', '20,000 USD of par value for 500 million'); assert.ok(evSales(s, cash(), of({ PreferredStockValue: 0.5 }, 5e6, 100, 5e8)).value > 0, 'the par value is the right itself'); assert.ok(evSales(s, cash(), of({ PreferredStockValue: 0.4 }, 5e6, 0.01, 5e8)).value > 0, 'a book value below the right is a book value');
+  setRatios(s, { ...eps, claims: otherClaims(sheet(), DAY) }, cash()); assert.equal(s.metrics.enterpriseToRevenue.label, 'EV/Umsatz mit Fremd- und Vorzugsanteilen zu Bilanzwerten'); assert.equal(s.metrics.priceSales.label, undefined);
+});
+// The fiscal year behind earnings yield and book value: net income 700 million, 100 million shares, equity of 5 billion.
+const FY = { start: '2025-11-01', end: '2026-10-31' }, MN = 1e6;
+const books = ({ year = {}, sheet: at = {} } = {}) => { const g = {}, put = (list, more) => { for (const [k, [unit, val, form = '10-K', filed = '2026-12-10']] of Object.entries(list)) (((g[k] ??= { units: {} }).units[unit]) ??= []).push({ ...more, val, form, filed }); };
+  put({ EarningsPerShareBasic: ['USD/shares', 7], WeightedAverageNumberOfSharesOutstandingBasic: ['shares', 100 * MN], ...year }, FY); put({ StockholdersEquity: ['USD', 5 * B], ...at }, { end: FY.end }); return { facts: { 'us-gaap': g } }; };
+const holders = (more, own = {}) => commonHolders(books(more), { annual: { annualNetIncome: [{ value: 700 * MN }], annualNetIncomeEnds: [FY.end], annualBalance: [{ totalEquity: 5 * B }], annualBalanceEnds: [FY.end], ...own } }, '2026-12-19');
+check('the profit of the common holders: printed, or proven by the earnings per share, never the net income by default', () => {
+  const p = (year, own) => { const x = holders({ year }, own).profit; return x.reason ?? x.value / MN; };
+  assert.equal(p({}), 700, '7.00 USD x 100 million shares is the whole net income: nothing was taken off');
+  assert.equal(p({ NetIncomeLossAvailableToCommonStockholdersBasic: ['USD', 640 * MN] }), 640, 'the printed row goes first');
+  assert.equal(p({ EarningsPerShareBasic: ['USD/shares', 6.4], PreferredStockDividendsIncomeStatementImpact: ['USD', 60 * MN] }), 640, 'net income less the printed preferred dividends, as the earnings per share say');
+  assert.equal(p({ EarningsPerShareBasic: ['USD/shares', 6.4] }), 'profit-of-the-common-holders-unproven', '60 million went somewhere no row names'); assert.equal(p({ EarningsPerShareBasic: ['USD/shares', 6.4], PreferredStockDividendsIncomeStatementImpact: ['USD', 30 * MN] }), 'profit-of-the-common-holders-unproven');
+  for (const gone of ['EarningsPerShareBasic', 'WeightedAverageNumberOfSharesOutstandingBasic']) { const f = books(); delete f.facts['us-gaap'][gone]; assert.equal(commonHolders(f, { annual: { annualNetIncome: [700 * MN], annualNetIncomeEnds: [FY.end] } }, '2026-12-19').profit.reason, 'profit-of-the-common-holders-unproven', gone); }
+  // Cents: at 0.10 USD a share half a cent is 5 % of the profit, so preferred dividends of that size would not show.
+  assert.equal(p({ EarningsPerShareBasic: ['USD/shares', 0.1] }, { annualNetIncome: [{ value: 10 * MN }] }), 'profit-of-the-common-holders-unproven');
+  assert.equal(p({ WeightedAverageNumberOfSharesOutstandingBasic: ['shares', 100 * MN] }, { annualNetIncome: [{ value: 700.5 * MN }] }), 700.5, 'within half a cent a share'); assert.equal(p({}, { annualNetIncome: [{ value: 706 * MN }] }), 'profit-of-the-common-holders-unproven');
+  // Unless the sheet of that day shows that there is no preferred and no redeemable stock: then there is nothing to hide.
+  const small = (at, per = 0.1) => { const x = holders({ year: { EarningsPerShareBasic: ['USD/shares', per] }, sheet: at }, { annualNetIncome: [{ value: 10 * MN }] }).profit; return x.reason ? 'empty' : x.value / MN; }, NONE = { PreferredStockSharesOutstanding: ['shares', 0] };
+  assert.equal(small(NONE), 10); assert.equal(small({ PreferredStockSharesOutstanding: ['shares', 1000], PreferredStockLiquidationPreferenceValue: ['USD', 1 * MN] }), 'empty'); assert.equal(small({ ...NONE, TemporaryEquityCarryingAmountAttributableToParent: ['USD', 9 * MN] }), 'empty'); assert.equal(small(NONE, 0.12), 'empty', 'the earnings per share still have to agree');
+  // The same proof on the sheet of the year before says nothing about this year.
+  const before = books({ year: { EarningsPerShareBasic: ['USD/shares', 0.1] }, sheet: NONE }); for (const c of Object.values(before.facts['us-gaap'])) for (const list of Object.values(c.units)) for (const x of list) if (!x.start) x.end = '2025-10-31';
+  const ends = { annualNetIncome: [10 * MN], annualNetIncomeEnds: [FY.end], annualBalance: [{ totalEquity: 5 * B }], annualBalanceEnds: ['2025-10-31'] }, late = commonHolders(before, { annual: ends }, '2026-12-19'); assert.equal(late.equity.value, 5 * B, 'the sheet of that day is proven'); assert.equal(late.profit.value, null, 'a sheet of another year');
+  // A proxy statement rounds, a later filing is not known yet, a quarter is no year.
+  assert.equal(p({ NetIncomeLossAvailableToCommonStockholdersBasic: ['USD', 640 * MN, 'DEF 14A'] }), 700); assert.equal(p({ NetIncomeLossAvailableToCommonStockholdersBasic: ['USD', 640 * MN, '10-K', '2026-12-24'] }), 700);
+  const f = books(); f.facts['us-gaap'].NetIncomeLossAvailableToCommonStockholdersBasic = { units: { USD: [{ start: '2026-08-01', end: FY.end, val: 150 * MN, form: '10-K', filed: '2026-12-10' }] } }; assert.equal(commonHolders(f, { annual: { annualNetIncome: [700 * MN], annualNetIncomeEnds: [FY.end] } }, '2026-12-19').profit.value, 700 * MN);
+  assert.equal(holders({}, { annualNetIncome: [] }).profit.reason, 'profit-of-the-common-holders-unproven'); assert.equal(commonHolders(null, { annual: {} }, '2026-12-19').profit.value, null);
+  assert.equal(p({ EarningsPerShareBasic: ['USD/shares', -7] }, { annualNetIncome: [{ value: -700 * MN }] }), -700, 'a loss is one');
+});
+check('the equity of the common holders: without preferred stock, and only where the sheet shows whether there is any', () => {
+  const e = (at, own) => { const x = holders({ sheet: at }, own).equity; return x.reason ?? x.value / B; }, ROWS = { CommonStockValue: ['USD', 1 * MN], AdditionalPaidInCapital: ['USD', 3 * B], RetainedEarningsAccumulatedDeficit: ['USD', 2.5 * B], AccumulatedOtherComprehensiveIncomeLossNetOfTax: ['USD', -1 * MN], TreasuryStockValue: ['USD', 0.5 * B] };
+  assert.equal(e({}), 'equity-of-the-common-holders-unproven', 'silence about preferred stock'); assert.equal(e({ PreferredStockSharesOutstanding: ['shares', 0] }), 5, 'none outstanding, printed');
+  assert.equal(e(ROWS), 5, 'common stock, paid-in capital, earnings and own shares are all of it'); assert.equal(e({ ...ROWS, RetainedEarningsAccumulatedDeficit: ['USD', 2.4 * B] }), 'equity-of-the-common-holders-unproven');
+  assert.equal(e({ PreferredStockValue: ['USD', 0] }), 'equity-of-the-common-holders-unproven', 'a row of zero is no count'); assert.equal(e({ ...ROWS, PreferredStockValue: ['USD', 0] }), 5, 'a row of zero, no count, and nothing left over');
+  assert.equal(e({ PreferredStockSharesIssued: ['shares', 0] }), 5); assert.equal(e({ ...ROWS, PreferredStockValue: ['USD', 0], PreferredStockSharesIssued: ['shares', 2 * MN] }), 'preferred-stock-without-a-liquidation-value'); assert.equal(e({ PreferredStockSharesIssued: ['shares', 2 * MN], PreferredStockSharesOutstanding: ['shares', 0] }), 5, 'all bought back');
+  // Preferred stock goes out with what its holders get, not with its book value.
+  const some = { PreferredStockSharesOutstanding: ['shares', 10 * MN], PreferredStockValue: ['USD', 0.9 * B] };
+  assert.equal(e({ ...some, PreferredStockLiquidationPreferenceValue: ['USD', 1 * B] }), 4); assert.equal(e({ ...some, PreferredStockLiquidationPreference: ['USD/shares', 100] }), 4); assert.equal(e(some), 'preferred-stock-without-a-liquidation-value');
+  assert.equal(e({ ...some, PreferredStockLiquidationPreferenceValue: ['USD', 0.2 * B] }), 'preferred-stock-without-a-liquidation-value', 'the right of one series only'); assert.equal(e({ ...ROWS, PreferredStockSharesOutstanding: ['shares', 2 * MN] }), 'preferred-stock-without-a-liquidation-value');
+  // Outstanding with a row of zero beside a redeemable amount: nobody can say whether they stand in the equity at all.
+  assert.equal(e({ PreferredStockSharesOutstanding: ['shares', 2 * MN], PreferredStockLiquidationPreferenceValue: ['USD', 1 * B] }), 4); assert.equal(e({ PreferredStockSharesOutstanding: ['shares', 2 * MN], PreferredStockLiquidationPreferenceValue: ['USD', 1 * B], TemporaryEquityCarryingAmountAttributableToParent: ['USD', 1 * B] }), 'preferred-stock-without-a-liquidation-value');
+  assert.equal(e({ PreferredStockSharesOutstanding: ['shares', 0] }, { annualBalance: [{ totalEquity: 5.2 * B }] }), 'equity-of-the-common-holders-unproven', 'the equity of the record is another row, with other owners');
+  const s = firm(); setRatios(s, { ...eps, commonHolders: holders({ sheet: { PreferredStockSharesOutstanding: ['shares', 0] } }) }, cash()); assert.deepEqual(s.commonHolders, { profit: { value: 700 * MN, end: FY.end, reason: null }, equity: { value: 5 * B, end: FY.end, reason: null } });
+  const none = firm(); setRatios(none, eps, cash()); assert.deepEqual([none.commonHolders.profit.value, none.commonHolders.equity.reason], [null, 'equity-of-the-common-holders-unproven'], 'a firm without company facts');
+  // An older eps.json: every earnings yield and book value would be empty with a reason nobody has checked, and no guard would see it.
+  for (const key of ['commonHolders', 'averageShares', 'coverClasses']) { const old = { ...eps }; delete old[key]; assert.throws(() => setRatios(firm(), old, cash()), /build eps\.json again/, key); }
+});
+check('P/E: earnings and price of one class; near share counts are no proof of it, and several classes are never one sum over one price', () => {
+  const pe = (coverClasses, s = record()) => { const x = priceEarnings(s, { ...eps, coverClasses }); return x.reason ?? 'shown'; };
+  assert.equal(pe(ONE), 'shown'); assert.equal(pe({ classes: [{ symbols: [] }] }), 'shown', 'one class without a symbol on the cover');
+  // Two classes whose sum is just the diluted number of shares: it was within the limit of 1.25 and passed.
+  assert.equal(pe({ classes: [{ symbols: ['MRVL'] }, { symbols: ['MRVLB'] }] }), 'earnings-class-unproven');
+  assert.equal(pe({ classes: [{ symbols: ['OTHR'] }] }), 'earnings-class-unproven');
+  // Nobody has the classes of the cover: that is a gap of ours and says nothing about the firm.
+  for (const shares of [null, {}, { classes: [] }, { reason: 'receipts-registered' }]) assert.equal(pe(shares), 'cover-classes-not-read', JSON.stringify(shares));
+  const dash = record(); dash.meta.ticker = 'BRK-B'; assert.equal(pe({ classes: [{ symbols: ['BRKB'] }] }, dash), 'shown', 'a dash in the ticker');
+  const s = record(); s.meta.mostRecentQuarter = AT.end; setRatios(s, { ...eps, coverClasses: { reason: 'receipts-registered' } }); assert.match(s.metrics.pe.financialMissing.reason, /auf dem Deckblatt/);
+  setRatios(s, { ...eps, coverClasses: { classes: [{ symbols: ['OTHR'] }] } }); assert.match(s.metrics.pe.financialMissing.reason, /derselben Aktienart/);
+  // 100 shares and 40 units worth the same: the value of all 140 against the 100 shares of the earnings gives 1.40, although the class is right. So the full value is no part of it.
+  const units = record(); units.equityValue = { value: 1.4 * units.marketCap.value }; assert.equal(pe(ONE, units), 'shown');
+});
 check('claims beside the listed classes: no ratio on the part value, a P/E only for the shares behind the earnings per share', () => {
   const part = (shares) => { const s = firm(), n = shares ?? s.marketCap.value / 175.2; s.listedSharesValue = { value: n * 175.2, currency: 'USD', label: 'Wert der notierten Aktien', shares: shares === null ? null : n, priceDay: '2026-12-18', countDay: '2026-11-01' }; s.marketCap = { value: null, asOf: '2026-12-17' }; return s; };
   const s = part(), entry = { ...eps, end: DAY.end, claims: otherClaims(sheet(), DAY) }, own = s.listedSharesValue.shares;
@@ -243,7 +324,7 @@ check('other owners are never counted twice: a value that holds their units by r
   // The true label of such a value, and a firm without other owners: nothing can count twice.
   const { labelByRights } = require('../lib/share-class-rights.js'), named = labelByRights({ marketCap: { value: 1 } }, { value: 1, form: '10-Q', byRight: [{ class: 'B', accn: 'x' }] });
   assert.match(named.marketCap.source, /right of exchange/);
-  assert.ok(evSales(s, cash(), otherClaims({ facts: {} }, DAY)).value > 0);
+  assert.ok(evSales(s, cash(), otherClaims(sheet({ StockholdersEquityIncludingPortionAttributableToNoncontrollingInterest: null, MinorityInterest: null, RedeemableNoncontrollingInterestEquityCarryingAmount: null, PreferredStockValue: null, LiabilitiesAndStockholdersEquity: 300 }), DAY)).value > 0);
 });
 check('dividend yield: declared dividends over the price; unknown is never zero', () => {
   assert.ok(Math.abs(dividendYield(firm(), cash(), eps).value - 0.24 / 175.2 * 100) < 1e-9);
@@ -252,7 +333,22 @@ check('dividend yield: declared dividends over the price; unknown is never zero'
   assert.equal(dividendYield(firm(), cash({ dividends: { regularTtm: { value: 0.24, unit: 'USD/shares', end: '2026-04-30' } } }), eps).reason, 'dividend-too-old');
   // A 2-for-1 split between the declarations and the price.
   assert.equal(dividendYield({ ...firm(), marketCap: { value: 175.2 * 1756e6, asOf: '2026-12-18' } }, cash(), eps).reason, 'dividend-share-base-unproven');
-  assert.equal(dividendYield(firm(), cash(), { value: null, reason: 'x' }).reason, 'dividend-share-base-unproven');
+  // The yield is dividend and price of one class. Earnings per share are no part of it: 35 firms were empty for want of them. A printed average number of shares is its check.
+  assert.ok(Math.abs(dividendYield(firm(), cash(), { value: null, reason: 'x', averageShares: 878e6, coverClasses: ONE }).value - 0.24 / 175.2 * 100) < 1e-9);
+  // Without a figure of the earnings, the average alone has to show a 2-for-1 split after the quarter, shares printed in thousands, and that nothing is printed.
+  for (const averageShares of [439e6, 878e3, null, undefined]) assert.equal(dividendYield(firm(), cash(), { value: null, reason: 'earnings-per-share-do-not-fit-income-and-shares', averageShares, coverClasses: ONE }).reason, 'dividend-share-base-unproven', String(averageShares));
+  assert.equal(dividendYield(firm(), cash(), undefined).reason, 'cover-classes-not-read');
+  const of = (coverClasses) => dividendYield(firm(), cash(), { ...eps, coverClasses }).reason;
+  for (const c of [{ classes: [{ symbols: ['MRVL'] }, { symbols: ['MRVLB'] }] }, { classes: [{ symbols: ['OTHR'] }] }]) assert.equal(of(c), 'dividend-share-base-unproven', JSON.stringify(c));
+  for (const c of [null, {}, { reason: 'receipts-registered' }]) assert.equal(of(c), 'cover-classes-not-read', JSON.stringify(c));
+  assert.equal(dividendYield({ ...firm(), marketCap: { asOf: '2026-12-18' } }, cash(), eps).reason, 'dividend-share-base-unproven', 'a value that is not there at all');
+  for (const e of [eps, { value: null, reason: 'x', averageShares: 878e6, coverClasses: ONE }]) assert.equal(dividendYield({ ...firm(), marketCap: { value: null, asOf: '2026-12-18', heldFor: 'price-moved-like-a-split' } }, cash(), e).reason, 'dividend-share-base-unproven', 'an open split, also without earnings per share to show it');
+});
+check('the newest printed average number of shares: the quarter before the months since, diluted before basic, nothing of another day', () => {
+  const rows = (concept, list) => ({ [concept]: { units: { shares: list.map(([start, end, val, filed = '2026-12-03']) => ({ start, end, val, filed })) } } }), of = (g) => averageShares({ facts: { 'us-gaap': g } }, AT);
+  const list = [['2026-02-01', AT.end, 870e6], ['2026-08-02', AT.end, 880e6], ['2026-08-02', AT.end, 860e6, '2026-12-01'], ['2026-05-03', '2026-08-01', 500e6], ['2026-08-02', AT.end, 1e6, '2026-12-24']];
+  assert.equal(of(rows('WeightedAverageNumberOfDilutedSharesOutstanding', list)), 880e6); assert.equal(of(rows('WeightedAverageNumberOfSharesOutstandingBasic', list)), 880e6);
+  assert.equal(of({ ...rows('WeightedAverageNumberOfSharesOutstandingBasic', [['2026-08-02', AT.end, 7]]), ...rows('WeightedAverageNumberOfDilutedSharesOutstanding', list) }), 880e6); assert.equal(of({}), null); assert.equal(averageShares(null, AT), null);
 });
 check('a market value of an earlier day follows the price, a step like a split withholds it', () => {
   const at = (now, then, close = then) => { const s = record({ price: { regularMarketPrice: now, currencyUnit: 'USD' }, marketCap: { value: 1000, asOf: '2026-12-18' } }); toPriceOfDay(s, then, '2026-12-22', close); return s.marketCap; };
