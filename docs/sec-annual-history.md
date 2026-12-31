@@ -17,7 +17,7 @@
 ## Row
 
     { cik, tickers, name, sic,
-      years: [ { end, start, cik?, f: { <field>: { v, filed, v1, filed1, tag, tag1?, blank?, layout?, layout1?, adj? } } } ],
+      years: [ { end, start, cik?, f: { <field>: { v, filed, v1, filed1, tag, tag1?, layout?, layout1?, adj? } } } ],
       splits: [ { betweenFiled: [a, b], factor, evidence } ],
       shortPeriods: [ { end, start, days, form, filed } ],
       interim: { end, filed, form, ... },
@@ -28,7 +28,12 @@
 * `years` is newest first and keyed on the period end. SEC's `fy` is the year of the filing and is not used.
 * `v` and `filed` are the newest value and the day it was filed, `v1` and `filed1` the first. To use only what was known on a day, take a cell from `filed1` on with `v1`, and `v` only from `filed` on.
 * `tag` names the tag or the sum of tags behind `v`; `tag1` the one behind `v1` when it differs.
-* `blank: true` stands where a further row of the same item is blank for the year in the report of the figure while other columns of that row have amounts. The printed amounts stand; the blank row is not counted, and it is given as a nought nowhere. Blank rows alone, or beside a printed nought, leave the cell empty.
+* A row that is blank for the year is no nought. A total it belongs to (debt, capital expenditures, purchases and payments added up from rows) stays empty, also where the other rows have amounts; the parts that are printed stand.
+* A figure is left empty where other figures rule it out, never turned or divided: `sign-against-the-other-figures-of-the-report` (income before taxes, taxes and the income after them fit only if one sign is turned), `reports-differ-by-the-sign` (two reports, one amount, two signs, and neither or both borne out by their own report), `column-of-another-year` (a later report tags the figures of the year beside it), `another-business-than-the-balance-sheet` (results of a joined business beside the balance sheet of the old one; the older report counts if it fits), `more-than-all-liabilities`, `liabilities-subject-to-compromise`, `no-assets-on-the-balance-sheet`, `amount-in-another-unit`.
+* `equity` is the parent's. Where a report only gives the equity of all owners and shows others in any row, the cell is empty (`only-with-the-share-of-minorities`).
+* A nought in a later report never replaces an amount, however many reports repeat it, except in a corrected report of that year.
+* Reports whose totals stand a thousand or a million times apart: dollars is the unit in which profit over earnings per share has the size of the shares on the cover. Without that proof none of these reports is read.
+* The basis of the share counts: where basic and diluted counts of a year, both on today's basis, no longer stand to each other as in the reports that give both, `adj` of both is empty.
 * `layout` (`layout1` for `v1`) stands only where the report of the figure is not in the statement sets yet: it is the accession number of the report whose printed rows were used to read it.
 * `v1` and `filed1` can be `null` beside a `v`: the first figure contradicts itself or is in another unit. `gaps` then has `<field>.v1`.
 * `adj` (share counts only) is `v` on the basis of the newest report. A split after the newest report cannot be seen.

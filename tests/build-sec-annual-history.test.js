@@ -146,6 +146,12 @@ test('losses against the present file, one by one', () => {
   assert.equal(B.lossesOf(old, of({ b: [['2024-12-31'], '2025-09-30'] })).length, 1);
   assert.equal(B.lossesOf(old, of({ a: [['2023-12-31', '2024-12-31'], '2025-06-30'] })).length, 1);
   assert.equal(B.lossesOf(old, of({ a: [['2024-12-31', '2025-12-31'], '2025-12-31'] })).length, 1);
+  // As many years, but another one; figures of a year that are gone, or that come from an older report than before.
+  assert.equal(B.lossesOf(old, of({ a: [['2022-12-31', '2024-12-31'], '2025-09-30'] })).length, 1);
+  const held = (cells) => new Map([['a', { periods: ['2024-12-31'], newest: '2024-12-31', held: { '2024-12-31': cells } }]]), was = held({ netIncome: '2025-03-15', operatingCashFlow: '2025-02-15' });
+  assert.deepEqual(B.lossesOf(was, held({ netIncome: '2025-03-15', operatingCashFlow: '2026-02-15', assets: '2026-02-15' })), []);
+  assert.match(B.lossesOf(was, held({ netIncome: '2025-02-15', operatingCashFlow: '2025-02-15' }))[0], /netIncome older/);
+  assert.match(B.lossesOf(was, held({ netIncome: '2025-03-15' }))[0], /operatingCashFlow empty/);
 });
 
 test('nothing that scores, exports or runs by itself reads the file', () => {

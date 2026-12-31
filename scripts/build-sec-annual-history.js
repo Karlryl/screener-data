@@ -207,10 +207,12 @@ function rowsByFiling(lines) {
 
 const unpack = ({ cik, block, entry }) => Object.assign(JSON.parse(zip.entpackeEintrag(Buffer.from(block.buffer, block.byteOffset, block.length), entry).toString('utf8')), { cik });
 
-/** What a row holds, for the comparison with the file it would replace: the days its periods end on, and the newest day it knows anything about. */
+/** Fields whose loss or older source stops a replacement: what every reader of the file needs of a year. */
+const HELD = ['revenue', 'netIncome', 'operatingCashFlow', 'assets', 'equity', 'dilutedShares'];
+/** What a row holds, for the comparison with the file it would replace: the days its periods end on, the newest day it knows anything about, and by year and field the day the figure was filed. */
 function contentOf(row) {
   const periods = [...row.years, ...row.shortPeriods].map((x) => x.end).sort();
-  return { periods, newest: [...periods, row.interim?.end || ''].sort().pop() };
+  return { periods, newest: [...periods, row.interim?.end || ''].sort().pop(), held: Object.fromEntries(row.years.map((y) => [y.end, Object.fromEntries(HELD.filter((k) => y.f[k] && y.f[k].v !== null).map((k) => [k, y.f[k].filed]))])) };
 }
 
 /** The content of every filer of an output file; null when there is no file yet. */
@@ -230,7 +232,7 @@ async function contentsOf(file) {
 /**
  * What a reader would lose if the new rows replaced the old ones.
  * @param {Map<string, {periods: string[], newest: string}>} old Content of the present file by CIK. @param {Map<string, {periods: string[], newest: string}>} now That of the new rows.
- * @returns {string[]} One line per loss: a filer that is gone, a newest day that went back, or fewer periods up to the old newest one (a new year does not make up for a lost one).
+ * @returns {string[]} One line per loss: a filer that is gone, a newest day that went back, fewer periods up to the old newest one (a new year does not make up for a lost one), a period that is gone, and by filer the figures of a year that are gone or come from an older report.
  */
 function lossesOf(old, now) {
   const out = [];
@@ -241,6 +243,10 @@ function lossesOf(old, now) {
     // A year end can move by a few days when a later report settles it.
     const kept = b.periods.filter((end) => Date.parse(end) - Date.parse(upTo) <= 10 * 86400000).length;
     if (kept < a.periods.length) out.push(cik + ' has ' + kept + ' periods up to ' + upTo + ' instead of ' + a.periods.length);
+    const same = (list, end) => list.find((x) => Math.abs(Date.parse(x) - Date.parse(end)) <= 10 * 86400000), gone = a.periods.filter((end) => !same(b.periods, end));
+    if (gone.length && kept >= a.periods.length) out.push(cik + ' has no period that ends on ' + gone.join(', '));
+    const cells = Object.entries(a.held || {}).flatMap(([end, was]) => { const is = b.held?.[same(Object.keys(b.held || {}), end)]; return is ? Object.entries(was).filter(([k, filed]) => !is[k] || is[k] < filed).map(([k]) => end + ' ' + k + (is[k] ? ' older' : ' empty')) : []; });
+    if (cells.length) out.push(cik + ' has ' + cells.length + ' figures that are gone or from an older report: ' + cells.slice(0, 3).join(', '));
   }
   return out;
 }
