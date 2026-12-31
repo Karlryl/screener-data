@@ -9,14 +9,16 @@
  *   company_tickers.json                  the filers with a ticker today
  *
  *   node scripts/build-sec-annual-history.js [--zip <companyfacts.zip>] [--tickers <company_tickers.json>] [--cache <dir>] [--out <file>] [--all-filers <file>]
- *     [--limit <n>] [--workers <n>]
+ *     [--limit <n>] [--workers <n>] [--accept-loss "<reason>"]
  *
  * --cache keeps the cut statement rows per quarter; closed quarters are never read twice. --all-filers also writes the filers without a ticker today
  * (they are read in any case: a changed registrant is found among them). At most four requests a second. SEC_CONTACT must be set.
- * An unreadable entry refuses the output, like the bulk file.
+ * An unreadable entry refuses the output, like the bulk file. So does a result that holds less than the file it would replace (a filer or a period is gone, or a filer
+ * ends on an older day): a readable part or an old archive is no error of its own. --accept-loss names the reason and lets it pass.
  */
 const fs = require('node:fs'), os = require('node:os'), path = require('node:path'), zlib = require('node:zlib');
 const { Worker, isMainThread, parentPort } = require('node:worker_threads');
+const { createInterface } = require('node:readline');
 const zip = require('../lib/zip-stream.js');
 const { annualHistory, isUsefulRow, fingerprint, continues, joinFacts } = require('../lib/sec-annual-history.js');
 
@@ -32,12 +34,13 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
 /** Command line options; an unknown one or a missing value is an error. */
 function parseArgs(argv) {
-  const o = { out: OUT, cache: path.join(os.tmpdir(), 'sec-annual-history'), workers: Math.max(1, Math.min(6, os.cpus().length - 2)), limit: Infinity, zip: null, tickers: null, allFilers: null };
-  const names = { '--out': 'out', '--cache': 'cache', '--workers': 'workers', '--limit': 'limit', '--zip': 'zip', '--tickers': 'tickers', '--all-filers': 'allFilers' };
+  const o = { out: OUT, cache: path.join(os.tmpdir(), 'sec-annual-history'), workers: Math.max(1, Math.min(6, os.cpus().length - 2)), limit: Infinity, zip: null, tickers: null, allFilers: null, acceptLoss: null };
+  const names = { '--out': 'out', '--cache': 'cache', '--workers': 'workers', '--limit': 'limit', '--zip': 'zip', '--tickers': 'tickers', '--all-filers': 'allFilers', '--accept-loss': 'acceptLoss' };
   for (let i = 0; i < argv.length; i += 2) {
     const key = names[argv[i]], value = argv[i + 1];
     if (!key || value === undefined || value.startsWith('--')) throw new Error('unknown option or missing value: ' + argv[i]);
-    o[key] = key === 'workers' || key === 'limit' ? Number(value) : path.resolve(value);
+    o[key] = key === 'workers' || key === 'limit' ? Number(value) : key === 'acceptLoss' ? value.trim() : path.resolve(value);
+    if (key === 'acceptLoss' && !o[key]) throw new Error('--accept-loss needs a reason');
     if ((key === 'workers' || key === 'limit') && !(Number.isSafeInteger(o[key]) && o[key] > 0)) throw new Error(argv[i] + ' must be a positive integer');
   }
   if (Number.isFinite(o.limit) && o.out === OUT) throw new Error('--limit needs its own --out: a part never replaces the full file');
@@ -197,17 +200,68 @@ function rowsByFiling(lines) {
 
 const unpack = ({ cik, block, entry }) => Object.assign(JSON.parse(zip.entpackeEintrag(Buffer.from(block.buffer, block.byteOffset, block.length), entry).toString('utf8')), { cik });
 
+/** What a row holds, for the comparison with the file it would replace: the days its periods end on, and the newest day it knows anything about. */
+function contentOf(row) {
+  const periods = [...row.years, ...row.shortPeriods].map((x) => x.end).sort();
+  return { periods, newest: [...periods, row.interim?.end || ''].sort().pop() };
+}
+
+/** The content of every filer of an output file; null when there is no file yet. */
+async function contentsOf(file) {
+  if (!fs.existsSync(file)) return null;
+  const out = new Map(), source = fs.createReadStream(file), text = zlib.createGunzip();
+  source.on('error', (e) => text.destroy(e));
+  source.pipe(text);
+  // An error of the archive ends the lines without a word, so it is kept and thrown afterwards.
+  let broken = null;
+  text.on('error', (e) => { broken = e; });
+  for await (const line of createInterface({ input: text, crlfDelay: Infinity })) if (line) { const row = JSON.parse(line); out.set(row.cik, contentOf(row)); }
+  if (broken) throw broken;
+  return out;
+}
+
+/**
+ * What a reader would lose if the new rows replaced the old ones.
+ * @param {Map<string, {periods: string[], newest: string}>} old Content of the present file by CIK. @param {Map<string, {periods: string[], newest: string}>} now That of the new rows.
+ * @returns {string[]} One line per loss: a filer that is gone, a newest day that went back, or fewer periods up to the old newest one (a new year does not make up for a lost one).
+ */
+function lossesOf(old, now) {
+  const out = [];
+  for (const [cik, a] of old) {
+    const b = now.get(cik), upTo = a.periods[a.periods.length - 1];
+    if (!b) { out.push(cik + ' is gone'); continue; }
+    if (b.newest < a.newest) out.push(cik + ' ends on ' + b.newest + ' instead of ' + a.newest);
+    // A year end can move by a few days when a later report settles it.
+    const kept = b.periods.filter((end) => Date.parse(end) - Date.parse(upTo) <= 10 * 86400000).length;
+    if (kept < a.periods.length) out.push(cik + ' has ' + kept + ' periods up to ' + upTo + ' instead of ' + a.periods.length);
+  }
+  return out;
+}
+
+/** Refuses to replace a file by one that holds less, unless a reason is given. */
+async function guardReplacement(file, now, reason) {
+  let old;
+  try { old = await contentsOf(file); }
+  catch (e) { if (!reason) throw new Error('the present file cannot be read, so nothing is compared and nothing written (' + e.message + '): ' + file); console.log('present file unreadable, replaced because: ' + reason); return; }
+  if (!old) return;
+  const lost = lossesOf(old, now);
+  if (!lost.length) return;
+  const text = lost.length + ' losses against the present file of ' + old.size + ' filers (' + path.basename(file) + '): ' + lost.slice(0, 20).join(' | ');
+  if (!reason) throw new Error(text + '. Nothing written; --accept-loss "<reason>" lets it pass.');
+  console.log(text + '. Accepted because: ' + reason);
+}
+
 /** The work of one thread: a filer alone, or a filer with the registrants it continues (`filers` newest first). */
 function work({ filers, lines, tickers, sic, quarter, evidence }) {
   if (!evidence) {
     const facts = unpack(filers[0]), row = annualHistory(facts, { ...rowsByFiling(lines), tickers, sic, quarter });
-    return { print: fingerprint(facts), row: row && zlib.gzipSync(JSON.stringify(row)) };
+    return { print: fingerprint(facts), row: row && zlib.gzipSync(JSON.stringify(row)), content: row && contentOf(row) };
   }
   const all = filers.map(unpack);
   let joined = all.pop(), cikOf = {};
   while (all.length) { const now = all.pop(), step = joinFacts(now, joined, fingerprint(now).firstReport); cikOf = { ...step.cikOf, ...cikOf }; joined = step.facts; }
   const row = annualHistory(joined, { ...rowsByFiling(lines), tickers, sic, quarter, predecessors: evidence, cikOf });
-  return { row: row && zlib.gzipSync(JSON.stringify(row)) };
+  return { row: row && zlib.gzipSync(JSON.stringify(row)), content: row && contentOf(row) };
 }
 
 if (!isMainThread) parentPort.on('message', (job) => { try { parentPort.postMessage({ id: job.id, ...work(job) }); } catch (e) { parentPort.postMessage({ id: job.id, error: e.message }); } });
@@ -257,7 +311,7 @@ async function run() {
   let entries = (await directory(archive)).map((e) => ({ ...e, cik: e.name.match(/CIK(\d{10})\.json$/)?.[1] })).filter((e) => e.cik);
   if (Number.isFinite(o.limit)) entries = entries.filter((e) => tickersOf.has(e.cik)).slice(0, o.limit);
   const threads = pool(o.workers), done = new Map(), broken = [];
-  const send = (job, cik) => threads.submit(job, (m) => { if (m.error) broken.push(cik + ': ' + m.error); else done.set(cik, { print: m.print || done.get(cik)?.print, row: m.row && Buffer.from(m.row) }); });
+  const send = (job, cik) => threads.submit(job, (m) => { if (m.error) broken.push(cik + ': ' + m.error); else done.set(cik, { print: m.print || done.get(cik)?.print, row: m.row && Buffer.from(m.row), content: m.content }); });
   const context = (ciks) => ({ lines: ciks.flatMap((c) => rows.get(c) || []).flatMap((piece) => piece.toString('utf8').split('\n')), tickers: tickersOf.get(ciks[0]) || [], sic: ciks.map((c) => industry.get(c)).find(Boolean) || null, quarter: ciks.map((c) => quarters.get(c)).filter(Boolean).sort((a, b) => a.end.localeCompare(b.end)).pop() || null });
   const blocks = baueBloecke(entries);
   for (const [i, b] of blocks.entries()) {
@@ -297,12 +351,15 @@ async function run() {
 
   const ciks = [...done.keys()].filter((c) => done.get(c).row).sort(), current = ciks.filter((c) => tickersOf.has(c)), text = (c) => zlib.gunzipSync(done.get(c).row);
   if (!current.length) throw new Error('no filer with a ticker, nothing written');
+  const contents = (list) => new Map(list.map((c) => [c, done.get(c).content]));
+  await guardReplacement(o.out, contents(current), o.acceptLoss);
+  if (o.allFilers) await guardReplacement(o.allFilers, contents(ciks), o.acceptLoss);
   write(o.out, function* () { for (const c of current) yield text(c); }());
   if (o.allFilers) write(o.allFilers, function* () { for (const c of ciks) yield continuedBy.has(c) ? Buffer.from(JSON.stringify({ ...JSON.parse(text(c)), continuedBy: continuedBy.get(c) })) : text(c); }());
   console.log('written: ' + current.length + ' filers with a ticker' + (o.allFilers ? ', ' + ciks.length + ' filers in all' : '') + ', joined registrants ' + chains.size + ', left apart ' + unclear.length);
   for (const u of unclear) console.log('several possible predecessors: ' + u);
 }
 
-module.exports = { parseArgs, cutSet, statementRows, rowsByFiling, tickersByCik };
+module.exports = { parseArgs, cutSet, statementRows, rowsByFiling, tickersByCik, contentsOf, lossesOf };
 
 if (isMainThread && require.main === module) run().catch((e) => { console.error('::error::' + e.message); process.exit(1); });

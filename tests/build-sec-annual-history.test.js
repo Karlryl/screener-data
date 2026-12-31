@@ -16,7 +16,7 @@ const tests = [], test = (name, run) => tests.push([name, run]);
 const p10 = (n) => String(n).padStart(10, '0');
 
 test('options: unknown ones, missing values and a part over the full file are refused', () => {
-  for (const argv of [['--foo', '1'], ['--limit'], ['--zip', '--limit'], ['--limit', '0', '--out', 'x'], ['--limit', '5']]) assert.throws(() => B.parseArgs(argv), undefined, argv.join(' '));
+  for (const argv of [['--foo', '1'], ['--limit'], ['--zip', '--limit'], ['--limit', '0', '--out', 'x'], ['--limit', '5'], ['--accept-loss'], ['--accept-loss', ' ']]) assert.throws(() => B.parseArgs(argv), undefined, argv.join(' '));
   assert.equal(B.parseArgs(['--limit', '5', '--out', 'x.gz']).limit, 5);
   assert.equal(path.basename(B.parseArgs([]).out), 'sec-annual-history.jsonl.gz');
   assert.equal(B.parseArgs([]).allFilers, null);
@@ -55,7 +55,7 @@ test('tickers by filer', () => {
 });
 
 /** Runs the script on a local archive; every closed quarter up to 2099 lies in the cache, so nothing is fetched whatever the date. */
-function build(files) {
+function build(files, { present = null, args = [] } = {}) {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'sec-annual-history-')), at = (n) => path.join(dir, n);
   try {
     fs.mkdirSync(at('cache'));
@@ -65,7 +65,9 @@ function build(files) {
     for (let i = 1; i <= 5000; i++) tickers[i] = { cik_str: 9000000 + i, ticker: 'T' + i };
     fs.writeFileSync(at('tickers.json'), JSON.stringify(tickers));
     fs.writeFileSync(at('facts.zip'), baueZip(files));
-    const run = spawnSync(process.execPath, [SCRIPT, '--zip', at('facts.zip'), '--tickers', at('tickers.json'), '--cache', at('cache'), '--out', at('out.gz'), '--all-filers', at('all.gz'), '--workers', '2'], { encoding: 'utf8', env: { ...process.env, SEC_CONTACT: 'test test@example.com' } });
+    if (present) fs.writeFileSync(at('out.gz'), present);
+    const run = spawnSync(process.execPath, [SCRIPT, '--zip', at('facts.zip'), '--tickers', at('tickers.json'), '--cache', at('cache'), '--out', at('out.gz'), '--all-filers', at('all.gz'), '--workers', '2', ...args], { encoding: 'utf8', env: { ...process.env, SEC_CONTACT: 'test test@example.com' } });
+    if (present && run.status) return { status: run.status, log: run.stdout + run.stderr, untouched: fs.readFileSync(at('out.gz')).equals(present) && !fs.existsSync(at('all.gz')) };
     const read = (n) => (fs.existsSync(at(n)) ? zlib.gunzipSync(fs.readFileSync(at(n))).toString('utf8').trim().split('\n').map((l) => JSON.parse(l)) : null);
     return { status: run.status, log: run.stdout + run.stderr, out: read('out.gz'), all: read('all.gz') };
   } finally { fs.rmSync(dir, { recursive: true, force: true }); }
@@ -86,6 +88,39 @@ test('an unreadable entry refuses the output', () => {
   assert.equal(status, 1);
   assert.match(log, /unreadable, nothing written/);
   assert.deepEqual([out, all], [null, null]);
+});
+
+test('a readable result that holds less than the present file does not replace it', () => {
+  const file = (rows) => zlib.gzipSync(rows.map((r) => JSON.stringify(r)).join('\n') + '\n'), full = build([entry(109198), entry(34088), entry(2115436)]).out, tjx = full[0];
+  const cut = JSON.parse(JSON.stringify(fixture(109198).facts)), last = tjx.years[0].end;
+  // An older archive: every report after the year before is missing. Read without an error, and one year short.
+  for (const node of Object.values(cut.facts['us-gaap'])) for (const [unit, list] of Object.entries(node.units)) node.units[unit] = list.filter((f) => f.filed <= last);
+  const older = { name: 'CIK' + p10(109198) + '.json', inhalt: JSON.stringify(cut) };
+  const cases = { 'a part of the filers': [[entry(109198)], /0002115436 is gone/], 'an older archive': [[older, entry(34088), entry(2115436)], new RegExp('0000109198 has \\d+ periods up to ' + last)], 'an entry without facts': [[entry(109198), { name: 'CIK' + p10(2115436) + '.json', inhalt: '{"cik":2115436,"facts":{}}' }], /0002115436 is gone/] };
+  for (const [name, [files, says]] of Object.entries(cases)) {
+    const { status, log, untouched } = build(files, { present: file(full) });
+    assert.deepEqual([status, untouched], [1, true], name + '\n' + log);
+    assert.match(log, says, name);
+  }
+  // One new year does not make up for a lost old one.
+  const extra = { ...tjx, years: [...tjx.years, { ...tjx.years[tjx.years.length - 1], end: '2001-01-27' }] };
+  assert.match(build([entry(109198), entry(34088), entry(2115436)], { present: file([extra, full[1]]) }).log, /0000109198 has \d+ periods up to/);
+  // Not readable: nothing can be compared.
+  assert.equal(build([entry(109198)], { present: file(full).subarray(0, 900) }).status, 1);
+  const said = build([entry(109198)], { present: file(full), args: ['--accept-loss', 'Exxon left out on purpose'] });
+  assert.deepEqual([said.status, said.out.map((r) => r.cik)], [0, ['0000109198']]);
+  assert.match(said.log, /Accepted because: Exxon left out on purpose/);
+  assert.equal(build([entry(109198), entry(34088), entry(2115436)], { present: file(full) }).status, 0);
+});
+
+test('losses against the present file, one by one', () => {
+  const of = (o) => new Map(Object.entries(o).map(([k, [periods, newest]]) => [k, { periods, newest }]));
+  const old = of({ a: [['2023-12-31', '2024-12-31'], '2025-09-30'] });
+  assert.deepEqual(B.lossesOf(old, of({ a: [['2023-12-31', '2024-12-31', '2025-12-31'], '2025-12-31'], b: [['2025-12-31'], '2025-12-31'] })), []);
+  assert.deepEqual(B.lossesOf(old, of({ a: [['2023-12-31', '2024-12-28'], '2025-09-30'] })), []);
+  assert.equal(B.lossesOf(old, of({ b: [['2024-12-31'], '2025-09-30'] })).length, 1);
+  assert.equal(B.lossesOf(old, of({ a: [['2023-12-31', '2024-12-31'], '2025-06-30'] })).length, 1);
+  assert.equal(B.lossesOf(old, of({ a: [['2024-12-31', '2025-12-31'], '2025-12-31'] })).length, 1);
 });
 
 test('nothing that scores, exports or runs by itself reads the file', () => {
