@@ -656,6 +656,11 @@ test('capex: a further row without an amount leaves the field empty also where a
   assert.equal(investing(rows(undefined), more), 'may-be-one-part-of-the-capital-expenditures');
   assert.equal(investing(rows(undefined), { ...more, figures: [[OWN, '2020-12-31', 1, 'USD', '', null]] }), 10);
   assert.equal(investing(rows(-2)), 'may-be-one-part-of-the-capital-expenditures');
+  // An older report that shows the first row alone does not make it the whole (Grand Canyon Education 2017: 113,586 thousand, and 10,368 for land in the row below).
+  const sheet = (list) => [CF(OPERATING, 'Net cash from operations', 1), ...list, CF(INVESTING, 'Net cash used in investing', 9)], flows = { [OPERATING]: 90, [INVESTING]: -50, [PPE]: 10 };
+  const beside = CF(OWN, 'Purchase of aircraft', 3, 1), first = CF(PPE, 'Capital expenditures', 2), again = { more: Object.entries(flows).map(([k, v]) => [k, ...Y(2020), v]), figures: [[OWN, '2021-12-31', 1, 'USD', '', 4]] };
+  const row = run([report(2020, flows, {}, sheet([first]), { figures: [] }), report(2021, flows, {}, sheet([first, beside]), again)]);
+  assert.deepEqual([year(row, '2021-12-31').f.capex.v, year(row, '2020-12-31').f.capex.v, why(row, '2020-12-31', 'capex')], [14, null, 'may-be-one-part-of-the-capital-expenditures']);
 });
 
 test('a depreciation with a minus is none', () => {
