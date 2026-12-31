@@ -513,7 +513,7 @@ test('net income with outside owners: the row for the common shares, a derived f
   assert.equal(only({ ProfitLoss: 100 }, own, [], 'netIncome'), 100);
   assert.equal(only({ ProfitLoss: 100 }, others, [], 'netIncome'), 'only-with-the-share-of-minorities');
   assert.equal(only({ ProfitLoss: 100 }, { ...own, MinorityInterest: 4 }, [], 'netIncome'), 'only-with-the-share-of-minorities');
-  assert.equal(only({ ProfitLoss: 100, [common]: 99.5, [preferred]: 0.5 }, others, [], 'netIncome'), 100);
+  assert.equal(only({ ProfitLoss: 100, [common]: 99.5, [preferred]: 0.5 }, others, [], 'netIncome'), 'only-with-the-share-of-minorities');
   assert.equal(only({ ProfitLoss: 0, [common]: 80 }, own, [], 'netIncome'), 80);
   assert.equal(only({ ProfitLoss: 100 }, own, [IS('ProfitLoss'), IS(part, 'Less: share of others', 2)], 'netIncome'), 'only-with-the-share-of-minorities');
   const s = (eps) => ({ shares: { WeightedAverageNumberOfDilutedSharesOutstanding: 50, EarningsPerShareDiluted: eps } });
@@ -531,6 +531,9 @@ test('the parent’s profit is the whole less the profit of the others, however 
   assert.equal(of({ [part]: 5 }, { rows: shown, count: 201, eps: 4.98 }), none);
   // Not on the income statement: the earnings per share decide, and without them nothing is claimed.
   assert.deepEqual([of({ [part]: 50 }, { count: 201, eps: 4.98 }), of({ [part]: 50 }, { count: 201, eps: 4.73 }), of({ [part]: 50 }, { count: 201, eps: 3 }), of({ [part]: 50 })], [1000, 950, none, none]);
+  // A gap to the figure for the common shares may be the preferred shares of a subsidiary, which outside owners hold (PG&E 2021: -88 million, 14 of them of the subsidiary, -102 for the common shares).
+  const all4common = 'NetIncomeLossAvailableToCommonStockholdersBasic', aside = 'PreferredStockDividendsAndOtherAdjustments';
+  assert.deepEqual([of({ [all4common]: 986, [aside]: 14 }), of({ [all4common]: 1000 }), of({ [all4common]: 986, [aside]: 14 }, { instants: {} })], [none, 1000, 1000]);
   // Two kinds of outside owners are added; one of them alone, or a total that is not their sum, is no whole.
   const two = [IS('ProfitLoss'), IS(red, 'Redeemable', 2), IS(rest, 'Others', 3)];
   assert.equal(of({ [red]: 5, [rest]: 6 }, { rows: two }), 989);
