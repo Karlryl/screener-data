@@ -651,17 +651,19 @@ test('software in a further row: called capital expenditures it counts, mixed wi
   assert.equal(investing([[PPE, 'Purchase of software', 364]]), 'label-and-tag-disagree');
 });
 
-test('capex: a further row without an amount leaves the field empty also where another column of the report has one, and so does a minus', () => {
+test('capex: a further row that is blank for the year takes nothing from the printed amount, a minus leaves the field empty', () => {
   const more = { more: [OWN, PPE].map((t) => [t, ...Y(2019), 7]) }, rows = (v) => [[PPE, 'Capital expenditures', 10], [OWN, 'Purchase of aircraft', v, 1]];
-  assert.equal(investing(rows(undefined), more), 'may-be-one-part-of-the-capital-expenditures');
+  assert.equal(investing(rows(undefined), more), 10);
+  // Nothing in any other column either: the row was not read, and the amount beside it stays a possible part.
+  assert.equal(investing(rows(undefined), { figures: [[OWN, '2020-12-31', 1, 'USD', 'Party=A', 7]] }), 'may-be-one-part-of-the-capital-expenditures');
   assert.equal(investing(rows(undefined), { ...more, figures: [[OWN, '2020-12-31', 1, 'USD', '', null]] }), 10);
   assert.equal(investing(rows(-2)), 'may-be-one-part-of-the-capital-expenditures');
-  // An older report that shows the first row alone does not make it the whole (Grand Canyon Education 2017: 113,586 thousand, and 10,368 for land in the row below).
+  // The newer report counts, with the amounts it prints for the year (Grand Canyon Education 2017: 113,586 thousand and 10,368 for land beside a blank row of loans).
   const sheet = (list) => [CF(OPERATING, 'Net cash from operations', 1), ...list, CF(INVESTING, 'Net cash used in investing', 9)], flows = { [OPERATING]: 90, [INVESTING]: -50, [PPE]: 10 };
   const beside = CF(OWN, 'Purchase of aircraft', 3, 1), first = CF(PPE, 'Capital expenditures', 2), again = { more: Object.entries(flows).map(([k, v]) => [k, ...Y(2020), v]) };
   const third = CF('Vehicles', 'Purchase of vehicles', 4, 1), again20 = (other) => ({ ...again, figures: [[OWN, '2021-12-31', 1, 'USD', '', 4], ['Vehicles', '2021-12-31', 1, 'USD', '', 1], ...(other ? [[OWN, '2020-12-31', 1, 'USD', '', 3]] : [])] });
   const of = (other) => run([report(2020, flows, {}, sheet([first]), { figures: [] }), report(2021, flows, {}, sheet([first, beside, third]), again20(other))]), row = of(true);
-  assert.deepEqual([year(row, '2021-12-31').f.capex.v, year(row, '2020-12-31').f.capex.v, why(row, '2020-12-31', 'capex')], [15, null, 'may-be-one-part-of-the-capital-expenditures']);
+  assert.deepEqual([year(row, '2021-12-31').f.capex.v, year(row, '2020-12-31').f.capex.v, year(row, '2020-12-31').f.capex.v1], [15, 13, 10]);
   // A further row that is only blank for that year says nothing against the printed amount (Waste Connections 2018: 546,145).
   assert.equal(year(of(false), '2020-12-31').f.capex.v, 10);
 });
@@ -938,13 +940,26 @@ test('an empty cell is a nought only where nothing speaks against it', () => {
   // A row that shows nothing in any column is a heading; one with amounts by part only has no figure of its own.
   assert.equal(sheetOf([paper.slice(0, 3), DUE, LONG]), 55);
   assert.equal(only({}, { LongTermDebtCurrent: 5, LongTermDebtNoncurrent: 50 }, [TOP, CURRENT, END, BS('CommercialPaper', 'Commercial paper', 18), BS(DUE[0], DUE[1], 21), BS(LONG[0], LONG[1], 40)], 'totalDebt', { figures: [['CommercialPaper', E20, 0, 'USD', '~parts', null]] }), 'printed-row-without-a-figure');
-  assert.equal(only({}, { LongTermDebtCurrent: 5, LongTermDebtNoncurrent: 50 }, [TOP, CURRENT, END, BS('CommercialPaper', 'Commercial paper', 18), BS(DUE[0], DUE[1], 21), BS(LONG[0], LONG[1], 40)], 'totalDebt', { more: [['CommercialPaper', null, '2019-12-31', 8]] }), 'printed-row-without-a-figure');
+  assert.equal(only({}, { LongTermDebtCurrent: 5, LongTermDebtNoncurrent: 50 }, [TOP, CURRENT, END, BS('CommercialPaper', 'Commercial paper', 18), BS(DUE[0], DUE[1], 21), BS(LONG[0], LONG[1], 40)], 'totalDebt', { more: [['CommercialPaper', null, '2019-12-31', 8]] }), 55);
   // The amount stands under another tag of the same line.
   assert.equal(only({}, { ShortTermBorrowings: 8 }, [TOP, CURRENT, END, BS('CommercialPaper', 'Commercial paper', 20), BS('ShortTermBorrowings', 'Commercial paper', 21)], 'totalDebt', { figures: [none('CommercialPaper')] }), 8);
   // Another report gives an amount for the same day.
   const later = report(2021, {}, { CommercialPaper: 9 }, [TOP, CURRENT, END, BS('CommercialPaper', 'Commercial paper', 20)], { more: [['CommercialPaper', null, E20, 6]] });
   const row = run([report(2020, {}, {}, [TOP, CURRENT, END, BS('CommercialPaper', 'Commercial paper', 20)], { figures: [none('CommercialPaper')] }), { ...later, figures: [] }]);
   assert.notEqual(year(row, E20).f.shortTermBorrowings.v1, 0);
+});
+
+test('a blank row takes nothing from the amounts beside it, is marked, and is no nought itself (Korn Ferry 0001564590-19-024039 prints 222,878 of long-term debt and a dash for the current part)', () => {
+  const rows = [TOP, BS(DUE[0], DUE[1], 21), CURRENT, BS(LONG[0], LONG[1], 40), END], more = [[DUE[0], null, '2019-12-31', 8], [LONG[0], null, '2019-12-31', 60]];
+  const of = (instants, extra = {}) => { const y = run([report(2020, {}, instants, rows, { more, ...extra })]); return ['totalDebt', 'longTermDebt', 'currentDebt'].map((k) => year(y, E20).f[k].v ?? why(y, E20, k)); };
+  const open = 'printed-row-without-a-figure';
+  assert.deepEqual(of({ LongTermDebtNoncurrent: 50 }), [50, 50, open]);
+  assert.equal(year(run([report(2020, {}, { LongTermDebtNoncurrent: 50 }, rows, { more })]), E20).f.totalDebt.blank, true);
+  // Blanks alone, or beside a printed nought, prove no nought.
+  assert.deepEqual([of({}), of({ LongTermDebtNoncurrent: 0 })], [[open, open, open], [open, 0, open]]);
+  // Another report gives an amount for the blank cell.
+  const next = run([report(2020, {}, { LongTermDebtNoncurrent: 50 }, rows, { more }), report(2021, {}, { LongTermDebtNoncurrent: 40, LongTermDebtCurrent: 5 }, rows, { more: [[DUE[0], null, E20, 7]] })]);
+  assert.equal(why(next, E20, 'totalDebt'), open);
 });
 
 test('a row of one division or entity: the parts that make up the whole of a balance sheet row are added', () => {
