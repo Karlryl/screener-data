@@ -143,6 +143,9 @@ function tickersByCik(list) {
   return out;
 }
 
+/** Ending of the cut sets. It changes with the rows isUsefulRow keeps: a set cut by an older rule lacks rows without saying so. */
+const CUT = '.cut-2.gz';
+
 /**
  * The cut sets of every closed quarter; only the newest two may still be missing at SEC.
  * @param {string} cache Directory of the cut sets; missing ones are read from SEC and cut.
@@ -159,7 +162,7 @@ async function statementRows(cache, today, newest = null) {
     names.length = names.indexOf(newest) + 1;
   }
   for (const [i, name] of names.entries()) {
-    const file = path.join(cache, name + '.cut.gz');
+    const file = path.join(cache, name + CUT);
     if (!fs.existsSync(file)) {
       let archive;
       try { archive = await openArchive(SETS + name + '.zip'); }
@@ -373,6 +376,6 @@ async function run() {
   for (const u of unclear) console.log('several possible predecessors: ' + u);
 }
 
-module.exports = { parseArgs, cutSet, statementRows, rowsByFiling, tickersByCik, contentsOf, lossesOf };
+module.exports = { parseArgs, CUT, cutSet, statementRows, rowsByFiling, tickersByCik, contentsOf, lossesOf };
 
 if (isMainThread && require.main === module) run().catch((e) => { console.error('::error::' + e.message); process.exit(1); });

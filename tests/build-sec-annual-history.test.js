@@ -43,7 +43,7 @@ test('the cut sets are handed on by filer, whatever the order and the letters of
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'sec-annual-history-')), a = '\t' + p10(7) + '\t', b = '\t' + p10(8) + '\t';
   try {
     const sets = { '2009q1': ['I' + a + '3571', 'Q' + a + '2009-03-31\t2009-05-01\t10-Q', 'R' + a + 'x\tBS\t1\t0\tAssets\tÉquité – “total”', 'R' + a + 'x\tBS\t2\t0\tCash\tCash', 'R' + b + 'y\tBS\t1\t0\tAssets\tAssets', 'V' + a + 'x\tAssets\t2009-12-31\t0\tUSD\t\t'], '2009q2': ['I' + a + '3572', 'Q' + a + '2008-12-31\t2009-06-01\t10-Q', 'V' + b + 'y\tAssets\t2009-12-31\t0\tUSD\t\t5'] };
-    for (let q = 1; q <= 4; q++) fs.writeFileSync(path.join(dir, '2009q' + q + '.cut.gz'), zlib.gzipSync((sets['2009q' + q] || []).join('\n')));
+    for (let q = 1; q <= 4; q++) fs.writeFileSync(path.join(dir, '2009q' + q + B.CUT), zlib.gzipSync((sets['2009q' + q] || []).join('\n')));
     const got = await B.statementRows(dir, new Date('2010-01-15')), lines = (cik) => got.rows.get(p10(cik)).flatMap((x) => x.toString('utf8').split('\n'));
     assert.deepEqual(lines(7), sets['2009q1'].filter((l) => /^[RV]/.test(l) && l.includes(a)));
     assert.deepEqual(lines(8), [sets['2009q1'][4], sets['2009q2'][2]]);
@@ -61,7 +61,7 @@ test('the turn of the year: a set SEC has not published is named and left out, a
     try { const got = await B.statementRows(dir, new Date(day), newest); return [got.rows.get(p10(7)).length, [...asked], [...said]]; } catch (e) { return [e.message, [...asked]]; } finally { console.log = log; }
   };
   try {
-    for (let y = 2009; y <= 2026; y++) for (let q = 1; q <= 4; q++) if (y < 2026 || q < 4) fs.writeFileSync(path.join(dir, y + 'q' + q + '.cut.gz'), zlib.gzipSync(y === 2026 && q === 3 ? 'R\t' + p10(7) + '\tx\tBS\t1\t0\tAssets\tAssets' : ''));
+    for (let y = 2009; y <= 2026; y++) for (let q = 1; q <= 4; q++) if (y < 2026 || q < 4) fs.writeFileSync(path.join(dir, y + 'q' + q + B.CUT), zlib.gzipSync(y === 2026 && q === 3 ? 'R\t' + p10(7) + '\tx\tBS\t1\t0\tAssets\tAssets' : ''));
     assert.deepEqual(await read('2026-12-31T23:59:59Z'), [1, [], []]);
     assert.deepEqual(await read('2027-01-01T00:00:00Z'), [1, ['2026q4'], ['statement set 2026q4 not published yet']]);
     // Another answer is no sign that the set is not there yet.
@@ -85,7 +85,7 @@ function build(files, { present = null, args = [] } = {}) {
   try {
     fs.mkdirSync(at('cache'));
     const rows = [109198, 34088].flatMap((cik) => Object.entries(fixture(cik).rows).flatMap(([accn, list]) => list.map((r) => ['R', p10(cik), accn, r.statement, r.line, r.own ? 1 : 0, r.tag, r.label].join('\t'))));
-    for (let y = 2009; y < 2100; y++) for (let q = 1; q <= 4; q++) fs.writeFileSync(at('cache/' + y + 'q' + q + '.cut.gz'), zlib.gzipSync(y === 2026 && q === 1 ? ['I\t' + p10(109198) + '\t5651', 'Q\t' + p10(109198) + '\t2026-05-02\t2026-05-29\t10-Q', ...rows].join('\n') : ''));
+    for (let y = 2009; y < 2100; y++) for (let q = 1; q <= 4; q++) fs.writeFileSync(at('cache/' + y + 'q' + q + B.CUT), zlib.gzipSync(y === 2026 && q === 1 ? ['I\t' + p10(109198) + '\t5651', 'Q\t' + p10(109198) + '\t2026-05-02\t2026-05-29\t10-Q', ...rows].join('\n') : ''));
     const tickers = { a: { cik_str: 109198, ticker: 'TJX' }, b: { cik_str: 2115436, ticker: 'XOM' }, c: { cik_str: 1141391, ticker: 'MA' } };
     for (let i = 1; i <= 5000; i++) tickers[i] = { cik_str: 9000000 + i, ticker: 'T' + i };
     fs.writeFileSync(at('tickers.json'), JSON.stringify(tickers));

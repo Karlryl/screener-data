@@ -833,6 +833,41 @@ test('names and tags that only look like a contradiction leave the figures alone
   assert.deepEqual([held(25081), held(24936)], [12585, 'only-with-the-share-of-minorities']);
 });
 
+test('a sign the label or the other figures of the report speak against is not shown', () => {
+  const sign = 'sign-against-the-other-figures-of-the-report', of = (tag, label, v, k, extra = {}) => only({ [tag]: v, ...extra }, {}, [(k === 'operatingCashFlow' ? CF : IS)(tag, label)], k);
+  // 0001753373-22-000003: "NET LOSS" of 17,837 without the minus; 0001753373-23-000006: cash used of 35,181 without it.
+  assert.deepEqual([of('NetIncomeLoss', 'NET LOSS', 17837, 'netIncome'), of('NetIncomeLoss', 'Net loss', -17837, 'netIncome'), of('NetIncomeLoss', 'Net income (loss)', 17837, 'netIncome')], [sign, -17837, 17837]);
+  assert.deepEqual([of(OPERATING, 'Net cash flows used in operating activities', 35181, 'operatingCashFlow'), of(OPERATING, 'Net cash provided by (used in) operating activities', 35181, 'operatingCashFlow')], [sign, 35181]);
+  // The label of the newest year on an older one that was a profit: the earnings per share bear it out.
+  assert.equal(only({ NetIncomeLoss: 500 }, {}, [IS('NetIncomeLoss', 'Net loss')], 'netIncome', { shares: { EarningsPerShareDiluted: 0.5 } }), 500);
+  // Both signs in one report, and an older report that only repeats one of them.
+  const E = '2020-12-31', row = run([report(2020, { NetIncomeLoss: 17837 }), report(2021, { NetIncomeLoss: 9 }, {}, [], { more: [['NetIncomeLoss', ...Y(2020), 17837], ['ProfitLoss', ...Y(2020), -17837]] })]);
+  assert.deepEqual([year(row, E).f.netIncome.v, year(row, E).f.netIncomeAll.v, why(row, E, 'netIncome')], [null, null, sign]);
+});
+
+test('a tag on a row for something else is no figure (0001753373-23-000006: InterestExpense on "Total expenses")', () => {
+  const of = (label) => only({ InterestExpense: 67442 }, {}, [IS('InterestExpense', label)], 'interestExpense');
+  assert.deepEqual(['Total expenses', 'Total operating expenses', 'Interest expense', 'Total', 'Affiliates', 'Total interest expense'].map(of), ['label-and-tag-disagree', 'label-and-tag-disagree', 67442, 67442, 67442, 67442]);
+});
+
+test('depreciation beside a row of amortization is a part (SiteOne 0001650729-19-000004: 21.5 and 30.8)', () => {
+  const am = 'AmortizationOfOtherAssetsX', end = CF(OPERATING, 'Net cash from operations', 9), of = (label, v = 308, first = 'Depreciation', tag = 'Depreciation') => only({ [OPERATING]: 90, [tag]: 215, ...(v && { [am]: v }) }, {}, [CF(tag, first, 1), CF(am, label, 2, 1), end], 'depreciation');
+  assert.equal(of('Amortization of software and other intangibles'), 523);
+  assert.equal(of('Amortization of software and other intangibles', 308, 'Depreciation', 'DepreciationDepletionAndAmortization'), 523);
+  assert.equal(of('Amortization of software', 308, 'Depreciation and amortization', 'DepreciationDepletionAndAmortization'), 215);
+  assert.equal(of('Amortization of debt issuance costs'), 215);
+  assert.equal(of('Amortization of intangible assets and deferred financing costs'), 'may-be-one-part-of-the-depreciation');
+  assert.equal(of('Amortization of intangible assets', null), 'may-be-one-part-of-the-depreciation');
+  for (const label of ['Amortization of software and other intangibles', 'Shares issued for services']) assert.equal(H.isUsefulRow('CF', am, true, label), true, label);
+});
+
+test('pay in shares from a note gives way where the statement prints another amount (0001493152-26-003989: 166,667 and 1,207,490)', () => {
+  const issued = 'StockIssuedDuringPeriodValueIssuedForServices', of = (rows, v = 1207490) => only({ [OPERATING]: -9, AllocatedShareBasedCompensationExpense: 166667, [issued]: v }, {}, [...rows, CF(OPERATING, 'Net cash used in operations', 9)], 'shareBasedCompensation');
+  assert.equal(of([CF(issued, 'Shares issued for services', 2)]), 'only-in-notes-beside-another-printed-amount');
+  assert.equal(of([CF(issued, 'Shares issued for services', 2)], 166667), 166667);
+  assert.equal(of([]), 166667);
+});
+
 test('software in a further row: with equipment it counts, alone it is no capex', () => {
   // Sonim 10-K 0001564590-20-013676: equipment 992, tooling and software 364 thousand in 2019.
   assert.equal(investing([[PPE, 'Purchase of property and equipment', 992], ['PaymentsForSoftware', 'Development of tooling and purchased software licenses', 364]]), 1356);
