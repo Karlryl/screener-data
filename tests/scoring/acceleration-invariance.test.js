@@ -23,6 +23,9 @@
  * Usage:  node tests/scoring/acceleration-invariance.test.js   (Exit 0 gruen / 1 Fehler)
  */
 const assert = require('node:assert/strict');
+// The helper dates the newest quarter 31.12.2025. Inside the daily run the real run day applies, and from 01.01.2027 on the age
+// rule (365 days) rightly empties so old a series. This test is about seasonality, not age, so it has its own fixed day.
+process.env.RUN_DATE_UTC = '2026-06-30';
 const ax = require('../helpers/dated-series.js').datedApi(require('../../src/scoring/axes.js'));
 
 let pass = 0, fail = 0;
