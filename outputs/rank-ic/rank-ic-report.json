@@ -1,7 +1,7 @@
 {
-  "generatedAt": "2026-12-31T11:09:54.633Z",
+  "generatedAt": "2027-01-01T16:51:41.866Z",
   "spec": "Ledger 2.8 §1–§4/§8; raw∧residual je Board×Horizont; Schwellen 28d>0,03 und 84d>0,05; BY je eingefrorener Manifestgeneration",
-  "vintagesTotal": 101,
+  "vintagesTotal": 102,
   "vintagesExcluded": [
     "2026-07-14",
     "2026-07-15",
@@ -598,16 +598,16 @@
             },
             {
               "date": "2026-11-03",
-              "n": 1151,
-              "icRaw": 0.13647876829387307,
-              "icResid": 0.11645789681487755,
-              "nResid": 962,
+              "n": 1152,
+              "icRaw": 0.13655410127074794,
+              "icResid": 0.1162958283711604,
+              "nResid": 963,
               "quota": {
-                "ok": 1151,
+                "ok": 1152,
                 "delisted": 0,
                 "shortened": 0,
                 "excluded_no_series": 0,
-                "excluded_no_entry": 8,
+                "excluded_no_entry": 7,
                 "excluded_stale_window": 0
               }
             },
@@ -631,16 +631,16 @@
           "pendingWindows": 1,
           "nEff": 1,
           "mde": 0.2203,
-          "meanICRaw": 0.0327,
+          "meanICRaw": 0.0328,
           "meanICResid": 0.0393,
           "icResidLabel": "semi-partial (nur Return residualisiert)",
           "ci90": {
-            "lo": -0.1232,
-            "hi": 0.1527
+            "lo": -0.1093,
+            "hi": 0.1887
           },
           "ci90Resid": {
-            "lo": -0.087,
-            "hi": 0.1754
+            "lo": -0.0701,
+            "hi": 0.1776
           },
           "verdict": "unterpowert — kein Urteil (N_eff<8)"
         },
@@ -695,7 +695,7 @@
         "2026-08-05/28": 0.013,
         "2026-09-05/28": 0.012,
         "2026-10-03/28": 0.01,
-        "2026-11-03/28": 0.007,
+        "2026-11-03/28": 0.006,
         "2026-12-01/28": 0.004,
         "2026-08-05/84": 0.012
       },
@@ -1397,9 +1397,9 @@
               "icResid": -0.06841682103984065,
               "nResid": 1981,
               "quota": {
-                "ok": 2161,
+                "ok": 2160,
                 "delisted": 0,
-                "shortened": 2,
+                "shortened": 3,
                 "excluded_no_series": 1,
                 "excluded_no_entry": 7,
                 "excluded_stale_window": 0
@@ -1407,16 +1407,16 @@
             },
             {
               "date": "2026-11-03",
-              "n": 2036,
-              "icRaw": 0.05733884515362944,
+              "n": 2035,
+              "icRaw": 0.05729431723789917,
               "icResid": 0.06213289088056163,
               "nResid": 1630,
               "quota": {
-                "ok": 2035,
+                "ok": 2034,
                 "delisted": 0,
                 "shortened": 1,
                 "excluded_no_series": 2,
-                "excluded_no_entry": 6,
+                "excluded_no_entry": 7,
                 "excluded_stale_window": 0
               }
             },
@@ -1444,8 +1444,8 @@
           "meanICResid": -0.0043,
           "icResidLabel": "semi-partial (nur Return residualisiert)",
           "ci90": {
-            "lo": -0.061,
-            "hi": 0.0076
+            "lo": -0.0599,
+            "hi": 0.0147
           },
           "ci90Resid": {
             "lo": -0.031,
@@ -1495,7 +1495,7 @@
       "exitRates": {
         "2026-08-05/28": 0.001,
         "2026-09-05/28": 0.001,
-        "2026-10-03/28": 0.001,
+        "2026-10-03/28": 0.002,
         "2026-11-03/28": 0.001,
         "2026-12-01/28": 0.001,
         "2026-08-05/84": 0.01
@@ -1742,9 +1742,9 @@
               "icResid": 0.0708651875174191,
               "nResid": 793,
               "quota": {
-                "ok": 996,
+                "ok": 995,
                 "delisted": 0,
-                "shortened": 1,
+                "shortened": 2,
                 "excluded_no_series": 1,
                 "excluded_no_entry": 7,
                 "excluded_stale_window": 0
@@ -1826,7 +1826,7 @@
         "2026-08-05/28": 0.002,
         "2026-09-05/28": 0.003,
         "2026-10-03/28": 0,
-        "2026-11-03/28": 0.002,
+        "2026-11-03/28": 0.003,
         "2026-12-01/28": 0.001,
         "2026-08-05/84": 0.006
       },
@@ -2243,15 +2243,15 @@
             },
             {
               "date": "2026-11-28",
-              "n": 615,
-              "icRaw": 0.004544063686054243,
-              "icResid": -0.012170588294247277,
-              "nResid": 476,
+              "n": 616,
+              "icRaw": 0.004836751114942848,
+              "icResid": -0.010906642621300285,
+              "nResid": 477,
               "quota": {
-                "ok": 615,
+                "ok": 616,
                 "delisted": 0,
                 "shortened": 0,
-                "excluded_no_series": 2,
+                "excluded_no_series": 1,
                 "excluded_no_entry": 2,
                 "excluded_stale_window": 0
               }
@@ -2262,15 +2262,15 @@
           "nEff": 5,
           "mde": 0.0555,
           "meanICRaw": 0.0062,
-          "meanICResid": 0.0111,
+          "meanICResid": 0.0114,
           "icResidLabel": "semi-partial (nur Return residualisiert)",
           "ci90": {
             "lo": -0.0309,
-            "hi": 0.0267
+            "hi": 0.0268
           },
           "ci90Resid": {
-            "lo": -0.0066,
-            "hi": 0.0294
+            "lo": -0.0064,
+            "hi": 0.0296
           },
           "verdict": "unterpowert — kein Urteil (N_eff<8)"
         },
@@ -2318,7 +2318,7 @@
         "2026-09-05/28": 0.005,
         "2026-10-03/28": 0.003,
         "2026-10-31/28": 0.003,
-        "2026-11-28/28": 0.003,
+        "2026-11-28/28": 0.002,
         "2026-08-05/84": 0.016
       },
       "unusableRates": {
@@ -2326,7 +2326,7 @@
         "2026-09-05/28": 0.012,
         "2026-10-03/28": 0.008,
         "2026-10-31/28": 0.006,
-        "2026-11-28/28": 0.006,
+        "2026-11-28/28": 0.005,
         "2026-08-05/84": 0.01
       },
       "datesExcluded": [
@@ -2811,7 +2811,7 @@
       ]
     }
   },
-  "newestPriceDate": "2026-12-30",
+  "newestPriceDate": "2026-12-31",
   "schemaVersion": 2,
   "families": [
     {
