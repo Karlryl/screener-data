@@ -1,0 +1,55 @@
+
+=== 1 · ABDECKUNG ===
+Zeilen im Extrakt:            2216
+ohne us-gaap (Auslandsfiler): 176  7.9 %
+bewertbare Firmen:            2040
+gepaarte ROIC-Jahre:          Median 10 · max 18
+durch das eigene Gate (>=6): 1353  66.3 %
+mit NULL gepaarten Jahren:    317  15.5 %
+
+--- der Engpass ---
+Bilanz da, aber KEIN Betriebsergebnis: 189  9.3 %
+  davon mit Rohertrag (waere herleitbar): 40
+
+=== 2 · VERLAESSLICHKEIT (je Haelfte mind. 4 Jahre) ===
+gerade/ungerade Jahre (Messrauschen): rho 0.78  [0.75; 0.80]  n=1218  -> TRAEGT
+    Beschreibt die Kennzahl die Vergangenheit sauber?
+alt/neu Haelfte (Bestaendigkeit)     : rho 0.46  [0.41; 0.50]  n=1218  -> TRAEGT
+    Sagt Vergangenheit etwas ueber die Zukunft?
+
+=== 3 · TRAEGT DIE ACHSE MEHR ALS DIE BRANCHE? ===
+  Industrials             rho 0.43  n=245
+  Technology              rho 0.48  n=232
+  Healthcare              rho 0.42  n=186
+  Consumer Cyclical       rho 0.28  n=161
+  Energy                  rho 0.25  n=85
+  Consumer Defensive      rho 0.37  n=85
+  Basic Materials         rho 0.36  n=82
+  Utilities               rho 0.51  n=53
+  Communication Services  rho 0.27  n=44
+  --------------------------------------------
+  INNERHALB der Branchen  rho 0.39  n=1173 (nach Groesse gewichtet)
+  Bricht dieser Wert gegenueber dem Gesamtuniversum ein, misst die Achse Branche, nicht Firma.
+
+=== 4 · IST EIN BOARD HOMOGEN GENUG? ===
+Board                     Namen   hat Achse   rho     scharfschalten?
+  Industrials              2721         9 %   0.43   nein — Abdeckung
+  Technology               2091        13 %   0.48   nein — Abdeckung
+  Consumer Cyclical        1521        12 %   0.28   nein — Abdeckung
+  Healthcare               1399        16 %   0.42   nein — Abdeckung
+  Basic Materials          1295         7 %   0.36   nein — Abdeckung
+  Consumer Defensive        806        11 %   0.37   nein — Abdeckung
+  Financial Services        717         4 %     —   nein — Abdeckung
+  Real Estate               613         3 %     —   nein — Abdeckung
+  Energy                    533        18 %   0.25   nein — Abdeckung
+  Utilities                 498        11 %   0.51   nein — Abdeckung
+  Communication Services    391        12 %   0.27   nein — Abdeckung
+  ----------------------------------------------------------------
+  reif zum Scharfschalten: 0 Boards  -> W_ROIC_STABILITY bleibt 0
+
+=== 5 · MASSSTAB (Urteils-Revision vom 28.07.) ===
+Scharfschalten von W_ROIC_STABILITY verlangt JE BOARD BEIDES:
+  (a) >= 80 % der Board-Mitglieder tragen die Achse  (Homogenitaet)
+  (b) das Board-eigene rho >= 0,35                   (Verlaesslichkeit)
+Die Verlaesslichkeit ist global belegt (rho 0,47 [0,42; 0,52]) — sie ist nicht
+mehr der Blocker. Der Blocker ist (a): kein Board kommt heute ueber ~52 %.
