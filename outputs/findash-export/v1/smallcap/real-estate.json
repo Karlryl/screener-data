@@ -1,6 +1,6 @@
 {
   "schema": "findash-export/v1",
-  "generated_at": "2026-12-31T11:06:11.832Z",
+  "generated_at": "2027-01-01T16:48:38.330Z",
   "branch": "real-estate",
   "boardStatus": "diagnostic",
   "coverage": {
@@ -8,12 +8,12 @@
     "degraded": false,
     "blocked": false,
     "coverage_pct": 91.7,
-    "generated_at": "2026-12-31T10:40:42.436Z",
-    "honest_coverage_pct": 98.3,
-    "n_addressable": 16209,
-    "n_ok": 15930,
-    "n_total": 17363,
-    "n_failed": 78,
+    "generated_at": "2027-01-01T16:24:54.951Z",
+    "honest_coverage_pct": 98,
+    "n_addressable": 16230,
+    "n_ok": 15902,
+    "n_total": 17343,
+    "n_failed": 80,
     "reporting_ccy_held": [
       {
         "ticker": "PSQL",
@@ -51,9 +51,9 @@
       "country": "United States",
       "region": "North America",
       "sector": "Real Estate",
-      "marketCap": 590737216,
+      "marketCap": 572024576,
       "phase": "unprofitable",
-      "mcapBand": "mega",
+      "mcapBand": "large",
       "mcapKlasse": "small",
       "ipoRecency": "recent",
       "profitTier": "kurz-vor-profitabel",
@@ -169,143 +169,6 @@
       "rank": 2,
       "rankGrund": null,
       "rankGrundShadow": null,
-      "ticker": "PINE",
-      "score": 72.3,
-      "scoreCycleLegacy": 72.3,
-      "track": "profitable",
-      "lamps": [
-        "lowRoic"
-      ],
-      "overview": {
-        "kind": "gp",
-        "value": 0.46,
-        "companion": 114.3
-      },
-      "name": "Alpine Income Property Trust, Inc.",
-      "country": "United States",
-      "region": "North America",
-      "sector": "Real Estate",
-      "marketCap": 302659072,
-      "phase": "established",
-      "mcapBand": "micro",
-      "mcapKlasse": "small",
-      "ipoRecency": "growth",
-      "profitTier": "langfristig-profitabel",
-      "ipoYear": 2019,
-      "coverageAxes": "7/7",
-      "coverageWeight": 1,
-      "cohortN": 17,
-      "cohortFallback": false,
-      "scoreBase": 74.9,
-      "scoreShrunk": 72.3,
-      "factors": {
-        "burn": 1,
-        "growth": 1,
-        "cycle": 1,
-        "cycleLegacy": 1
-      },
-      "axisBreakdown": [
-        {
-          "key": "revGrowthLevel",
-          "pct": 96.9,
-          "weight": 1.3
-        },
-        {
-          "key": "revAcceleration",
-          "pct": 53.1,
-          "weight": 0.6
-        },
-        {
-          "key": "gpGrowth",
-          "pct": 76.7,
-          "weight": 1.5
-        },
-        {
-          "key": "ruleOfX",
-          "pct": 93.8,
-          "weight": 1.6
-        },
-        {
-          "key": "marginTrajectory",
-          "pct": 96.9,
-          "weight": 0.8
-        },
-        {
-          "key": "capitalEfficiency",
-          "pct": 27.3,
-          "weight": 1.6
-        },
-        {
-          "key": "dilution",
-          "pct": 85,
-          "weight": 1
-        }
-      ],
-      "revGrowthYoYPct": 40.493030282222065,
-      "profitStreak": null,
-      "einmalertragPrognose": null,
-      "einmalertragBewertbarkeit": null,
-      "shareDilution": null,
-      "ath": null,
-      "athReason": "not-seeded",
-      "price12m": {
-        "fromDate": "2025-12-30",
-        "fromClose": 15.7041,
-        "toDate": "2026-12-30",
-        "toClose": 16.66,
-        "changePct": 6.1,
-        "source": "yahoo-price-store"
-      },
-      "fcfMarginPct": 21.1,
-      "fcfMarginSource": "sec-ttm",
-      "fcfMarginPeriodEnd": "2026-09-30",
-      "qPunkte": 5,
-      "qSpanTage": 365,
-      "marketCapCurrency": "USD",
-      "tradingFxRateApplied": null,
-      "revGrowthBasis": "quarter",
-      "revGrowthPeriodEnd": "2026-09-30",
-      "revGrowthPriorPeriodEnd": "2025-09-30",
-      "revGrowthSourcePeriodEnd": "2026-09-30",
-      "revGrowthSourcePriorPeriodEnd": "2025-09-30",
-      "revAccelerationBasis": {
-        "basis": "year",
-        "quarterComparisons": 1,
-        "newestQuarterStale": false
-      },
-      "overviewPeriod": {
-        "basis": "quarter",
-        "periodEnd": "2026-09-30",
-        "priorPeriodEnd": "2025-09-30",
-        "reason": null
-      },
-      "revGrowthYoYPctLegacy": null,
-      "revGrowthBasisLegacy": null,
-      "revGrowthPeriodEndLegacy": null,
-      "revGrowthPriorPeriodEndLegacy": null,
-      "overviewValueLegacy": null,
-      "overviewPeriodLegacy": null,
-      "g31Hinweis": null,
-      "g31Shadow": {
-        "v1": {
-          "pct": 40.493030282222065,
-          "basis": "quarter",
-          "periodEnd": "2026-09-30"
-        }
-      },
-      "g31OverviewShadow": {
-        "value": 0.4603106125970664,
-        "period": {
-          "basis": "quarter",
-          "periodEnd": "2026-09-30"
-        }
-      },
-      "newerPeriod": null
-    },
-    {
-      "rank": 3,
-      "rankGrund": null,
-      "rankGrundShadow": null,
       "ticker": "UHT",
       "score": 54.2,
       "scoreCycleLegacy": 54.2,
@@ -320,7 +183,7 @@
       "country": "United States",
       "region": "North America",
       "sector": "Real Estate",
-      "marketCap": 529161152,
+      "marketCap": 510813568,
       "phase": "established",
       "mcapBand": "large",
       "mcapKlasse": "small",
@@ -432,7 +295,7 @@
       "newerPeriod": null
     },
     {
-      "rank": 4,
+      "rank": 3,
       "rankGrund": null,
       "rankGrundShadow": null,
       "ticker": "XRN",
@@ -457,7 +320,7 @@
       "country": "United States",
       "region": "North America",
       "sector": "Real Estate",
-      "marketCap": 559419072,
+      "marketCap": 536526496,
       "phase": "established",
       "mcapBand": "large",
       "mcapKlasse": "small",
@@ -519,7 +382,7 @@
       "einmalertragBewertbarkeit": null,
       "shareDilution": {
         "ratePct": 12.5,
-        "pctl": 0.929
+        "pctl": 0.923
       },
       "ath": null,
       "athReason": "not-seeded",
@@ -572,7 +435,7 @@
       "newerPeriod": null
     },
     {
-      "rank": 5,
+      "rank": 4,
       "rankGrund": null,
       "rankGrundShadow": null,
       "ticker": "OLP",
@@ -592,7 +455,7 @@
       "country": "United States",
       "region": "North America",
       "sector": "Real Estate",
-      "marketCap": 458916032,
+      "marketCap": 450285760,
       "phase": "established",
       "mcapBand": "mid",
       "mcapKlasse": "small",
@@ -656,11 +519,11 @@
       "ath": null,
       "athReason": "not-seeded",
       "price12m": {
-        "fromDate": "2025-12-30",
-        "fromClose": 18.7639,
-        "toDate": "2026-12-30",
-        "toClose": 21.11,
-        "changePct": 12.5,
+        "fromDate": "2025-12-31",
+        "fromClose": 18.7086,
+        "toDate": "2026-12-31",
+        "toClose": 20.87,
+        "changePct": 11.6,
         "source": "yahoo-price-store"
       },
       "fcfMarginPct": 34.1,
@@ -710,7 +573,7 @@
       "newerPeriod": null
     },
     {
-      "rank": 6,
+      "rank": 5,
       "rankGrund": null,
       "rankGrundShadow": null,
       "ticker": "GOOD",
@@ -731,7 +594,7 @@
       "country": "United States",
       "region": "North America",
       "sector": "Real Estate",
-      "marketCap": 434122368,
+      "marketCap": 419912960,
       "phase": "established",
       "mcapBand": "mid",
       "mcapKlasse": "small",
@@ -793,16 +656,16 @@
       "einmalertragBewertbarkeit": null,
       "shareDilution": {
         "ratePct": 9.2,
-        "pctl": 0.786
+        "pctl": 0.769
       },
       "ath": null,
       "athReason": "not-seeded",
       "price12m": {
-        "fromDate": "2025-12-30",
-        "fromClose": 9.62483,
-        "toDate": "2026-12-30",
-        "toClose": 8.62,
-        "changePct": -10.4,
+        "fromDate": "2025-12-31",
+        "fromClose": 9.61582,
+        "toDate": "2026-12-31",
+        "toClose": 8.57,
+        "changePct": -10.9,
         "source": "yahoo-price-store"
       },
       "fcfMarginPct": 42,
@@ -852,7 +715,7 @@
       "newerPeriod": null
     },
     {
-      "rank": 7,
+      "rank": 6,
       "rankGrund": null,
       "rankGrundShadow": null,
       "ticker": "REAX",
@@ -873,9 +736,9 @@
       "country": "United States",
       "region": "North America",
       "sector": "Real Estate",
-      "marketCap": 349768000,
+      "marketCap": 337438880,
       "phase": "unprofitable",
-      "mcapBand": "small",
+      "mcapBand": "micro",
       "mcapKlasse": "small",
       "ipoRecency": "recent",
       "profitTier": "nicht-profitabel",
@@ -985,7 +848,7 @@
       "newerPeriod": null
     },
     {
-      "rank": 8,
+      "rank": 7,
       "rankGrund": null,
       "rankGrundShadow": null,
       "ticker": "ILPT",
@@ -1006,9 +869,9 @@
       "country": "United States",
       "region": "North America",
       "sector": "Real Estate",
-      "marketCap": 424001312,
+      "marketCap": 402566848,
       "phase": "established",
-      "mcapBand": "mid",
+      "mcapBand": "small",
       "mcapKlasse": "small",
       "ipoRecency": "growth",
       "profitTier": "langfristig-profitabel",
@@ -1070,11 +933,11 @@
       "ath": null,
       "athReason": "not-seeded",
       "price12m": {
-        "fromDate": "2025-12-30",
-        "fromClose": 5.29712,
-        "toDate": "2026-12-30",
-        "toClose": 6.05,
-        "changePct": 14.2,
+        "fromDate": "2025-12-31",
+        "fromClose": 5.3067,
+        "toDate": "2026-12-31",
+        "toClose": 6.01,
+        "changePct": 13.3,
         "source": "yahoo-price-store"
       },
       "fcfMarginReason": "stale",
@@ -1122,7 +985,7 @@
       "newerPeriod": null
     },
     {
-      "rank": 9,
+      "rank": 8,
       "rankGrund": null,
       "rankGrundShadow": null,
       "ticker": "AHRT",
@@ -1144,9 +1007,9 @@
       "country": "United States",
       "region": "North America",
       "sector": "Real Estate",
-      "marketCap": 579464704,
+      "marketCap": 546162112,
       "phase": "established",
-      "mcapBand": "mega",
+      "mcapBand": "large",
       "mcapKlasse": "small",
       "ipoRecency": "seasoned",
       "profitTier": "langfristig-profitabel",
@@ -1206,7 +1069,7 @@
       "einmalertragBewertbarkeit": "zuWenigQuartale",
       "shareDilution": {
         "ratePct": 10.3,
-        "pctl": 0.857
+        "pctl": 0.846
       },
       "ath": null,
       "athReason": "not-seeded",
@@ -1259,7 +1122,7 @@
       "newerPeriod": null
     },
     {
-      "rank": 10,
+      "rank": 9,
       "rankGrund": null,
       "rankGrundShadow": null,
       "ticker": "AGNT",
@@ -1280,7 +1143,7 @@
       "country": "United States",
       "region": "North America",
       "sector": "Real Estate",
-      "marketCap": 388725056,
+      "marketCap": 378842240,
       "phase": "unprofitable",
       "mcapBand": "small",
       "mcapKlasse": "small",
@@ -1392,7 +1255,7 @@
       "newerPeriod": null
     },
     {
-      "rank": 11,
+      "rank": 10,
       "rankGrund": null,
       "rankGrundShadow": null,
       "ticker": "FRPH",
@@ -1412,9 +1275,9 @@
       "country": "United States",
       "region": "North America",
       "sector": "Real Estate",
-      "marketCap": 355570304,
+      "marketCap": 332531168,
       "phase": "established",
-      "mcapBand": "small",
+      "mcapBand": "micro",
       "mcapKlasse": "small",
       "ipoRecency": "veteran",
       "profitTier": "langfristig-profitabel",
@@ -1476,11 +1339,11 @@
       "ath": null,
       "athReason": "not-seeded",
       "price12m": {
-        "fromDate": "2025-12-30",
-        "fromClose": 22.83,
-        "toDate": "2026-12-30",
-        "toClose": 18.56,
-        "changePct": -18.7,
+        "fromDate": "2025-12-31",
+        "fromClose": 22.79,
+        "toDate": "2026-12-31",
+        "toClose": 17.32,
+        "changePct": -24,
         "source": "yahoo-price-store"
       },
       "fcfMarginReason": "untrusted",
@@ -1528,7 +1391,7 @@
       "newerPeriod": null
     },
     {
-      "rank": 12,
+      "rank": 11,
       "rankGrund": null,
       "rankGrundShadow": null,
       "ticker": "FPI",
@@ -1548,9 +1411,9 @@
       "country": "United States",
       "region": "North America",
       "sector": "Real Estate",
-      "marketCap": 410030880,
+      "marketCap": 398194944,
       "phase": "established",
-      "mcapBand": "mid",
+      "mcapBand": "small",
       "mcapKlasse": "small",
       "ipoRecency": "seasoned",
       "profitTier": "langfristig-profitabel",
@@ -1660,7 +1523,7 @@
       "newerPeriod": null
     },
     {
-      "rank": 13,
+      "rank": 12,
       "rankGrund": null,
       "rankGrundShadow": null,
       "ticker": "TCI",
@@ -1688,7 +1551,7 @@
       "country": "United States",
       "region": "North America",
       "sector": "Real Estate",
-      "marketCap": 397723840,
+      "marketCap": 380088160,
       "phase": "unprofitable",
       "mcapBand": "small",
       "mcapKlasse": "small",
