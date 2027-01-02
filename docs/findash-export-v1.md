@@ -588,6 +588,8 @@ Diese Pfade sind **bewusst ausserhalb** von `outputs/findash-export/v1/`: sie fo
 | `outputs/board-history/index.json` | abgeleitet | `daily-pull.yml`, scoring-Job, Schritt „Publish board-history vintages…" | ~1 KB |
 | `outputs/board-history/<YYYY-MM-DD>/<board>.json` | `board-history/<datum>/` | dito | ~0,25 MB je Vintage |
 
+**`earnings-calendar.json`** is `{ticker: {date, pulledAt, estimate?}}`. `estimate` (since 02.01.2027) is Yahoo's `isEarningsDateEstimate` for exactly this `date`: `true` = estimated by Yahoo, `false` = announced by the company, missing = unknown (an entry not renewed since, or Yahoo sent no mark). `pulledAt` is the day Yahoo last confirmed the entry; an entry Yahoo did not answer keeps its old day.
+
 **`index.json`** (`schema: board-history-publish/v1`) listet `vintages: [{ date, files: [...] }]`, aelteste zuerst. Ueber HTTP gibt es kein `readdir` — ohne diese Liste findet ein Konsument die Vintages nicht.
 
 **Warum nur ein Ausschnitt** (`scripts/stage-public-data.js`): das ganze `board-history/` sind 95 MB, zwei volle Vintages 27 MB. Publiziert werden (1) nur die **2 juengsten** Vintages — findashs `computeMovement()` nimmt `vintages.slice(-2)`, aeltere liest es nie; (2) nur Dateien **mit `cohort`** — die Sidecars `calibration.json`/`regime.json` erkennt findash ohnehin inhaltsbasiert als Nicht-Board; (3) je Zeile nur **`rank`/`ticker`/`score`** — mehr liest die Bewegungs-Anzeige nicht (`score` bleibt, weil ihre Zeilen-Pruefung den anwesenden Schluessel verlangt). Ergebnis: **0,5 MB statt 27 MB**, bei unveraenderter Dateiform (`cohort.profitable` / `cohort.unprofitable`).
