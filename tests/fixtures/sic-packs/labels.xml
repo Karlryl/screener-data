@@ -1,0 +1,11 @@
+<linkbase>
+<link:loc xlink:type="locator" xlink:label="loc_eqix_RecurringRevenuesMember" xlink:href="eqix-20251231.xsd#eqix_RecurringRevenuesMember"/>
+<link:loc xlink:type="locator" xlink:label="loc_eqix_ColocationMember" xlink:href="eqix-20251231.xsd#eqix_ColocationMember"/>
+<link:loc xlink:type="locator" xlink:label="loc_eqix_AmericasSegmentMember" xlink:href="eqix-20251231.xsd#eqix_AmericasSegmentMember"/>
+<link:labelArc xlink:arcrole="http://www.xbrl.org/2003/arcrole/concept-label" xlink:from="loc_eqix_RecurringRevenuesMember" xlink:to="lab_eqix_RecurringRevenuesMember" xlink:type="arc" order="1"/>
+<link:labelArc xlink:arcrole="http://www.xbrl.org/2003/arcrole/concept-label" xlink:from="loc_eqix_ColocationMember" xlink:to="lab_eqix_ColocationMember" xlink:type="arc" order="1"/>
+<link:labelArc xlink:arcrole="http://www.xbrl.org/2003/arcrole/concept-label" xlink:from="loc_eqix_AmericasSegmentMember" xlink:to="lab_eqix_AmericasSegmentMember" xlink:type="arc" order="1"/>
+<link:label id="lab_eqix_RecurringRevenuesMember_label_en-US" xlink:label="lab_eqix_RecurringRevenuesMember" xlink:role="http://www.xbrl.org/2003/role/label" xlink:type="resource" xml:lang="en-US">Recurring Revenues [Member]</link:label>
+<link:label id="lab_eqix_ColocationMember_label_en-US" xlink:label="lab_eqix_ColocationMember" xlink:role="http://www.xbrl.org/2003/role/label" xlink:type="resource" xml:lang="en-US">Co-Location [Member]</link:label>
+<link:label id="lab_eqix_AmericasSegmentMember_label_en-US" xlink:label="lab_eqix_AmericasSegmentMember" xlink:role="http://www.xbrl.org/2003/role/label" xlink:type="resource" xml:lang="en-US">Americas Segment [Member]</link:label>
+</linkbase>
