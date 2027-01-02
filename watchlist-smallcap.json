@@ -8,7 +8,7 @@
     "source": "NASDAQ-Trader nasdaqlisted+otherlisted (full US listing) + Batch-MCap-Vorfilter",
     "note": "Operating-Filterung (R1-R6-artig) erfolgt zur Score-Zeit via smallcapRoute, nicht hier.",
     "builtAt": "2026-07-22T13:08:04.551Z",
-    "count": 500,
+    "count": 498,
     "partial": false
   },
   "stocks": [
@@ -3995,50 +3995,19 @@
       "marketCapUsd": 479297216,
       "added_via": "smallcap-refill",
       "added_at": "2026-12-29T14:49:41.137Z"
-    },
+    }
+  ],
+  "lastReconcile": "2027-01-02T13:20:48.656Z",
+  "lastReconcileRemoved": [
     {
       "ticker": "KEYY",
-      "yahoo_symbol": "KEYY",
-      "name": "Keystone Acquisition Corp. - Class A Ordinary Shares",
-      "marketCapUsd": 384100000,
-      "added_via": "smallcap-refill",
-      "added_at": "2026-12-29T14:49:41.137Z"
+      "grund": "nicht-operativ",
+      "mcap": 384483296
     },
     {
       "ticker": "PMTR",
-      "yahoo_symbol": "PMTR",
-      "name": "Perimeter Acquisition Corp. I - Class A Ordinary Shares",
-      "marketCapUsd": 325517280,
-      "added_via": "smallcap-refill",
-      "added_at": "2026-12-29T14:49:41.137Z"
-    }
-  ],
-  "lastReconcile": "2026-12-26T12:44:54.276Z",
-  "lastReconcileRemoved": [
-    {
-      "ticker": "AIO",
-      "grund": "band-austritt-oben",
-      "mcap": 804151616
-    },
-    {
-      "ticker": "BCSS",
       "grund": "nicht-operativ",
-      "mcap": 602688000
-    },
-    {
-      "ticker": "KRSP",
-      "grund": "nicht-operativ",
-      "mcap": 474746816
-    },
-    {
-      "ticker": "DBCA",
-      "grund": "nicht-operativ",
-      "mcap": 439204992
-    },
-    {
-      "ticker": "OBA",
-      "grund": "nicht-operativ",
-      "mcap": 331113760
+      "mcap": 325517280
     }
   ],
   "lastRefill": "2026-12-29T14:49:41.137Z",
