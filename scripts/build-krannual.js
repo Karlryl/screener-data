@@ -25,6 +25,7 @@ const OUT = path.join(ROOT, 'external-data', 'kr-secannual.json');
 // truncated kr-secannual.json). Same fix build-secannual.js already uses (Tag 189/BH-010).
 const { writeFileAtomic } = require(path.join(ROOT, 'lib/atomic-write.js'));
 const { readJsonExistingOrThrow, FEHLT } = require(path.join(ROOT, 'lib/read-json.js'));
+const { redactKey } = require(path.join(ROOT, 'lib/kr-dart-quarters.js'));
 function loadKey() {
   if (process.env.OPENDART_KEY) return process.env.OPENDART_KEY;
   try { return (fs.readFileSync(path.join(ROOT, '.env'), 'utf8').match(/OPENDART_KEY=(\w+)/) || [])[1]; }
@@ -168,6 +169,7 @@ async function main(opts = {}) {
   const holen = opts.getJSON || getJSON;
   const outPfad = opts.out || OUT;
   const KEY = loadKey();
+  const safe = (value) => redactKey(value, KEY);
   if (!KEY) { console.error('build-krannual: kein OPENDART_KEY (process.env oder .env)'); process.exit(1); }
   const vorher = readJsonExistingOrThrow(outPfad);
   const out = vorher === FEHLT ? {} : vorher;
@@ -182,7 +184,7 @@ async function main(opts = {}) {
     for (const yr of YEARS) {
       const u = `https://opendart.fss.or.kr/api/fnlttSinglAcntAll.json?crtfc_key=${KEY}`
         + `&corp_code=${corp}&bsns_year=${yr}&reprt_code=11011&fs_div=CFS`;
-      let j; try { j = await holen(u); } catch (e) { jahresFehler++; console.warn(`${tk} ${yr}: Abruf fehlgeschlagen (${e.message})`); continue; }
+      let j; try { j = await holen(u); } catch (e) { jahresFehler++; console.warn(`${tk} ${yr}: Abruf fehlgeschlagen (${safe(e && e.message)})`); continue; }
       // R609-2: NUR '013' (keine Daten fuer dieses Geschaeftsjahr) ist ein legitimer Skip.
       // Vorher galt JEDER Nicht-000-Status als Skip — 020 (Rate-Limit/Tageskontingent),
       // 800 (Wartung) und 010 (ungueltiger Key) liefen damit als "der Ticker hat dieses
@@ -194,8 +196,8 @@ async function main(opts = {}) {
       if (j.status === '013') continue;
       if (j.status !== '000' || !Array.isArray(j.list)) {
         jahresFehler++;
-        console.warn(`${tk} ${yr}: OpenDART-Status ${j.status || '<keiner>'}`
-          + (j.message ? ` (${j.message})` : '') + ' — kein legitimer Jahres-Skip');
+        console.warn(`${tk} ${yr}: OpenDART-Status ${safe(j.status || '<keiner>')}`
+          + (j.message ? ` (${safe(j.message)})` : '') + ' — kein legitimer Jahres-Skip');
         continue;
       }
       for (const [feld, def] of Object.entries(KR_FELDER)) {
@@ -210,7 +212,7 @@ async function main(opts = {}) {
       // Das ist ein AUSGEWIESENER Wert, keine Herleitung.
       const uAk = `https://opendart.fss.or.kr/api/stockTotqySttus.json?crtfc_key=${KEY}`
         + `&corp_code=${corp}&bsns_year=${yr}&reprt_code=11011`;
-      let ja; try { ja = await holen(uAk); } catch (e) { jahresFehler++; console.warn(`${tk} ${yr}: Aktienzahl-Abruf fehlgeschlagen (${e.message})`); continue; }
+      let ja; try { ja = await holen(uAk); } catch (e) { jahresFehler++; console.warn(`${tk} ${yr}: Aktienzahl-Abruf fehlgeschlagen (${safe(e && e.message)})`); continue; }
       if (ja.status === '000' && Array.isArray(ja.list)) {
         // '합계' = Summe ueber alle Aktiengattungen; faellt sie aus, '보통주' (Stammaktien).
         const z = ja.list.find((x) => x.se === '합계') || ja.list.find((x) => x.se === '보통주');
@@ -218,8 +220,8 @@ async function main(opts = {}) {
         if (Number.isFinite(n)) proFeld.annualShares[yr] = n;
       } else if (ja.status !== '013') {
         jahresFehler++;
-        console.warn(`${tk} ${yr}: stockTotqySttus-Status ${ja.status || '<keiner>'}`
-          + (ja.message ? ` (${ja.message})` : '') + ' — kein legitimer Jahres-Skip');
+        console.warn(`${tk} ${yr}: stockTotqySttus-Status ${safe(ja.status || '<keiner>')}`
+          + (ja.message ? ` (${safe(ja.message)})` : '') + ' — kein legitimer Jahres-Skip');
       }
     }
     const serien = buildSeriesN(proFeld, YEARS);
@@ -266,7 +268,7 @@ async function main(opts = {}) {
     }
   }
   writeFileAtomic(outPfad, JSON.stringify(out, null, 1));
-  console.log(`geschrieben: ${outPfad} (${Object.keys(out).length} Namen)`);
+  console.log(`geschrieben: ${safe(outPfad)} (${Object.keys(out).length} Namen)`);
   // Erst schreiben (der Merge erhaelt den Altbestand), dann rot werden: ein stiller Exit 0
   // ueber einem halb abgerufenen Lauf ist genau der Befund.
   if (unvollstaendig.length) {
@@ -274,6 +276,6 @@ async function main(opts = {}) {
       + ' (Altbestand erhalten, aber der Lauf hat NICHT aktualisiert)');
   }
 }
-if (require.main === module) main().catch((e) => { console.error('::error::' + e.message); process.exit(1); });
+if (require.main === module) main().catch((e) => { console.error('::error::' + redactKey(e && e.message, loadKey())); process.exit(1); });
 
 module.exports = { numOf, buildSeries, buildSeriesN, yearsFor, main, pick, KR, KR_FELDER, KR_OHNE_STANDARDKONTEN };
