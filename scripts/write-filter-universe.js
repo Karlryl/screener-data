@@ -5,8 +5,9 @@
 const fs = require('node:fs');
 const path = require('node:path');
 const { writeJsonAtomic } = require('../lib/atomic-write.js');
+const { fileMark, officialOnly, namesOnly, sourceText, NO_OFFICIAL } = require('../lib/official-only.js');
 const { isMetadataSnapshot } = require('../lib/snapshot-fs.js');
-const { prepareSnapshot } = require('../lib/yahoo-q4-known-cases.js');
+const { prepareSnapshot, reportFinancial } = require('../lib/yahoo-q4-known-cases.js');
 const { correctedBelowFloor, table: marketCapCases, priceAge, STALE_PRICE_SOURCE, STALE_PRICE_RETURN, STALE_PRICE_WEEKDAYS } = require('../lib/market-cap-guard.js');
 const { norm, metricVal } = require('../src/scoring/snapshot.js');
 const { annualPeriodEnds, staleReason, _tagesnummer, dataDay } = require('../lib/annual-pairs.js');
@@ -45,9 +46,11 @@ const ATH_RESEED = 'Abstand zum Allzeithoch wird nicht gezeigt, weil die alten K
 const { evProof, evUntested, evImpossible } = require('../lib/ev-proof.js');
 const { loadContradictedHighs, highOlderThanPrice, HIGH_CONTRADICTED, HIGH_OLDER } = require('../lib/high52-check.js'); // interim until PR #264
 const { splitBasisGaps, splitGapKey } = require('../lib/split-basis.js');
-const ROW_KEYS = 't n b sc rk c rg s mc g g3 ps evs pe peSt fpe dy dySt po roe fcf fp fq r40 gm d52 ath asOf aus np evsSt'.split(' ');
+const ROW_KEYS = 't n b sc rk c rg s mc g g3 ps evs pe peSt fpe dy dySt po roe fcf fp fq r40 gm d52 ath asOf aus np evsSt zb g3b dyb'.split(' ');
 const NUMBER_KEYS = 'sc rk mc g g3 ps evs pe fpe dy po roe fcf r40 gm d52 ath'.split(' ');
-const STRING_KEYS = 'n b c rg s asOf fp fq'.split(' ');
+const STRING_KEYS = 'n b c rg s asOf fp fq zb g3b dyb'.split(' ');
+const { RATE_FIELDS } = require('../lib/high52-check.js'); // on its own line: the import above changes with every rule on the high
+const TWELVE_MONTHS = ['ps', 'evs', 'pe', 'gm', 'r40', 'fcf'];
 const finite = Number.isFinite;
 const round = v => {
   if (!finite(v)) return null;
@@ -100,6 +103,17 @@ function growth3(snapshot) {
   if (!ends[0] || !ends[3] || Math.abs(days - 3 * 365) > 30) return null;
   if (staleReason('year', ends[0])) return null; // P286: same limit as the shown annual figure
   return revenue[0] > 0 && revenue[3] > 0 ? round((Math.cbrt(revenue[0] / revenue[3]) - 1) * 100) : null;
+}
+
+/**
+ * The period behind the figures of a row, only in a run on official figures: zb the end of the twelve months of TWELVE_MONTHS, g3b the end
+ * of the newest year in the three-year growth, dyb the end of the twelve months of dividends. Called last, when every hold has acted.
+ */
+function periodsOf(row, snapshot) {
+  if (!officialOnly()) return {};
+  const shown = (k) => row[k] !== null && row[k] !== undefined, day = (d) => (typeof d === 'string' ? d.slice(0, 10) : null);
+  return { zb: TWELVE_MONTHS.some(shown) || row.peSt === 'verlust' ? day(snapshot.meta?.mostRecentQuarter) : null, g3b: shown('g3') ? day(annualPeriodEnds(snapshot, 'annualRev')[0]) : null,
+    dyb: shown('dy') ? day(snapshot.metrics?.dividendYield?.periodEnd) : null };
 }
 
 /**
@@ -300,10 +314,10 @@ function withholdWithdrawn(row) {
 
 /**
  * Join every supplied snapshot with detached official board and exclusion records.
- * @param {object} input Prepared snapshots, board map, exclusion map, ATH entries, frozen OTC closes, tickers with a contradicted 52-week high and generation.
+ * @param {object} input Prepared snapshots, board map, exclusion map, ATH entries, frozen OTC closes, tickers with a contradicted 52-week high, split reasons of rows without a rate and generation.
  * @returns {object} Compact v1 envelope; no score, input or board is mutated.
  */
-function buildUniverse({ snapshots, boards = new Map(), excluded = new Map(), athEntries = {}, frozenCloses = new Map(), contradictedHighs = new Set(), generatedAt }) {
+function buildUniverse({ snapshots, boards = new Map(), excluded = new Map(), noGrowth = new Set(), athEntries = {}, frozenCloses = new Map(), contradictedHighs = new Set(), splitGapsOf = new Map(), generatedAt }) {
   if (!text(generatedAt) || !finite(Date.parse(generatedAt))) throw new Error('Invalid generation');
   const eligible = new Set(snapshots.filter(s => usableRule40(s, generatedAt)));
   const bounds = eligible.size >= r40.MIN_WINSOR_SAMPLE
@@ -328,7 +342,7 @@ function buildUniverse({ snapshots, boards = new Map(), excluded = new Map(), at
       aus.push(routing.reason || routing.action);
     }
     if (meta.marketCapReason && (!board || !finite(snapshot.marketCap?.value))) aus.push(meta.marketCapReason);
-    if (r40.datenSuspekt(snapshot)) aus.push('data-suspect');
+    if (!aus.includes(NO_OFFICIAL) && r40.datenSuspekt(snapshot)) aus.push('data-suspect');
     // P290: a marked row with a rank stays visible only while the listing it points at holds none in this feed (fallback, home
     // listing older), since nothing replaces it then. With an open home both rows keep their rank (AERO, AERO.MX).
     if (board?.dupIssuer && (!Number.isInteger(board.rank) || Number.isInteger(boards.get(board.dupIssuer.of)?.row?.rank))) aus.push('dup-issuer');
@@ -343,14 +357,14 @@ function buildUniverse({ snapshots, boards = new Map(), excluded = new Map(), at
     const evsCurrency = sales.evs !== null && evInReportingCurrency(snapshot);
     if (evsCurrency) aus.push('evs-waehrung');
     // 25.12.2026 (lib/ev-proof.js): two close currencies, where the pull tests no reading: confirmed by the firm's own figures or empty.
-    const evsProof = sales.evs !== null && !evsCurrency && evUntested(snapshot) ? evProof(snapshot) : null;
+    const evsProof = !officialOnly() && sales.evs !== null && !evsCurrency && evUntested(snapshot) ? evProof(snapshot) : null;
     const evsBad = sales.evs !== null && !evsCurrency && (evsProof === 'off' || evImpossible(snapshot) || (evsProof === null && evImplausible(snapshot)));
     if (evsBad) aus.push('evs-implausible');
     if (evsProof === 'open' && !evsBad) aus.push(EV_UNPROVABLE);
     // The pull found no reading that fits the definition and left the ratio empty: the field keeps its reason.
     if (meta.evCurrencyReading === 'withheld') aus.push('evs-waehrung');
     // 29.12.2026 (lib/split-basis.js): after a split of the hand table a figure per old share stays empty with its reason.
-    const splitGaps = splitBasisGaps(snapshot);
+    const splitGaps = splitGapsOf.get(ticker) ?? splitBasisGaps(snapshot);
     if (splitGaps.sales && sales.ps === null && sales.evs === null && !sales.reason) aus.push(splitGaps.sales);
     const perShare = (key, value) => {
       if (value === null || value === undefined || !splitGaps[key]) return value;
@@ -396,7 +410,7 @@ function buildUniverse({ snapshots, boards = new Map(), excluded = new Map(), at
     // because its stalePriceHold is never cleared while its market cap stays empty.
     const kursAlt = snapshot.marketCap?.source === STALE_PRICE_SOURCE || (snapshot.marketCap?.source === 'class-sum' && !!meta.stalePriceHold && !finite(snapshot.marketCap?.value));
     // Short on purpose: about 2,100 such hints on 03.11. sit in a file with a 6 MB ceiling (5.6 MB before them).
-    const meldung = meta.stalePriceHold?.priceDay ? `die Kursmeldung von Yahoo vom ${meta.stalePriceHold.priceDay.split('-').reverse().join('.')}` : 'die Kursmeldung von Yahoo';
+    const meldung = sourceText(meta.stalePriceHold?.priceDay ? `die Kursmeldung von Yahoo vom ${meta.stalePriceHold.priceDay.split('-').reverse().join('.')}` : 'die Kursmeldung von Yahoo');
     const zeige = (label, value) => {
       if (!kursAlt || value === null || value === undefined) return value;
       aus.push(`${label} wird nicht gezeigt, ${meldung} ist zu alt.`);
@@ -436,9 +450,10 @@ function buildUniverse({ snapshots, boards = new Map(), excluded = new Map(), at
       c: text(board?.country ?? geo.country), rg: text(board?.region ?? geo.region), s: text(board?.sector ?? meta.sector),
       mc: meta.marketCapReason || marketCapCases[ticker] ? (finite(snapshot.marketCap?.value) ? round(snapshot.marketCap.value) : null) : board ? (finite(board.marketCap) ? board.marketCap : null)
         : (beurteileWaehrungsbeleg(meta).ok ? round(snapshot.marketCap?.value) : null),
-      g, g3,
+      // No proven growth, no growth over three years either: the same revenue rows stand behind both (official figures only).
+      g, g3: noGrowth.has(ticker) ? null : g3,
       ps: sales.ps, evs: evsCurrency || evsBad || evsProof === 'open' ? null : sales.evs,
-      ...(peShown => ({ pe: peShown, peSt: mixed ? 'waehrung' : peShown !== null ? 'vorhanden' : finite(netIncome) && netIncome < 0 && !explained('pe') ? 'verlust' : 'unbekannt' }))(zeige('P/E', pe)),
+      ...(peShown => ({ pe: peShown, peSt: mixed ? 'waehrung' : peShown !== null ? 'vorhanden' : (officialOnly() ? snapshot.metrics?.pe?.loss === true : finite(netIncome) && netIncome < 0 && !explained('pe')) ? 'verlust' : 'unbekannt' }))(zeige('P/E', pe)),
       fpe: zeige('Forward P/E', fpeBad ? null : fpe),
       ...div, po: poBad || (payout === 0 && (zahlt || dyBad)) ? null : round(payout), roe: round(metricVal(snapshot, 'returnOnEquity')),
       fcf: round(usableFcf(snapshot)), ...fcfShown,
@@ -476,13 +491,15 @@ function buildUniverse({ snapshots, boards = new Map(), excluded = new Map(), at
     row.np = compactNewerPeriod(newerPeriodLabel(newerPeriodFacts(snapshot, dataDay(), nextReportOf(ticker)), {
       revGrowth: row.g === null || row.g === undefined ? null : board ? board.revGrowthPeriodEnd : revGrowthLeg(snapshot).periodEnd,
       fcfMargin: row.fp ?? null }));
+    Object.assign(row, periodsOf(row, snapshot));
     // Mark "EV/Sales confirmed" for rows with two currencies, after the holds, by today's figures only (a reading accepted at the pull can have
     // drifted: TONPF, ZSICY, MAAS). Absent never means wrong on a one-currency row.
     // Switch EVS_MARK (daily-pull.yml): findash shows an alert above the filter for a field it does not know, so the mark waits for findash#302.
-    row.evsSt = process.env.EVS_MARK === '1' && mixed && row.evs !== null && row.evs !== undefined && evProof(snapshot) === 'fits' ? 'geprueft' : null;
+    // An official ratio needs no such check: its enterprise value is computed from the company's reports.
+    row.evsSt = process.env.EVS_MARK === '1' && mixed && row.evs !== null && row.evs !== undefined && (officialOnly() || evProof(snapshot) === 'fits') ? 'geprueft' : null;
     return Object.fromEntries(Object.entries(row).filter(([, value]) => value !== null && value !== undefined));
   }).filter(Boolean).sort((a, b) => a.t.localeCompare(b.t, 'en'));
-  return { schema: SCHEMA, generated_at: generatedAt, snapshotCount: snapshots.length, ...(marketCapDropped ? { marketCapDropped } : {}), rows };
+  return { schema: SCHEMA, ...fileMark(), generated_at: generatedAt, snapshotCount: snapshots.length, ...(marketCapDropped ? { marketCapDropped } : {}), rows };
 }
 
 /**
@@ -547,6 +564,7 @@ function validateUniverse(feed, bytes) {
     if (row.r40 != null && (row.g == null || row.fcf == null)) errors.push(where + ': incomplete rule of 40');
     // S11 Stufe 4: a frozen-close reason names exactly fields the row no longer carries.
     if (row.aus.some(a => frozenFields(a).some(k => row[k] != null))) errors.push(where + ': price value beside a frozen-close hold');
+    if (['zb', 'g3b', 'dyb'].some(k => row[k] != null && !/^\d{4}-\d{2}-\d{2}$/.test(row[k]))) errors.push(where + ': invalid period end');
     const np = row.np == null ? null : decodeNewerPeriod(row.np);
     if (row.np != null && (!np || (np.fields.revGrowth && row.g == null) || (np.fields.fcfMargin && row.fp == null))) errors.push(where + ': invalid np');
   }
@@ -558,10 +576,10 @@ function validateUniverse(feed, bytes) {
  * @param {object} options Snapshot/v1 directories, optional ATH file and scoring watchlist.
  * @returns {object} Written feed and its exact byte size.
  */
-function build({ snapshotsDir, v1Dir, athFile = path.join(ROOT, 'external-data', 'ath-state.json'), watchlistFile = path.join(ROOT, 'watchlist.json'), pricesDir = path.join(ROOT, 'prices'), highPricesDir = pricesDir }) {
+function build({ snapshotsDir, v1Dir, athFile = path.join(ROOT, 'external-data', 'ath-state.json'), watchlistFile = path.join(ROOT, 'watchlist.json'), pricesDir = path.join(ROOT, 'prices'), highPricesDir = pricesDir, namesDir = null }) {
   const index = readJson(path.join(v1Dir, 'index.json'));
   if (index.schema !== SCHEMA || !Array.isArray(index.branches) || !index.branches.length) throw new Error('Invalid board index');
-  const boards = new Map(), excluded = new Map();
+  const boards = new Map(), excluded = new Map(), noGrowth = new Set();
   for (const branch of index.branches) {
     if (!/^[a-z0-9-]+$/.test(branch)) throw new Error('Invalid board path');
     const file = readJson(path.join(v1Dir, 'full', branch + '.json'));
@@ -579,7 +597,8 @@ function build({ snapshotsDir, v1Dir, athFile = path.join(ROOT, 'external-data',
   for (const group of exclusionFile.rows) {
     for (const leg of group.beine || []) {
       if (!text(leg.ticker) || !text(leg.reason)) throw new Error('Invalid exclusion leg');
-      excluded.set(leg.ticker, [leg.reason]);
+      excluded.set(leg.ticker, [leg.reasonText || leg.reason]); // the German text comes only from a run on official figures
+      if (leg.reason === 'no-proven-growth') noGrowth.add(leg.ticker);
     }
   }
   const snapshots = snapshotFiles(snapshotsDir).map(file => prepareSnapshot(readJson(path.join(snapshotsDir, file))));
@@ -597,9 +616,23 @@ function build({ snapshotsDir, v1Dir, athFile = path.join(ROOT, 'external-data',
   let athEntries = {};
   try { athEntries = readJson(athFile).entries || {}; }
   catch (error) { if (error.code !== 'ENOENT') throw error; }
+  // Official figures only: every other stored listing stays findable by name and price, without a company figure.
+  // The check of the 52-week high needs the exchange rate of the day the high was taken. That field gives a firm's reporting currency away, so
+  // the check gets it beside the price and only its verdict, a ticker to withhold, comes back. The split rule needs the rate as well: verdict only.
+  const forHighs = [...snapshots], splitGapsOf = new Map();
+  if (officialOnly()) {
+    if (!namesDir) throw new Error('official figures only: --names-dir with the stored snapshots is missing');
+    for (const file of snapshotFiles(namesDir)) {
+      const stored = readJson(path.join(namesDir, file)), other = namesOnly(stored, reportFinancial);
+      if (!text(other.meta.ticker) || tickers.has(other.meta.ticker)) continue;
+      tickers.add(other.meta.ticker); snapshots.push(other); excluded.set(other.meta.ticker, [NO_OFFICIAL]);
+      const withRate = { ...other, meta: Object.fromEntries(['ticker', 'reportingCurrency', ...RATE_FIELDS].map(k => [k, stored.meta?.[k]])) }; // price, high and quote time as the row shows them
+      forHighs.push(withRate); splitGapsOf.set(other.meta.ticker, splitBasisGaps(withRate));
+    }
+  }
   const frozenCloses = loadFrozenRuns(pricesDir, snapshots);
-  const contradictedHighs = loadContradictedHighs(highPricesDir, snapshots, index.generated_at.slice(0, 10));
-  const feed = buildUniverse({ snapshots, boards, excluded, athEntries, frozenCloses, contradictedHighs, generatedAt: index.generated_at });
+  const contradictedHighs = loadContradictedHighs(highPricesDir, forHighs, index.generated_at.slice(0, 10));
+  const feed = buildUniverse({ snapshots, boards, excluded, noGrowth, athEntries, frozenCloses, contradictedHighs, splitGapsOf, generatedAt: index.generated_at });
   const bytes = Buffer.byteLength(JSON.stringify(feed));
   const errors = validateUniverse(feed, bytes);
   if (errors.length) throw new Error(errors.slice(0, 10).join('; ') + ' (measured ' + bytes + ' bytes)');
@@ -616,12 +649,12 @@ function build({ snapshotsDir, v1Dir, athFile = path.join(ROOT, 'external-data',
  */
 function main(argv) {
   try {
-    const options = { snapshotsDir: process.env.FINDASH_SNAPSHOTS_DIR || path.join(ROOT, 'snapshots'), v1Dir: path.join(ROOT, 'outputs', 'findash-export', 'v1') };
+    const options = { snapshotsDir: process.env.FINDASH_SNAPSHOTS_DIR || path.join(ROOT, 'snapshots'), v1Dir: path.join(ROOT, 'outputs', 'findash-export', 'v1'), namesDir: process.env.FINDASH_NAMES_DIR || null };
     // 29.12.2026: the checkout of the scoring job holds the store of the PREVIOUS run. Against its last close every quote that moved more than 2 %
     // silenced lib/high52-check.js (6 listings recognised instead of 21 on that day). Same variable as the card fields (daily-pull.yml, Price store of the current pull).
     // loadFrozenRuns keeps the store of the checkout: with today's, OTC lines whose stored price is weeks old would be shown again (OSUKF, 05.11.).
     if (process.env.FINDASH_PRICES_DIR && !argv.includes('--prices-dir')) options.highPricesDir = process.env.FINDASH_PRICES_DIR;
-    const names = { '--snapshots': 'snapshotsDir', '--v1-dir': 'v1Dir', '--ath-file': 'athFile', '--prices-dir': 'pricesDir' };
+    const names = { '--names-dir': 'namesDir', '--snapshots': 'snapshotsDir', '--v1-dir': 'v1Dir', '--ath-file': 'athFile', '--prices-dir': 'pricesDir' };
     let check = false;
     for (let i = 0; i < argv.length; i++) {
       if (argv[i] === '--check') check = true;

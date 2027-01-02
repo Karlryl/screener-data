@@ -1,0 +1,218 @@
+name: Official store (W17 step 10, off)
+
+# Builds the finished package of official SEC figures that the switch of daily-pull.yml reads. Everything here is off: the schedule does nothing
+# unless the repository variable W17_STORE is 1, and nothing is published unless a hand start on main asks for it. What runs, what it costs and
+# how to switch it off: docs/w17/s8-daily-store.md. Guard: tests/official-store.test.js.
+
+on:
+  schedule:
+    - cron: '11 5 * * 0,3-6'   # the morning after each daily pull (Tue-Sat): SEC publishes the index of a day during the night
+  workflow_dispatch:
+    inputs:
+      as_of:
+        description: 'Data day YYYY-MM-DD, a day of the daily pull that is over (empty: the newest one)'
+        required: false
+        default: ''
+      minutes:
+        description: 'Minutes for the reading; the next start goes on from there'
+        required: false
+        default: '240'
+      first:
+        description: 'There is no store before this one'
+        type: boolean
+        required: false
+        default: false
+      went_back:
+        description: 'Tickers that may go out together because their newest period went back, as the refusal names them: AAA,BBB,CCC'
+        required: false
+        default: ''
+      publish:
+        description: 'Publish the package as a release (main only)'
+        type: boolean
+        required: false
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: official-store
+  cancel-in-progress: false
+
+jobs:
+  build:
+    if: github.event_name == 'workflow_dispatch' || vars.W17_STORE == '1'
+    runs-on: ubuntu-latest
+    timeout-minutes: 350
+    permissions:
+      contents: read
+      actions: read   # the snapshots artifact of the daily pull
+    outputs:
+      complete: ${{ steps.inputs.outputs.complete }}
+      name: ${{ steps.pack.outputs.name }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4.3.1
+
+      - name: Setup Node
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: '22'
+          cache: 'npm'
+
+      - name: Install dependencies
+        run: npm ci --no-audit --no-fund
+
+      - name: Find the data day and its snapshots
+        id: day
+        env:
+          AS_OF_INPUT: ${{ inputs.as_of }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          today=$(date -u +%Y-%m-%d); as_of="$AS_OF_INPUT"
+          if [ -z "$as_of" ]; then as_of=$(ls board-history | grep -E '^[0-9]{4}-[0-9]{2}-[0-9]{2}$' | awk -v t="$today" '$0 < t' | tail -1 || true); fi
+          if ! [[ "$as_of" =~ ^[0-9]{4}-[0-9]{2}-[0-9]{2}$ ]]; then echo "::error::no data day"; exit 1; fi
+          for f in "board-history/$as_of" "prices/$as_of.json"; do if [ ! -e "$f" ]; then echo "::error::$f is missing; $as_of is no day of the daily pull"; exit 1; fi; done
+          # Not the colour of the pull but the proof that it published this day: the commit on gh-pages, its run and that run's snapshots.
+          found=$(node scripts/official-store-day.js --as-of "$as_of" --repo "$GITHUB_REPOSITORY")
+          value() { sed -n "s/^$1=//p" <<< "$found"; }
+          published=$(value published); run=$(value run); artifact=$(value artifact); least=$(value least)
+          if ! [[ "$published" =~ ^[0-9a-f]{40}$ && "$artifact" =~ ^[0-9]+$ && "$least" =~ ^[0-9]+$ ]]; then echo "::error::the proof of $as_of is incomplete"; exit 1; fi
+          gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/$artifact/zip" > "$RUNNER_TEMP/snapshots.zip"
+          unzip -q "$RUNNER_TEMP/snapshots.zip" -d "$RUNNER_TEMP/snapshots"
+          rm "$RUNNER_TEMP/snapshots.zip"
+          count=$(find "$RUNNER_TEMP/snapshots" -name '*.json' ! -name '_*' | wc -l)
+          if [ "$count" -lt 1000 ] || [ "$count" -lt "$least" ]; then echo "::error::only $count snapshots in run $run, the export of $as_of was made from $least"; exit 1; fi
+          echo "as_of=$as_of" >> "$GITHUB_OUTPUT"
+          echo "published=$published" >> "$GITHUB_OUTPUT"
+
+      # Keys cannot be overwritten, so every run writes its own and reads the newest one before it.
+      - name: Restore the input folder
+        uses: actions/cache/restore@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
+        with:
+          path: official-store-inputs
+          key: official-store-inputs-v1-${{ steps.day.outputs.as_of }}-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: |
+            official-store-inputs-v1-
+
+      - name: Read what is new
+        id: inputs
+        env:
+          AS_OF: ${{ steps.day.outputs.as_of }}
+          MINUTES: ${{ inputs.minutes || '240' }}
+          SEC_CONTACT: ${{ secrets.SEC_CONTACT }}
+        run: |
+          set -uo pipefail
+          if ! [[ "$MINUTES" =~ ^[0-9]{1,3}$ ]] || [ "$MINUTES" -gt 280 ]; then echo "::error::minutes has to be a number up to 280, so that build and saving fit into the job"; exit 1; fi
+          code=0   # GitHub starts this with bash -e: a bare exit 3 would end the step here and nothing read would be saved
+          node --max-old-space-size=6000 scripts/official-store-inputs.js --dir official-store-inputs --work "$RUNNER_TEMP/work" --as-of "$AS_OF" --snapshots "$RUNNER_TEMP/snapshots" --prices "prices/$AS_OF.json" --minutes "$MINUTES" || code=$?
+          if [ "$code" -eq 0 ]; then echo "complete=yes" >> "$GITHUB_OUTPUT"; exit 0; fi
+          echo "complete=no" >> "$GITHUB_OUTPUT"
+          if [ "$code" -eq 3 ]; then echo "::warning::the input folder is not complete yet; the next start goes on, no store today"; exit 0; fi
+          exit "$code"
+
+      # Also after a red or unfinished reading: what was read is not read again.
+      - name: Save the input folder
+        if: always() && steps.inputs.outputs.complete != ''
+        uses: actions/cache/save@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
+        with:
+          path: official-store-inputs
+          key: official-store-inputs-v1-${{ steps.day.outputs.as_of }}-${{ github.run_id }}-${{ github.run_attempt }}
+
+      - name: Build all parts
+        if: steps.inputs.outputs.complete == 'yes'
+        env:
+          AS_OF: ${{ steps.day.outputs.as_of }}
+          PUBLISHED: ${{ steps.day.outputs.published }}
+        run: |
+          set -euo pipefail
+          cp official-store-inputs/official-fx.json external-data/official-fx.json   # in this checkout only, never committed
+          # The view that was published with this day; the newest one on gh-pages may already be of the next pull.
+          git fetch --quiet --no-tags --depth 1 origin "$PUBLISHED"
+          if ! git show "$PUBLISHED:outputs/findash-export/v1/sec/official-view.json" > "$RUNNER_TEMP/official-view.json"; then echo "::error::the export of $AS_OF was published without v1/sec/official-view.json ($PUBLISHED); the part cash cannot be built, so there is no store"; exit 1; fi
+          node --max-old-space-size=6000 scripts/official-store-build.js --inputs official-store-inputs --out "$RUNNER_TEMP/parts" --as-of "$AS_OF" --snapshots "$RUNNER_TEMP/snapshots" --prices "prices/$AS_OF.json" --view "$RUNNER_TEMP/official-view.json"
+
+      - name: Check and pack
+        id: pack
+        if: steps.inputs.outputs.complete == 'yes'
+        env:
+          FIRST: ${{ inputs.first && 'yes' || 'no' }}
+          WENT_BACK: ${{ inputs.went_back }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          before=(--first yes); went=()
+          if [ -n "$WENT_BACK" ]; then
+            if ! [[ "$WENT_BACK" =~ ^[A-Z0-9.-]+(,[A-Z0-9.-]+)*$ ]]; then echo "::error::went_back has to be tickers with commas between them"; exit 1; fi
+            went=(--went-back "$WENT_BACK")
+          fi
+          if [ "$FIRST" != yes ]; then
+            mkdir -p "$RUNNER_TEMP/last" "$RUNNER_TEMP/before"
+            gh release download official-store --pattern official-store.json --dir "$RUNNER_TEMP/last"
+            last=$(node -p "JSON.parse(require('node:fs').readFileSync(process.argv[1], 'utf8')).name" "$RUNNER_TEMP/last/official-store.json")
+            if ! [[ "$last" =~ ^official-store-[0-9]{4}-[0-9]{2}-[0-9]{2}\.tar\.gz$ ]]; then echo "::error::the pointer names no store: $last"; exit 1; fi
+            gh release download official-store --pattern "$last" --dir "$RUNNER_TEMP/last"
+            node scripts/official-store-pack.js --verify "$RUNNER_TEMP/last/$last" --pointer "$RUNNER_TEMP/last/official-store.json"
+            tar -xzf "$RUNNER_TEMP/last/$last" -C "$RUNNER_TEMP/before"
+            before=(--before "$RUNNER_TEMP/before")
+          fi
+          node --max-old-space-size=6000 scripts/official-store-pack.js --parts "$RUNNER_TEMP/parts" --inputs official-store-inputs --out "$RUNNER_TEMP/package" --commit "$GITHUB_SHA" "${before[@]}" "${went[@]}"
+          echo "name=$(node -p "JSON.parse(require('node:fs').readFileSync(process.argv[1], 'utf8')).name" "$RUNNER_TEMP/package/official-store.json")" >> "$GITHUB_OUTPUT"
+
+      - name: Keep the package for the next job
+        if: steps.pack.outputs.name != ''
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: official-store-package
+          path: ${{ runner.temp }}/package
+          if-no-files-found: error
+          retention-days: 3
+
+  # Each input folder takes more than a gigabyte of the ten the repository has for caches; without this job a week of them would push out those of the daily pull.
+  tidy:
+    needs: build
+    if: always() && needs.build.outputs.complete != ''
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      actions: write   # deletes caches, and only those with the prefix below
+    steps:
+      - name: Keep the two newest input folders
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          gh cache list --ref "$GITHUB_REF" --key official-store-inputs-v1- --sort created_at --order desc --limit 100 --json id --jq '.[2:][].id' | while read -r id; do gh cache delete "$id"; done
+
+  publish:
+    needs: build
+    if: inputs.publish == true && github.ref == 'refs/heads/main' && needs.build.outputs.name != ''
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: write   # release assets
+    steps:
+      - name: Checkout
+        uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4.3.1
+
+      - name: Fetch the package
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        with:
+          name: official-store-package
+          path: package
+
+      # The dated archive first and never over an older one; the pointer last, once the published bytes are proven to be ours.
+      - name: Publish the archive, read it back, then move the pointer
+        env:
+          GH_TOKEN: ${{ github.token }}
+          NAME: ${{ needs.build.outputs.name }}
+        run: |
+          set -euo pipefail
+          gh release view official-store > /dev/null || gh release create official-store --prerelease --title "Official store" --notes "Input of the daily pull, see docs/w17/s8-daily-store.md"
+          gh release upload official-store "package/$NAME" "package/$NAME.sha256"
+          mkdir back
+          gh release download official-store --pattern "$NAME" --dir back
+          node scripts/official-store-pack.js --verify "back/$NAME" --pointer package/official-store.json
+          gh release upload official-store package/official-store.json --clobber

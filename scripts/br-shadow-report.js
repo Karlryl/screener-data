@@ -34,6 +34,7 @@ const fs = require('fs');
 const path = require('path');
 const S = require('../lib/exchange-quarter-store.js');
 const { prepareSnapshot } = require('../lib/yahoo-q4-known-cases.js');
+const { netIncomeEnds } = require('../lib/quarter-ends.js');
 
 const ROOT = path.join(__dirname, '..');
 const FIELDS = [['revenueQ', 'rev'], ['grossProfitQ', 'gp'], ['opIncQ', 'ebit'], ['netIncomeQ', 'niParent', 'ni']];
@@ -60,7 +61,9 @@ function compareTicker(snap, store, tolerance) {
   const out = { ticker: tk, cnpj: m.cnpj, cls: m.cls, fx, cells: [] };
   const ts = snap.timeseries || {};
   // Codex R-pr115 F2: without any Yahoo quarter there is no span to compare in; say so instead of an empty row
-  const spanOf = (field) => (ts[field + 'Ends'] || ts.revenueQEnds || []).filter((e, i) => e && Number.isFinite(valueOf((ts[field] || [])[i])));
+  // W17: net income counts on its own ends; without them only where the revenue ends are proven to be its quarters
+  const endsOf = (field) => (field === 'netIncomeQ' ? netIncomeEnds(ts, meta.statementPeriods && meta.statementPeriods.netIncomeQ).ends : ts[field + 'Ends'] || ts.revenueQEnds || []);
+  const spanOf = (field) => endsOf(field).filter((e, i) => e && Number.isFinite(valueOf((ts[field] || [])[i])));
   const tickerEnds = FIELDS.flatMap(([field]) => spanOf(field)).sort();
   if (!tickerEnds.length) return { ticker: tk, unchecked: 'no Yahoo quarter in any compared field' };
   // 3.11 stands in for 3.11.01 only on the individual statement, where it is the parent owners' profit (Codex F1)
@@ -71,7 +74,7 @@ function compareTicker(snap, store, tolerance) {
   };
   for (const [field, f, fallback] of FIELDS) {
     const vals = ts[field] || [];
-    const ends = ts[field + 'Ends'] || ts.revenueQEnds || [];
+    const ends = endsOf(field);
     const y = new Map();
     ends.forEach((e, i) => { const v = valueOf(vals[i]); if (e) y.set(e, Number.isFinite(v) ? v : null); });
     const ySorted = [...y.keys()].sort();

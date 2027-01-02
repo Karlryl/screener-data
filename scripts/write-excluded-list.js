@@ -70,6 +70,7 @@ const ROOT = path.join(__dirname, '..');
 const OUT_DIR = path.join(ROOT, 'outputs', 'findash-export', 'v1');
 const OUT_FILE = path.join(OUT_DIR, 'excluded.json');
 const INDEX_FILE = path.join(OUT_DIR, 'index.json');
+const { officialOnly, fileMark } = require('../lib/official-only.js');
 const SIZE_EXITS_PATH = path.join(ROOT, 'snapshots', SIZE_EXITS_FILE);
 // T155/W3: Traeger-Datei fuer den Universums-Hash. Bewusst NICHT unter
 // outputs/findash-export/v1/ und nicht unter outputs/hypergrowth/ — nur diese beiden
@@ -152,6 +153,10 @@ function zeile(e) {
     industry: !suspekt && meta && typeof meta.industry === 'string' && meta.industry || null,
     marketCap: !suspekt && Number.isFinite(e.marketCap) ? e.marketCap : null,
     revGrowthYoYPct: !suspekt && !shownGrowthHold(e.snapshot) && Number.isFinite(e.revGrowthYoYPct) ? e.revGrowthYoYPct : null,
+    // Official figures only: the board below whose ranking the firm is listed without a rank, and why in German (routeEntry in score.js).
+    ...(e.board && { board: e.board, reasonText: e.reasonText }),
+    // Open cycle deduction: the side of that board, the proven part of the deduction (0 is "at least zero"; it is no final factor), and whether its axes give a rank.
+    ...(e.boardTrack && { track: e.boardTrack, cycleDeductionAtLeast: e.cycleDeductionAtLeast, rankedOtherwise: e.rankedOtherwise }),
   };
 }
 
@@ -480,6 +485,8 @@ function main() {
     exits = readSizeExitHistory(undefined, fs).exits;
     referenceDay = sizeExitRunDay();
   }
+  // W17 switch: the kept size exits carry the vendor's market value of the day they left.
+  if (officialOnly()) { exits = []; sizeExitsKnown = false; }
   const { rows, legs, byReason, sizeExits, homeListing } = buildExcludedList(results, universe, exits, { referenceDay });
 
   const heimatWarnung = homeListingWarning(homeListing.counts);
@@ -513,6 +520,7 @@ function main() {
   fs.mkdirSync(OUT_DIR, { recursive: true });
   writeJsonAtomic(OUT_FILE, {
     schema: SCHEMA,
+    ...fileMark(),
     generated_at: new Date().toISOString(),
     generatedFromSnapshots: universe.length,
     universeHash,

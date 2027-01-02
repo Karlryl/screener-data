@@ -30,6 +30,7 @@ const path = require('node:path');
 const { STALE_PRICE_RETURN } = require('../lib/market-cap-guard.js');
 const { SEKTOR_AUSSCHLUSS } = require('./write-rule40-export.js');
 const { frozenFields } = require('../lib/frozen-close.js');
+const { NO_OFFICIAL } = require('../lib/official-only.js');
 const { HIGH_OLDER } = require('../lib/high52-check.js');
 
 const DEFAULT_FLOORS = path.join(__dirname, '..', 'configs', 'feed-fill-floors.json');
@@ -143,6 +144,20 @@ function rotstelleFault(field, spot, floors) {
   return null;
 }
 
+/**
+ * The part of a feed of official figures that can carry them, and the floors for it. The other listings show name and price only.
+ * @param {object} feed Parsed filter/universum.json with figuresSource 'official'.
+ * @param {{minRows: number, floors: Object<string, number>}} rule Entry `amtlich` of the floors file.
+ * @returns {{feed: object, floors: Object<string, number>, rotstellen: object}} Throws when fewer firms than minRows are left.
+ */
+function officialPart(feed, rule) {
+  if (!(rule?.minRows > 0) || !rule.floors) throw new Error('floors file without the entry amtlich');
+  const rows = (feed.rows || []).filter((r) => !(r.aus || []).includes(NO_OFFICIAL))
+    .map((r) => ({ ...r, aus: (r.aus || []).filter((a) => a === HIGH_OLDER || !/ wird nicht gezeigt, weil /.test(a)) })); // a figure the reports do not prove is a gap, no old quote; a high older than its price is one in every list, with a cap of its own
+  if (rows.length < rule.minRows) throw new Error(`nur ${rows.length} Firmen mit amtlichen Zahlen, erwartet sind mindestens ${rule.minRows}`);
+  return { feed: { ...feed, rows }, floors: rule.floors, rotstellen: {} };
+}
+
 function main(argv) {
   const value = name => { const i = argv.indexOf(name); return i >= 0 ? argv[i + 1] : undefined; };
   const feedFile = value('--feed');
@@ -153,6 +168,8 @@ function main(argv) {
     ({ floors, rotstellen = {}, erklaertMax, fcfAltMax, eingefrorenMax, hochAltMax = 0 } = JSON.parse(fs.readFileSync(value('--floors') ?? DEFAULT_FLOORS, 'utf8')));
     if (!floors || typeof floors !== 'object') throw new Error('floors file without a floors object');
     if (!rotstellen || typeof rotstellen !== 'object' || Array.isArray(rotstellen)) throw new Error('rotstellen must be an object');
+    // W17: a feed of official figures is measured on the firms that have them, against floors of its own.
+    if (feed?.figuresSource === 'official') ({ feed, floors, rotstellen } = officialPart(feed, JSON.parse(fs.readFileSync(value('--floors') ?? DEFAULT_FLOORS, 'utf8')).amtlich));
     // At most half: a cap of 100 would let a field hidden on every row pass (the floor sentence needs a row that can show it).
     if (!(Number.isFinite(erklaertMax) && erklaertMax >= 0 && erklaertMax <= 50)) throw new Error('erklaertMax must be a percentage from 0 to 50');
     if (!(Number.isFinite(fcfAltMax) && fcfAltMax >= 0 && fcfAltMax <= 50)) throw new Error('fcfAltMax must be a percentage from 0 to 50');
@@ -176,4 +193,4 @@ function main(argv) {
 
 if (require.main === module) process.exit(main(process.argv.slice(2)));
 
-module.exports = { checkFill, rotstelleFault, explained, DEFAULT_FLOORS };
+module.exports = { checkFill, officialPart, rotstelleFault, explained, DEFAULT_FLOORS };

@@ -36,6 +36,7 @@
 const fs = require('fs');
 const path = require('path');
 const { table: financialCases } = require('../../lib/financial-known-cases.js');
+const { norm } = require('./snapshot.js');
 const { _tagesnummer, dataDay } = require('../../lib/annual-pairs.js');
 
 const QUELLE = process.env.SEC_BULK_PATH
@@ -158,7 +159,23 @@ function profitStreakOf(ticker, day = dataDay()) {
   return profitStreak(ticker, karte.get(ticker), day);
 }
 
+/**
+ * The streak of an official record (W17), counted from its own years. The store above and the hand table are keyed by the ticker and
+ * rest on another reading of the filings; neither is touched here.
+ * @param {object} snapshot Record with the stamp of lib/official-snapshot.js.
+ * @returns {?object} As profitStreak(). letzterVerlust names the year only where it ends in December: how a firm names a fiscal year
+ *   that ends in another month does not stand in the record.
+ */
+function officialProfitStreak(snapshot) {
+  const a = snapshot.annual || {}, op = norm(snapshot, 'annualOpInc'), ni = norm(snapshot, 'annualNetIncome');
+  const ends = Array.from({ length: Math.max(op.length, ni.length) }, (_, i) => a.annualOpIncEnds?.[i] || a.annualNetIncomeEnds?.[i] || null);
+  const _fys = ends.map((end) => (typeof end === 'string' && end.slice(5, 7) === '12' ? Number(end.slice(0, 4)) : null));
+  // The record has no filing date per year, but it has the end of each: those stand in for the distance rule, so a missing year stops the
+  // streak here too, also where no year has a label.
+  return profitStreak(null, { _fys, annualFiled: ends, annualOpInc: op, annualNetIncome: ni });
+}
+
 /** Nur fuer Tests: Karte zuruecksetzen bzw. setzen. */
 function _setKarte(m) { karte = m; }
 
-module.exports = { profitStreakOf, profitStreak, serieAb, ladeKarte, AUSSAGEKRAEFTIG_AB, _setKarte, QUELLE };
+module.exports = { profitStreakOf, profitStreak, officialProfitStreak, serieAb, ladeKarte, AUSSAGEKRAEFTIG_AB, _setKarte, QUELLE };

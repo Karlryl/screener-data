@@ -57,6 +57,7 @@ const path = require('node:path');
 const { isDeepStrictEqual } = require('node:util');
 
 const { writeJsonAtomic } = require('../lib/atomic-write.js');
+const { fileMark, rowMark, officialOnly } = require('../lib/official-only.js');
 const { captureSnapshot, writeProvenance, provenanceErrors, writeProvenanceFailure } = require('../lib/export-provenance.js');
 const { isMetadataSnapshot } = require('../lib/snapshot-fs.js');
 const { prepareSnapshot: prepareYahooQ4Snapshot } = require('../lib/yahoo-q4-known-cases.js');
@@ -643,6 +644,8 @@ function sammleKandidaten(opts = {}) {
     if (!r || r.action !== 'route') { abgewiesen.nichtGeroutet++; continue; }
 
     if (datenSuspekt(snapshot)) { abgewiesen.datenSuspekt++; continue; }
+    // Official figures only: a firm the scoring gives no rank (report not read, newest report without growth, profit undecided) gets none here.
+    if (officialOnly() && routeEntry(snapshot, scoringFormulas).action !== 'route') { abgewiesen.ohneRang++; continue; }
 
     const sector = typeof meta.sector === 'string' ? meta.sector : null;
     if (sector !== null && SEKTOR_AUSSCHLUSS.includes(sector)) {
@@ -719,14 +722,17 @@ function sammleKandidaten(opts = {}) {
     let provenanceInputs, provenanceError;
     try { provenanceInputs = captureSnapshot(snapshot); }
     catch (error) { provenanceError = error; }
+    const jump = snapshot.officialRecord ? routeEntry(snapshot, scoringFormulas).quarterJump : null; // W17: the hint beside a proven quarter that jumps
     kandidaten.push({
       ticker,
       // Only what the issuer dedup needs: meta, market cap and the shown month (P290). Holding the full snapshots of
       // 7,500 names would be costly and pointless: the comparator reads meta and marketCap and takes the month as given.
-      snapshot: { meta, marketCap: snapshot.marketCap, shownGrowthMonth: shownGrowthMonth(snapshot) },
+      // The stamp of an official record goes along: between two of them the class of the firm is fixed (issuerDedupDecision).
+      snapshot: { meta, marketCap: snapshot.marketCap, shownGrowthMonth: shownGrowthMonth(snapshot), ...(snapshot.officialRecord && { officialRecord: snapshot.officialRecord }) },
       // Codex R1 on #89 (P1): the coverage and rank capability the scoring computes for this leg (score.js dedupCoverage on the
       // full prepared snapshot), cached before the snapshot is narrowed, so the rank and axes keys decide here as on the boards.
       _dedupCoverage: dedupCoverage(routeEntry(snapshot, scoringFormulas)) || undefined,
+      ...(jump && { quarterJump: jump }),
       lampsUnjudged: auchAufBrett ? auchAufBrett.row.lampsUnjudged : evaluateLamps(snapshot).unjudged,
       row: auchAufBrett ? auchAufBrett.row : null,
       branch: auchAufBrett ? auchAufBrett.branch : r.formulaId,
@@ -887,6 +893,7 @@ function baueZeilen(kandidaten, valueFlags = new Map(), measurement = {}, mcapBo
         track: k.track,
         // Engine-Score, unveraendert — und NULL fuer Namen, die auf keinem Brett stehen.
         // Eine 0 waere dort eine Behauptung ueber die Firma, die niemand aufgestellt hat.
+        ...rowMark(),
         score: k.onBoard && istZahl(row.score) ? row.score : null,
         overviewKind: typeof ov.kind === 'string' ? ov.kind : null,
         overviewValue: istZahl(ov.value) ? ov.value : null,
@@ -898,6 +905,7 @@ function baueZeilen(kandidaten, valueFlags = new Map(), measurement = {}, mcapBo
       // Card data contract 23.11.2026: ATH from the state for every row (off-board rows had none only for lack of a
       // board row), its reason when null, and the 12-month change. Display only, after ranking.
       Object.assign(zeile, athUndKurs(k.ticker));
+      if (k.quarterJump) zeile.quarterJump = k.quarterJump; // W17: off-board rows too, the hint beside a proven quarter that jumps
       if (row.financialDataReasons?.length) zeile.financialDataReasons = row.financialDataReasons.slice();
       if (!k.onBoard) {
         // Ohne Brett-Zeile kommen die Stammdaten aus dem Snapshot. marketCap ist nur dann gesetzt,
@@ -984,7 +992,7 @@ function baueZeilen(kandidaten, valueFlags = new Map(), measurement = {}, mcapBo
 // ---------------------------------------------------------------------------
 function buildOverview(index, rows) {
   return {
-    schema: SCHEMA,
+    schema: SCHEMA, ...fileMark(),
     generated_at: index.generated_at,   // aus DEMSELBEN Lauf — findash prueft das (screener.js:364)
     coverage: index.coverage === undefined ? null : index.coverage,
     rows,
@@ -1015,7 +1023,7 @@ function buildIndex(index, rows, meta) {
     else if (r.track === 'unprofitable') counts.unprofitable++;
   }
   return {
-    schema: SCHEMA,
+    schema: SCHEMA, ...fileMark(),
     generated_at: index.generated_at,
     coverage: index.coverage === undefined ? null : index.coverage,
     generatedFromSnapshots: index.generatedFromSnapshots === undefined ? null : index.generatedFromSnapshots,

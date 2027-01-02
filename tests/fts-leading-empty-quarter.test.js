@@ -98,7 +98,7 @@ check('P6: ein gecachtes Buendel (vor dem Merge gemappt, mit und ohne Enden-Arra
 });
 check('P7: der Helfer ist an BEIDEN Stellen verdrahtet — Cache-Treffer (nach dem Lesen der NI-Reihe) und Fetch-Zweig (vor dem Cache-Write) — jeweils mit Buendel UND NI', () => {
   const src = fs.readFileSync(path.join(__dirname, '..', 'pull-yahoo.js'), 'utf8');
-  const aufruf = /_ftsLeadingEmptyDropped \+= _dropLeadingEmptyQuarters\(ftsQuarterly, ftsQuarterlyNI\)/g;
+  const aufruf = /_ftsLeadingEmptyDropped \+= _dropLeadingEmptyQuarters\(ftsQuarterly, ftsQuarterlyNI, ftsQuarterlyNIEnds\)/g;
   const c = src.indexOf('ftsQuarterlyNI = cached.payload.ftsQuarterlyNI || [];');
   assert.ok(c > 0, 'Cache-Treffer-Zuweisung der NI-Reihe nicht gefunden');
   assert.ok(aufruf.test(src.slice(c, c + 700)), 'Helfer im Cache-Zweig nicht (mit NI) aufgerufen');
@@ -121,6 +121,35 @@ check('P9: nach dem Trim zippt _mergeQuarterBundle Nettoergebnis und Umsatz auf 
   assert.deepStrictEqual(vals(merged.revenueQ), [550, 580, 500]);
   assert.deepStrictEqual(vals(merged.netIncomeQ), [38, 41, 30]);
   assert.deepStrictEqual(merged.revenueQEnds, ['2026-03-31', '2025-12-31', '2025-09-30']);
+});
+// W17 (22.12.2026): netIncomeQ traegt eigene Quartalsenden aus derselben Quellzeile wie sein Wert.
+const mitEnden = (rows) => {
+  const b = P.mapFTSToQuarterly(rows), ni = P._mapFTSQuarterlyNI(rows), niEnds = P._mapFTSQuarterlyNIEnds(rows);
+  P._dropLeadingEmptyQuarters(b, ni, niEnds); P._trimTrailingEmptyNetIncome(b, ni, niEnds);
+  return { b, ni, niEnds };
+};
+check('P10: der vordere Trim nimmt Wert und eigenes Ende gemeinsam weg', () => {
+  const { ni, niEnds } = mitEnden([...voll, row('2026-06-30', null, null, null, null)]);
+  assert.deepStrictEqual(ni, [38, 41, 30]);
+  assert.deepStrictEqual(niEnds, ['2026-03-31', '2025-12-31', '2025-09-30']);
+});
+check('P11: hinterer Trim: leere aelteste Gewinnzelle faellt samt Ende, eine aelteste Zeile NUR mit Gewinn bleibt mit ihrem eigenen Ende', () => {
+  const leer = mitEnden([row('2025-06-30', null, null, null, null), ...voll]);
+  assert.deepStrictEqual(leer.ni, [38, 41, 30]);
+  assert.deepStrictEqual(leer.niEnds, leer.b.revenueQEnds);
+  const nurGewinn = mitEnden([row('2025-06-30', null, null, null, 25), ...voll]);
+  assert.deepStrictEqual(nurGewinn.b.revenueQEnds, ['2026-03-31', '2025-12-31', '2025-09-30']);
+  assert.deepStrictEqual(nurGewinn.ni, [38, 41, 30, 25]);
+  assert.deepStrictEqual(nurGewinn.niEnds, ['2026-03-31', '2025-12-31', '2025-09-30', '2025-06-30']);
+});
+check('P12: das gemischte Buendel behaelt Gewinnquartale, die von den Umsatzquartalen abweichen', () => {
+  const b = P.mapFTSToQuarterly(voll);
+  const eigene = ['2026-06-30', '2026-03-31', '2025-12-31'];
+  const merged = P._mergeQuarterBundle({ revenueQ: [], opIncQ: [], grossProfitQ: [], netIncomeQ: [] },
+    { ...b, netIncomeQ: [{ value: 44 }, { value: 38 }, { value: 41 }], netIncomeQEnds: eigene });
+  assert.deepStrictEqual(merged.revenueQEnds, ['2026-03-31', '2025-12-31', '2025-09-30']);
+  assert.deepStrictEqual(merged.netIncomeQEnds, eigene);
+  assert.deepStrictEqual(vals(merged.netIncomeQ), [44, 38, 41]);
 });
 
 if (fail) { console.log('FAIL: fts-leading-empty-quarter (' + fail + ')'); process.exit(1); }

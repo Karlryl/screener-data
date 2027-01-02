@@ -164,6 +164,28 @@ for (const [name, input] of [['stored', stored], ['raw', raw], ['stored, netInco
   });
 }
 
+// W17 (22.12.2026): with its own ends net income is dated by itself. The filled June quarter gets an empty cell where the
+// net income dates put it, every value keeps its end and its statement period, and a quarter it already has is not doubled.
+for (const [name, shift] of [['same quarters as revenue', 0], ['June already reported for net income', 1]]) {
+  test(`leading gap with own net income ends (${name})`, () => {
+    const input = structuredClone(raw), ts0 = input.timeseries;
+    ts0.netIncomeQEnds = ts0.revenueQEnds.slice(0, ts0.netIncomeQ.length);
+    if (shift) {
+      ts0.netIncomeQ = [{ value: 37000000 }, ...ts0.netIncomeQ]; ts0.netIncomeQEnds = ['2026-06-30', ...ts0.netIncomeQEnds];
+      input.meta.statementPeriods.netIncomeQ = [{ ...input.meta.statementPeriods.netIncomeQ[0], end: '2026-06-30' }, ...input.meta.statementPeriods.netIncomeQ];
+    }
+    const before = structuredClone(input), { snapshot: s, events } = applyFinancialCases(structuredClone(input)), ts = s.timeseries;
+    assert.equal(ts.revenueQEnds[0], '2026-06-30', 'the revenue fill still happens');
+    assert.deepEqual(ts.netIncomeQEnds, ['2026-06-30', ...stored.timeseries.revenueQEnds.slice(0, stored.timeseries.netIncomeQ.length)]);
+    assert.equal(ts.netIncomeQ.length, ts.netIncomeQEnds.length);
+    assert.equal(value(ts.netIncomeQ[0]), shift ? 37000000 : null);
+    ts0.netIncomeQ.forEach((row, i) => assert.equal(value(ts.netIncomeQ[ts.netIncomeQEnds.indexOf(ts0.netIncomeQEnds[i])]), value(row)));
+    s.meta.statementPeriods.netIncomeQ.forEach((p, i) => { if (p) assert.equal(p.end, ts.netIncomeQEnds[i]); });
+    assert.deepEqual(applyFinancialCases(structuredClone(s)).snapshot, s, 'a second pass changes nothing');
+    diffCells(before, s, events); // the replay's byte check accepts the shifted net income ends
+  });
+}
+
 test('replay byte check stays strict on a filled series', () => {
   const { snapshot: s, events } = applyFinancialCases(structuredClone(raw));
   // The pre-fix shape (netIncomeQ not shifted) is an unrelated byte change and must still throw.

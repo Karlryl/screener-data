@@ -25,6 +25,8 @@
  * Verifiziert gegen snapshots/CRDO.json (siehe tests/scoring/snapshot.test.js).
  */
 
+const { officialSeries, isOfficialRecord } = require('../../lib/official-record.js');
+
 // Feld-Format-Register (verifiziert an snapshots/CRDO.json, gilt universell).
 // [container, format]; format: 'value' = [{value:N}], 'scalar' = [N],
 // 'multikey' = [{k:N,...}] (braucht key-Argument).
@@ -70,6 +72,15 @@ const FIELD_REGISTRY = {
   netIncomeQ:         ['timeseries', 'value'],
 };
 
+// W17: the newest year decides. In an OFFICIAL record an empty newest year is a known gap with a reason, and the readers take
+// "the first figure present" of these series: an older year would silently answer for it (ORCL: the year 2023 made the firm
+// profitable). The series is then without a figure as a whole. Today's records carry no stamp and are read as before.
+// opIncQ is the one quarterly series here: profit-tier.js takes its first figures present as the newest quarters.
+// annualRev is left out on purpose: a revenue series without a figure means "no revenue" to the router (isPreRevenue). A reader that
+// shows today's level or change out of it goes through newestLevel() or newestTwo() below.
+const NEWEST_YEAR_DECIDES = new Set(['annualFCF', 'annualOCF', 'annualOpInc', 'annualNetIncome', 'annualGP', 'annualSBC',
+  'annualBalance.totalCash', 'annualBalance.accountsReceivable', 'opIncQ']);
+
 // Eine Zahl, wenn finit; sonst null (faengt NaN, +/-Infinity, undefined, Strings).
 function toFinite(x) {
   return (typeof x === 'number' && Number.isFinite(x)) ? x : null;
@@ -92,8 +103,9 @@ function norm(snapshot, field, key) {
   }
   const raw = (snapshot && snapshot[container]) ? snapshot[container][field] : undefined;
   if (!Array.isArray(raw) || raw.length === 0) return [];
+  const official = officialSeries(snapshot, field); // before anything is read: throws when the stamp and the evidence disagree
 
-  return raw.map((entry) => {
+  const values = raw.map((entry) => {
     if (entry === null || entry === undefined) return null;
     if (format === 'scalar') return toFinite(entry);
     if (format === 'value') {
@@ -102,6 +114,8 @@ function norm(snapshot, field, key) {
     // multikey
     return (typeof entry === 'object') ? toFinite(entry[key]) : null;
   });
+  const gated = official && values[0] === null && NEWEST_YEAR_DECIDES.has(format === 'multikey' ? `${field}.${key}` : field);
+  return gated ? values.map(() => null) : values;
 }
 
 // --- K2-Gate: synthetische OpInc-Jahresreihen ------------------------------
@@ -192,6 +206,26 @@ function firstTwoPresent(series) {
     if (Number.isFinite(v)) { out.push(v); if (out.length === 2) break; }
   }
   return out.length === 2 ? out : null;
+}
+
+/**
+ * The figure a reader shows as today's level. In an official record (W17) only the newest year can be it; today's records: the first
+ * one present, as before.
+ * @param {object} snapshot Any snapshot. @param {Array<?number>} series Newest first, one position per year.
+ * @returns {?number} The level or null.
+ */
+function newestLevel(snapshot, series) {
+  return isOfficialRecord(snapshot) ? firstPresent(series.slice(0, 1)) : firstPresent(series);
+}
+
+/**
+ * The two figures a reader compares as the newest change. In an official record (W17) these are the newest year and the one before,
+ * so that two series compared with each other cover the same two years; today's records: the first two present, as before.
+ * @param {object} snapshot Any snapshot. @param {Array<?number>} series Newest first, one position per year.
+ * @returns {?Array<number>} [new, old] or null.
+ */
+function newestTwo(snapshot, series) {
+  return firstTwoPresent(isOfficialRecord(snapshot) ? series.slice(0, 2) : series);
 }
 
 // Element-weise num/den (newest-first); null wo ein Operand fehlt/kein Array ist,
@@ -329,10 +363,10 @@ function metricVal(snapshot, key) {
 }
 
 module.exports = {
-  norm, hasPresent, firstPresent, sumPresent, sign, FIELD_REGISTRY,
+  norm, hasPresent, firstPresent, sumPresent, sign, FIELD_REGISTRY, NEWEST_YEAR_DECIDES,
   // K2-Gate (Urteil T164 K2.2): synthetische OpInc-Historie sperren, Vorzeichen behalten.
   histOpInc, opIncSynthetic, OPINC_SYNTHETIC_LABEL,
-  presentValues, firstTwoPresent, recentSumPresent, metricVal, ratioSeries,
+  presentValues, firstTwoPresent, recentSumPresent, metricVal, ratioSeries, newestLevel, newestTwo,
   // F-4: datumsbewusste Auswahl des Jahres-Vergleichsquartals
   periodEnds, jahresVergleichIdx, jahresFensterAusgerichtet,
   JAHR_TAGE, JAHRESVERGLEICH_TOLERANZ_TAGE,

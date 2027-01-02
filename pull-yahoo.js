@@ -36,6 +36,7 @@ const { writeFileAtomic } = require('./lib/atomic-write.js');
 // unchanged — only the on-disk filename differs.
 // audit/fix: inline safeSnapshotFilename diverged from lib (writer/reader mismatch on reserved/dotted stems) — use canonical lib/snapshot-fs.js
 const { safeSnapshotFilename, isMetadataSnapshot } = require('./lib/snapshot-fs.js');
+const { netIncomeEnds } = require('./lib/quarter-ends.js');
 const { formatSizeFloor, buildSizeExit, mergeSizeExits, sizeExitRunTag, pruneSizeExitReports, quoteStamp, floorExitFault } = require('./lib/size-exits.js');
 const { detectNewestQtrSuspect } = require('./lib/newest-qtr-guard.js');
 const { detectAnnualCurrencyLeak } = require('./lib/annual-currency-guard.js');
@@ -2063,6 +2064,7 @@ function _mergeQuarterBundle(qsB, ftsB) {
   return {
     revenueQ, opIncQ, grossProfitQ,
     netIncomeQ: winner.netIncomeQ || [],
+    netIncomeQEnds: _alignEnds(winner.netIncomeQEnds, winner.netIncomeQ),   // W17: its own row dates, not revenue's
     // audit/fix A10 + NRE-SC-001 Teil 1: jedes Ends-Array bewegt sich als EINE Einheit
     // mit seiner Wert-Serie. Cache-Eintraege VOR A10 haben keine Enden → _alignEnds
     // liefert eine ehrliche null-Serie in Serien-Laenge (kein Fabrizieren).
@@ -2385,6 +2387,8 @@ function mapYahooToCanonical(yahoo, watchlistEntry, asOf) {
   // Firma kann ein operatives Ergebnis für ein Quartal führen, für das kein Umsatz gemeldet
   // ist). Reines Substrat, KEIN Guard — der Guard würde Scores ändern.
   const opIncQEnds = isHistQ.slice(0, opIncQ.length).map(r => _isoDay(_y(r, 'endDate')));
+  // W17 (22.12.2026): net income gets its own ends from the same rows; it was read by position in revenueQEnds before.
+  const netIncomeQEnds = isHistQ.slice(0, netIncomeQ.length).map(r => _isoDay(_y(r, 'endDate')));
 
   // FCF-Margin TTM
   // Tag 206b (Bug-Hunt Agent B HIGH-4): Yahoo's fcfMarginTTM is sometimes
@@ -2908,7 +2912,7 @@ function mapYahooToCanonical(yahoo, watchlistEntry, asOf) {
     timeseries: {
       // audit/fix A10: revenueQEnds ist ein ADDITIVES Geschwister-Feld — value-Shapes
       // (revenueQ=[{value:N}]) bleiben unangetastet; norm()/FIELD_REGISTRY lesen es nie.
-      revenueQ, opIncQ, grossProfitQ, netIncomeQ, revenueQEnds, grossProfitQEnds, opIncQEnds
+      revenueQ, opIncQ, grossProfitQ, netIncomeQ, revenueQEnds, grossProfitQEnds, opIncQEnds, netIncomeQEnds
     },
     annual: {
       annualRev, annualOpInc, annualNetIncome, annualGP, annualFCF, annualOCF, annualBalance,
@@ -3640,6 +3644,8 @@ function mapFTSToBalance(bsRows) {
   return annualBalance;
 }
 
+// The period end of an FTS row; every series of the row is dated with it (null where the row carries no date).
+const _ftsRowEnd = r => _isoDay(r ? (r.date ?? r.asOfDate ?? r.endDate ?? null) : null);
 function mapFTSToQuarterly(quarterlyRows, revenueCtx) {
   const sorted = (quarterlyRows || []).slice().reverse();
   const revenueQ = [];
@@ -3667,7 +3673,7 @@ function mapFTSToQuarterly(quarterlyRows, revenueCtx) {
     grossProfitQ.push(gp != null ? { value: gp } : null);
     // audit/fix A10: Quartals-Ende aus DERSELBEN FTS-Row. FTS-Rows tragen das Datum
     // als `date` (fallback asOfDate/endDate); fehlt es → null, nicht fabrizieren.
-    const _end = _isoDay(r ? (r.date ?? r.asOfDate ?? r.endDate ?? null) : null);
+    const _end = _ftsRowEnd(r);
     revenueQEnds.push(_end);
     grossProfitQEnds.push(_end); // dieselbe FTS-Row → dieselbe Periode
     opIncQEnds.push(_end); // NRE-SC-001: ebenfalls dieselbe FTS-Row
@@ -3705,8 +3711,9 @@ function mapFTSToQuarterly(quarterlyRows, revenueCtx) {
 // das Nettoergebnis um ein Quartal. Deshalb: die NI-Reihe ist Teil der Leer-Bedingung (eine
 // Kopfzeile MIT Nettoergebnis ist Datum, kein Platzhalter) und wird im Gleichschritt geschoben.
 // Toleriert Buendel ohne Enden-Arrays (Cache vor A10) und fehlende NI-Reihe. Gibt die Zahl der
-// verworfenen Kopfzeilen zurueck, mutiert Buendel und NI-Reihe in place.
-function _dropLeadingEmptyQuarters(b, ni) {
+// verworfenen Kopfzeilen zurueck, mutiert Buendel und NI-Reihe in place. W17: niEnds (own ends of the net income
+// series) are shifted with their values.
+function _dropLeadingEmptyQuarters(b, ni, niEnds) {
   if (!b || !Array.isArray(b.revenueQ)) return 0;
   const reihen = ['revenueQ', 'opIncQ', 'grossProfitQ', 'revenueQEnds', 'grossProfitQEnds', 'opIncQEnds'].filter((k) => Array.isArray(b[k]));
   const niArr = Array.isArray(ni) ? ni : null;
@@ -3716,10 +3723,18 @@ function _dropLeadingEmptyQuarters(b, ni) {
          && (!Array.isArray(b.grossProfitQ) || b.grossProfitQ[0] == null)
          && (!niArr || niArr.length === 0 || niArr[0] == null)) {
     for (const k of reihen) b[k].shift();
-    if (niArr && niArr.length) niArr.shift();
+    if (niArr && niArr.length) { niArr.shift(); if (Array.isArray(niEnds)) niEnds.shift(); }
     n++;
   }
   return n;
+}
+
+// W17: the trailing trim of mapFTSToQuarterly drops old rows without revenue, gross profit and operating income; their
+// net income cell stayed behind. An empty one is dropped here with its date: dated now, it would count as a lost period
+// (reload-history.js historyIsThinner) as soon as Yahoo stops sending the empty row. A cell with a value is data and stays.
+function _trimTrailingEmptyNetIncome(b, ni, niEnds) {
+  if (!b || !Array.isArray(b.revenueQ) || !Array.isArray(ni)) return;
+  while (ni.length > b.revenueQ.length && ni[ni.length - 1] == null) { ni.pop(); if (Array.isArray(niEnds)) niEnds.pop(); }
 }
 
 // Tag 561: Laengengleichheit der drei Quartals-Kernreihen ist seit F-002 eine
@@ -3755,6 +3770,11 @@ function _quarterSeriesMisaligned(ftsQuarterly) {
 function _mapFTSQuarterlyNI(quarterlyRows) {
   return (quarterlyRows || []).slice().reverse()
     .map(r => _ftsValue(r, 'netIncome', 'NetIncome', 'netIncomeContinuousOperations'));
+}
+// W17: the end of every net income cell, from the same row and in the same order as _mapFTSQuarterlyNI. That mapper trims
+// nothing, so an oldest row that carries net income alone keeps its value and its date.
+function _mapFTSQuarterlyNIEnds(quarterlyRows) {
+  return (quarterlyRows || []).slice().reverse().map(_ftsRowEnd);
 }
 
 // ─── Main Pull ─────────────────────────────────────────────────────
@@ -4595,9 +4615,10 @@ async function pullAll(watchlist, outputDir, rateLimitMs) {
     const ts = snapshot?.timeseries || {};
     let latest = null;
     for (const [values, ends] of [['revenueQ', 'revenueQEnds'], ['grossProfitQ', 'grossProfitQEnds'],
-      ['opIncQ', 'opIncQEnds'], ['netIncomeQ', 'revenueQEnds']]) {
-      if (!Array.isArray(ts[values]) || !Array.isArray(ts[ends])) continue;
-      ts[ends].forEach((end, i) => {
+      ['opIncQ', 'opIncQEnds'], ['netIncomeQ', 'netIncomeQEnds']]) {
+      const dates = values === 'netIncomeQ' ? netIncomeEnds(ts, snapshot?.meta?.statementPeriods?.netIncomeQ).ends : ts[ends];
+      if (!Array.isArray(ts[values]) || !Array.isArray(dates)) continue;
+      dates.forEach((end, i) => {
         if (typeof end !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(end)) return;
         const t = Date.parse(end), raw = ts[values][i], value = raw && typeof raw === 'object' ? raw.value : raw;
         if (Number.isFinite(t) && t <= now && new Date(t).toISOString().slice(0, 10) === end && Number.isFinite(value)) {
@@ -5188,7 +5209,7 @@ async function pullAll(watchlist, outputDir, rateLimitMs) {
       // dafuer braucht die Engine ueberhaupt erst die Zahlen. Reine DATENERFASSUNG, kein Scoring:
       // keine Achse und keine Lampe liest die drei Reihen heute (Beleg: scripts/score-digest.js).
       let ftsAnnualRepurchase, ftsAnnualDividendsPaid, ftsAnnualNetCommonStockIssuance;
-      let ftsQuarterlyNI;
+      let ftsQuarterlyNI, ftsQuarterlyNIEnds;
       let pendingFTSCache = null;
       let pendingSharesTally = null;   // P3-4: counted only after the snapshot is written (see below)
       // A 0 disproved in an earlier run stays disproved, also when today's fundamentals answer is missing or no longer has the period.
@@ -5223,7 +5244,11 @@ async function pullAll(watchlist, outputDir, rateLimitMs) {
         // 06.09.2026: fuehrende leere Quartale auch aus dem Cache-Buendel entfernen (Buendel + NI im
         // Gleichschritt) — sonst traegt ein vor dem Merge gecachtes Buendel den leeren Kopf bis zum
         // Cache-Ablauf (28 Tage) weiter. Der Cache wird hier nicht zurueckgeschrieben (nur im Fetch-Zweig).
-        _ftsLeadingEmptyDropped += _dropLeadingEmptyQuarters(ftsQuarterly, ftsQuarterlyNI);
+        // W17: a cache written before the own ends existed proves them through the revenue ends, or stays undated.
+        ftsQuarterlyNIEnds = cached.payload.ftsQuarterlyNIEnds;
+        _ftsLeadingEmptyDropped += _dropLeadingEmptyQuarters(ftsQuarterly, ftsQuarterlyNI, ftsQuarterlyNIEnds);
+        _trimTrailingEmptyNetIncome(ftsQuarterly, ftsQuarterlyNI, ftsQuarterlyNIEnds);
+        ftsQuarterlyNIEnds = netIncomeEnds({ ...ftsQuarterly, netIncomeQ: ftsQuarterlyNI, netIncomeQEnds: ftsQuarterlyNIEnds }).ends;
         // Tag 211l: SGA + Depreciation added without FTS_CACHE_VERSION bump.
         // Old caches will return undefined → default to empty array. Stocks get
         // these fields after their cache expires (CACHE_TTL_MS) and re-pulls.
@@ -5372,16 +5397,19 @@ async function pullAll(watchlist, outputDir, rateLimitMs) {
         // Tag-90: Quarterly NetIncome (8-Quarter-Earnings-Stability)
         // Tag 561: Drei-Schluessel-Lesung wie die Jahres-Seite — Volltext an _mapFTSQuarterlyNI.
         ftsQuarterlyNI = _mapFTSQuarterlyNI(fts.quarterlyFin);
+        ftsQuarterlyNIEnds = _mapFTSQuarterlyNIEnds(fts.quarterlyFin);
         // 06.09.2026: fuehrende leere Quartale (Ende ohne Umsatz/GP/OpInc/NI) verwerfen — Buendel und
         // NI-Reihe im Gleichschritt, VOR dem Cache-Write, damit der Cache den getrimmten Stand traegt.
-        _ftsLeadingEmptyDropped += _dropLeadingEmptyQuarters(ftsQuarterly, ftsQuarterlyNI);
+        _ftsLeadingEmptyDropped += _dropLeadingEmptyQuarters(ftsQuarterly, ftsQuarterlyNI, ftsQuarterlyNIEnds);
+        _trimTrailingEmptyNetIncome(ftsQuarterly, ftsQuarterlyNI, ftsQuarterlyNIEnds);
         // Tag 1391: an annual-only row (basis 'annual') has no quarter to compare; its period
         // checks are the annual regression guard before the write and the counters after it.
         if (staleQuarterSelected && reloadSelected.get(stock.ticker).basis !== 'annual' && fts._quarterlySucceeded) {
-          const yahooEnd = reload.latestReportedQuarter({ timeseries: { ...ftsQuarterly, netIncomeQ: ftsQuarterlyNI } }, Date.now());
+          const ftsBundle = { ...ftsQuarterly, netIncomeQ: ftsQuarterlyNI, netIncomeQEnds: ftsQuarterlyNIEnds };
+          const yahooEnd = reload.latestReportedQuarter({ timeseries: ftsBundle }, Date.now());
           if (reloadOnly) {
             // Compare the actual merge winner before writing either snapshot or cache.
-            const proposed = _mergeQuarterBundle(canonical.timeseries, { ...ftsQuarterly, netIncomeQ: ftsQuarterlyNI });
+            const proposed = _mergeQuarterBundle(canonical.timeseries, ftsBundle);
             const proposedEnd = reload.latestReportedQuarter({ timeseries: proposed }, Date.now());
             if (!proposedEnd || proposedEnd < reloadSelected.get(stock.ticker).end) {
               reloadStats.fetch_failed++;
@@ -5405,7 +5433,7 @@ async function pullAll(watchlist, outputDir, rateLimitMs) {
         if (!pendingRevenueTally.length && !ftsFailure.failedSeries && !ftsFailure.allEmpty && !sharesOutageSeries) pendingFTSCache = JSON.parse(JSON.stringify({ partial: ftsPartial, payload: {
             quarterlyFetchedAt, quarterlyClockSource, ftsPeriods,
             ftsAnnual, ftsQuarterly, ftsBalance, ftsAnnualSBC, ftsAnnualCapex, ftsAnnualRnD,
-            ftsQuarterlyNI, ftsAnnualSGA, ftsAnnualDepreciation, ftsAnnualShares,
+            ftsQuarterlyNI, ftsQuarterlyNIEnds, ftsAnnualSGA, ftsAnnualDepreciation, ftsAnnualShares,
             ftsAnnualSharesBasic, ftsAnnualRepurchase, ftsAnnualDividendsPaid, ftsAnnualNetCommonStockIssuance
           } }));
         if (ftsPartial) canonical._ftsPartial = true;
@@ -5473,11 +5501,11 @@ async function pullAll(watchlist, outputDir, rateLimitMs) {
       canonical.meta.statementPeriods = {};
       const setPeriods = (field, block, periods) => {
         const values = block[field] || [];
-        const knownEnds = block[field + 'Ends'] || (field === 'netIncomeQ' ? block.revenueQEnds : undefined);
+        const knownEnds = block[field + 'Ends'];
         const matched = Array.isArray(knownEnds)
           ? knownEnds.map(end => (periods || []).find(p => end && p?.end === end) || null)
           : (periods || []).slice(0, values.length);
-        if (field !== 'netIncomeQ') block[field + 'Ends'] = Array.from({ length: values.length }, (_, i) => matched[i]?.end || knownEnds?.[i] || null);
+        block[field + 'Ends'] = Array.from({ length: values.length }, (_, i) => matched[i]?.end || knownEnds?.[i] || null);
         canonical.meta.statementPeriods[field] = values.length ?
           Array.from({ length: values.length }, (_, i) => matched[i] || null) : (periods || []).slice();
       };
@@ -5825,19 +5853,22 @@ async function pullAll(watchlist, outputDir, rateLimitMs) {
           revenueQEnds: canonical.timeseries.revenueQEnds,
           grossProfitQEnds: canonical.timeseries.grossProfitQEnds,
           opIncQEnds: canonical.timeseries.opIncQEnds,
+          netIncomeQEnds: canonical.timeseries.netIncomeQEnds,
         };
         const _ftsQuarters = {
           revenueQ: ftsQuarterly.revenueQ,
           opIncQ: ftsQuarterly.opIncQ,
           grossProfitQ: ftsQuarterly.grossProfitQ,
           // ftsQuarterlyNI stammt aus demselben `quarterlyFin`-Block wie
-          // mapFTSToQuarterly und ist genauso newest-first gedreht → index-aligned.
+          // mapFTSToQuarterly und ist genauso newest-first gedreht. Seit W17 traegt sie eigene Enden aus
+          // denselben Zeilen (ftsQuarterlyNIEnds) und haengt nicht mehr an der Position in revenueQEnds.
           netIncomeQ: (ftsQuarterlyNI || []).map(v => v != null ? { value: v } : null),
           revenueQEnds: ftsQuarterly.revenueQEnds,
           grossProfitQEnds: ftsQuarterly.grossProfitQEnds,
           opIncQEnds: ftsQuarterly.opIncQEnds,
+          netIncomeQEnds: ftsQuarterlyNIEnds,
         };
-        // _mergeQuarterBundle entscheidet die Quelle, bewegt alle sieben Reihen
+        // _mergeQuarterBundle entscheidet die Quelle, bewegt alle acht Reihen
         // zusammen und laesst NRB-SK-001 auf der Gewinner-Umsatzreihe laufen
         // (Volltext-Begruendung an der Funktion, Modulebene).
         const _qWinner = _mergeQuarterBundle(_qsQuarters, _ftsQuarters);
@@ -5848,6 +5879,7 @@ async function pullAll(watchlist, outputDir, rateLimitMs) {
         canonical.timeseries.revenueQEnds = _qWinner.revenueQEnds;
         canonical.timeseries.grossProfitQEnds = _qWinner.grossProfitQEnds;
         canonical.timeseries.opIncQEnds = _qWinner.opIncQEnds;
+        canonical.timeseries.netIncomeQEnds = _qWinner.netIncomeQEnds;
         for (const field of ['revenueQ', 'opIncQ', 'grossProfitQ', 'netIncomeQ']) {
           setPeriods(field, canonical.timeseries, _qWinner._source === 'fts' ? ftsPeriods.quarter : qsPeriods.quarter);
         }
@@ -6984,7 +7016,7 @@ module.exports = { classifyThrownError, normalizeYahooSymbol, mapYahooToCanonica
   _mergeQuarterBundle, _nonZeroCount,
   // Tag 561: Cache-Integritaet + Quartals-NI-Lesung als Seams — der Waechter
   // (tests/tag561-fts-cache-integritaet.test.js) FUEHRT sie aus.
-  _quarterSeriesMisaligned, _mapFTSQuarterlyNI,
+  _quarterSeriesMisaligned, _mapFTSQuarterlyNI, _mapFTSQuarterlyNIEnds,
   // 03.08.2026: die FTS-Extraktion als Seam, damit Tests sie AUSFUEHREN koennen statt den
   // Quelltext nach Schreibmustern abzusuchen (tests/scoring/f1-ausschuettungsfelder.test.js).
   _ftsExtractByYear, _mapFTSAnnualShares, _storedAverageShares, _resolveFTSAnnualShares, _readFTSAnnualSharesFromCache, _writeFTSCache,
@@ -7046,7 +7078,7 @@ module.exports = { classifyThrownError, normalizeYahooSymbol, mapYahooToCanonica
   _gpDerivedTally: () => ({ rows: _gpDerivedRows, rejectedRows: _gpDerivedRejected, skippedRows: _gpDerivedSkipped }),
   // 06.09.2026: Zaehler der verworfenen fuehrenden leeren FTS-Quartale, exportiert fuer tests/fts-leading-empty-quarter.test.js.
   _ftsLeadingEmptyTally: () => ({ dropped: _ftsLeadingEmptyDropped }),
-  _dropLeadingEmptyQuarters,
+  _dropLeadingEmptyQuarters, _trimTrailingEmptyNetIncome,
   _resetFtsLeadingEmptyTally: () => { _ftsLeadingEmptyDropped = 0; },
   _gpZeroCodingTally: () => ({ rows: _gpZeroCodingRows, bySuffix: { ..._gpZeroCodingBySuffix }, bySector: { ..._gpZeroCodingBySector } }),
   _resetGpZeroCodingTally: () => { _gpZeroCodingRows = 0; _gpZeroCodingBySuffix = Object.create(null); _gpZeroCodingBySector = Object.create(null); } };

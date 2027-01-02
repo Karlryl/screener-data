@@ -2,7 +2,7 @@
 // tests/sec-statement-page.test.js: a line is official only when the printed statement of the filing bears it out (W17, shadow).
 // The pages are SEC's own renderings (R<n>.htm), cut after the statement table.
 const test = require('node:test'), assert = require('node:assert/strict'), fs = require('node:fs'), path = require('node:path');
-const { statementPages, readPage, judgeStatement } = require('../lib/sec-statement-page.js');
+const { statementPages, ownConcepts, readPage, judgeStatement } = require('../lib/sec-statement-page.js');
 const { fromPage } = require('../lib/sec-printed-lines.js');
 const { officialStatements, filedStatements, newestReports } = require('../lib/sec-official-statements.js');
 const raw = (n) => fs.readFileSync(path.join(__dirname, 'fixtures', 'sec-statement-page', n), 'utf8'), page = (n) => readPage(raw(n + '.htm'));
@@ -20,7 +20,7 @@ test('the pages of a filing: one income statement and one cash flow statement, n
 });
 test('a page gives concept, printed label, amounts in its unit and whether a row belongs to a part of the firm', () => {
   const p = page('nee-10q-income'), rows = p.rows.filter((r) => r.concept === 'us-gaap:OperatingIncomeLoss');
-  assert.deepEqual([p.unit, rows.map((r) => r.member)], [1e6, [false, true]]);
+  assert.deepEqual([p.unit, rows.map((r) => r.member), typeof rows[0].axis, /Axis$/.test(rows[1].axis)], [1e6, [false, true], 'undefined', true]);
   assert.ok(rows[0].values.includes(2624) && rows[1].values.includes(2235), 'the group and its subsidiary');
   assert.ok(page('opy-10q-income').rows.some((r) => r.concept === 'us-gaap:NetIncomeLossAttributableToNoncontrollingInterest' && r.values.includes(-55)), 'brackets are negative');
   assert.throws(() => readPage('<html>Access denied</html>'), /no statement table/);
@@ -163,12 +163,46 @@ test('a quarter that a later filing prints with another amount in a row nobody m
     return c.value ?? [c.reason, c.other[0], c.accn];
   };
   assert.deepEqual([quarter((v) => v), quarter((v) => -v), quarter((v) => v + 5e9)], [28202e6, 28202e6, ['later-filing-prints-another-figure', 33202e6, QUARTER]], 'CarGurus');
-  assert.deepEqual([quarter((v) => v + 5e6), quarter((v) => v + 1e6), quarter((v) => v + 2e6)[1]], [['later-filing-prints-another-figure', 28207e6, QUARTER], 28202e6, 28204e6], 'third review of 2026-12-23: only the rounding of the two printed figures is no difference');
+  assert.deepEqual([quarter((v) => v + 5e6), quarter((v) => v + 1e6), quarter((v) => v + 4e5)], [['later-filing-prints-another-figure', 28207e6, QUARTER], ['later-filing-prints-another-figure', 28203e6, QUARTER], 28202e6], 'two figures printed in one unit are equal or differ; half the rougher unit is rounding');
   assert.equal(quarter((v) => v + 5e9, old), 28202e6, 'an older filing never disputes a newer one');
+});
+test('a quarter printed in millions with a decimal: a correction by a decimal is seen; an amount filed finer than printed is none', () => {
+  const old = facts.facts['us-gaap'][OI].units.USD.find((f) => f.form === '10-Q' && f.end === '2025-06-28' && f.filed < '2025-12-31').accn;
+  const quarter = (all, one, filed = 0) => {
+    const fine = JSON.parse(JSON.stringify(facts)), shift = (s, by) => ({ ...s, rows: s.rows.map((r) => ({ ...r, values: Object.fromEntries(Object.entries(r.values).map(([k, v]) => [k, v && !/Share/.test(r.concept) ? v + by : v])) })) });
+    for (const f of fine.facts['us-gaap'][OI].units.USD) if (f.end === '2025-06-28' && f.val === 28202e6) f.val += filed;
+    const before = apple[QUARTER].map((s) => ({ ...s, rows: s.rows.map((r) => ({ ...r, values: Object.fromEntries(Object.entries(r.values).filter(([k]) => k.startsWith('202506'))) })) })).map((s) => shift(s, all));
+    // Without the total of the operating expenses nothing proves the changed name, so the later row is not taken.
+    const later = apple[QUARTER].map((s) => shift(s, all)).map((s) => ({ ...s, rows: s.rows.filter((r) => r.label !== 'Total operating expenses').map((r) => (r.concept === 'us-gaap:' + OI ? { ...r, label: 'Income from continuing operations', values: { ...r.values, '202506|3': 28202e6 + one } } : r)) }));
+    const c = officialStatements(fine, { ...DAY, prints: { ...apple, [old]: before, [QUARTER]: later } }).quarters.find((q) => q.end === '2025-06-28').operatingIncome;
+    return c.value ?? c.reason;
+  };
+  const other = 'later-filing-prints-another-figure';
+  assert.deepEqual([quarter(0, 0), quarter(3e5, 0), quarter(3e5, 4e5)], [28202e6, 28202e6, other]);
+  assert.deepEqual([quarter(0, 0, 4e5), quarter(0, 1e6, 4e5)], [28202.4e6, other], 'filed 28,202.4, printed 28,202 twice; then 28,203');
+});
+test('for a quarter calculated from the year and nine months the roundings add up, for the nine months themselves they do not', () => {
+  const M = 1e6, SALES = 'Revenues', FILED = [['q3', '10-Q', '2025-11-04', '2025-01-01', '2025-09-30', '202509|9', 310], ['k', '10-K', '2026-02-20', '2025-01-01', '2025-12-31', '202512|12', 420], ['b1', '10-Q', '2026-05-04', '2026-01-01', '2026-03-31', '202603|3', 90]];
+  const gaap = Object.fromEntries([[SALES, 10], [OI, 1], [NI, 5]].map(([c, by]) => [c, { units: { USD: FILED.map(([accn, form, filed, start, end, , v]) => ({ accn, form, filed, start, end, val: v * by * M })) } }]));
+  const fourth = (later) => {
+    const prints = Object.fromEntries(FILED.map(([accn, , , , , key, v]) => { const last = accn === 'b1', of = (by) => Object.fromEntries(Object.entries({ [key]: v, ...(last && later) }).map(([k, x]) => [k, x * by * M])); return [accn, [{ kind: 'income', tol: 0.5 * M, rows: [{ concept: 'us-gaap:' + SALES, label: 'Total revenues', values: of(10) }, { concept: 'us-gaap:' + OI, label: last ? 'Income from continuing operations' : 'Operating income', values: of(1) }, { concept: 'us-gaap:' + NI, label: 'Net income', values: of(5) }] }]]; }));
+    const c = officialStatements({ facts: { 'us-gaap': gaap } }, { asOf: '2026-12-19', prints }).quarters.find((q) => q.end === '2025-12-31').operatingIncome;
+    return c.value === null ? c.reason : c.value / M;
+  };
+  assert.deepEqual([fourth({}), fourth({ '202512|3': 111.4 }), fourth({ '202512|3': 112 }), fourth({ '202509|9': 311 })], [110, 110, 'later-filing-prints-another-figure', 'later-filing-prints-another-figure']);
 });
 test('a name that a person read in the filing is the line, for that name only', () => {
   const prints = relabel(YEAR, OI, 'Income from continuing operations'), readings = [{ line: 'operatingIncome', concept: 'us-gaap:' + OI, label: 'Income from continuing operations', accn: YEAR }];
-  assert.deepEqual([officialStatements(facts, { ...DAY, prints }).years[0].operatingIncome.value, officialStatements(facts, { ...DAY, prints, readings }).years[0].operatingIncome.value], [null, 158063e6]);
+  // With the printed total of the operating expenses the rows prove the name themselves (rule 8); without it only the reading does.
+  assert.equal(officialStatements(facts, { ...DAY, prints }).years[0].operatingIncome.proof, 'gross-profit-less-operating-expenses');
+  const short = { ...prints, [YEAR]: prints[YEAR].map((s) => ({ ...s, rows: s.rows.filter((r) => r.label !== 'Total operating expenses') })) };
+  assert.notEqual(short[YEAR][0].rows.length, prints[YEAR][0].rows.length);
+  assert.deepEqual([officialStatements(facts, { ...DAY, prints: short }).years[0].operatingIncome.value, officialStatements(facts, { ...DAY, prints: short, readings }).years[0].operatingIncome.value], [null, 158063e6]);
+});
+test('the reason of a cash flow line comes from the column that carries the cash flow, not from the few figures of the three months', () => {
+  const key = reports.quarter.end.slice(0, 7).replace('-', '') + '|3', odd = apple[QUARTER].map((s) => (s.kind !== 'cash' ? s : { ...s, rows: s.rows.flatMap((r) => (/^us-gaap:NetCashProvidedByUsedIn/.test(r.concept) ? [{ ...r, values: { ...r.values, [key]: 1e6 } }] : r.concept === 'us-gaap:PaymentsToAcquirePropertyPlantAndEquipment' ? [{ ...r, label: 'Aircraft purchases' }] : [r])) }));
+  const cell = (k) => officialStatements(facts, { ...DAY, prints: { ...apple, [QUARTER]: odd } }).quarters.find((q) => q.end === reports.quarter.end)[k];
+  assert.equal(cell('capex').reason, 'only-aircraft-rental-or-real-estate-purchases-on-statement', 'Riot, Evertec, NiSource: the three months print no such row, the nine months do');
 });
 test('gross profit that equals operating income is not gross profit', () => {
   const twin = JSON.parse(JSON.stringify(facts)); twin.facts['us-gaap'].GrossProfit = JSON.parse(JSON.stringify(twin.facts['us-gaap'].OperatingIncomeLoss));
@@ -186,11 +220,17 @@ test('software paid apart is taken off free cash flow once and named, capex stay
   const y = officialStatements(facts, { ...DAY, prints: beside('aapl:Software', 'Purchases of software', -5e6) }).years[0];
   assert.deepEqual([y.capex.value, y.investment.value, y.freeCashFlow.value, /Purchases of software/.test(y.investment.label)], [9041e6, 9046e6, 136051e6, true]);
 });
-test('rental equipment beside plant is not decided: free cash flow is empty with its own reason, operating cash flow stays', () => {
+test('rental equipment beside plant reduces free cash flow, capex stays the plant; finished properties reduce it too and have a line of their own (rules 2 and 3)', () => {
   const y = officialStatements(facts, { ...DAY, prints: beside('us-gaap:PaymentsToAcquireEquipmentOnLease', 'Purchases of rental equipment', -5e6) }).years[0];
-  assert.deepEqual([y.freeCashFlow.reason, y.freeCashFlow.lines, y.operatingCashFlow.value, y.capex.value], ['capex:purchases-of-aircraft-rental-or-real-estate-undecided', ['Purchases of rental equipment'], 145097e6, 9041e6]);
+  assert.deepEqual([y.freeCashFlow.value, y.investment.value, y.investment.proof, y.capex.value, 'propertyPurchases' in y], [136051e6, 9046e6, 'with-aircraft-rental-equipment-or-building-work', 9041e6, false]);
+  const house = officialStatements(facts, { ...DAY, prints: beside('us-gaap:PaymentsToAcquireRealEstate', 'Acquisitions of real estate', -7e6) }).years[0];
+  assert.deepEqual([house.freeCashFlow.value, house.propertyPurchases.value, house.propertyPurchases.label], [136049e6, 7e6, 'Acquisitions of real estate']);
+  // Building work beside the plant: capital expenditures alone would be a part, free cash flow subtracts both.
+  const work = officialStatements(facts, { ...DAY, prints: beside('us-gaap:PaymentsToDevelopRealEstateAssets', 'Real estate development', -5e6) }).years[0];
+  assert.deepEqual([work.capex.reason, work.freeCashFlow.value], ['part-of-the-purchases', 136051e6]);
   const lender = officialStatements(facts, { ...DAY, sic: 7510, prints: apple }).years[0];
-  assert.deepEqual([lender.freeCashFlow.reason, lender.capex.value], ['capex:purchases-of-aircraft-rental-or-real-estate-undecided', 9041e6], 'U-Haul names its fleet just property, plant and equipment');
+  assert.deepEqual([lender.freeCashFlow.reason, lender.capex.value], ['capex:purchases-of-vehicles-for-rent-undecided', 9041e6], 'U-Haul names its fleet just property, plant and equipment');
+  assert.equal(officialStatements(facts, { ...DAY, sic: 7359, prints: apple }).years[0].freeCashFlow.value, 136056e6, 'a lender of equipment');
 });
 test('a 10-K/A with pay tables only is no annual report, and none of its figures replaces one (Newmark, BGC, Devon)', () => {
   const amended = JSON.parse(JSON.stringify(facts)), y = filedStatements(facts, DAY).years[0];
@@ -198,4 +238,11 @@ test('a 10-K/A with pay tables only is no annual report, and none of its figures
   assert.equal(newestReports(amended, DAY).year.accn, YEAR);
   const read = filedStatements(amended, DAY);
   assert.deepEqual([read.years[0].revenue.value, read.years[0].netIncome.value, read.quarters[0].netIncome.value], [478834e6, 132175e6, 30711e6]);
+});
+test("a firm's own prefix becomes own:, only when the filing has exactly one", () => {
+  const names = (...c) => ownConcepts([{ rows: c.map((concept) => ({ concept })) }])[0].rows.map((r) => r.concept);
+  assert.deepEqual(names('us-gaap:Assets', 'apmd:ContingentAssets', 'srt:X', 'us-gaap-supplement:Y'), ['us-gaap:Assets', 'own:ContingentAssets', 'srt:X', 'us-gaap-supplement:Y']);
+  assert.deepEqual(names('apmd:A', 'other:B'), ['apmd:A', 'other:B'], 'two: nobody can say which is the own one');
+  const two = ownConcepts([{ rows: [{ concept: 'apmd:A' }] }, { rows: [{ concept: 'other:B' }] }]);
+  assert.deepEqual(two.map((s) => s.rows[0].concept), ['apmd:A', 'other:B'], 'also when they stand on two pages');
 });

@@ -27,7 +27,7 @@ node scripts/source-priority-fixture.js <Ordner> <Lauf-ID> <Datentag JJJJ-MM-TT>
 
 Das Skript liest den Ordner nur und schreibt allein `tests/fixtures/source-priority/snapshot-keys-<Datentag>.json`; bei gleichem Ordner entsteht byteweise dieselbe Datei. Die Snapshots des Tageslaufs werden vor dem Overlay hochgeladen; Felder, die erst im Scoring-Job entstehen (heute nur `annual.annualOpIncYahoo`), fehlen dort.
 
-Am 21.11. trugen 15.769 von 15.772 Snapshot-Dateien diese drei Blöcke mit zusammen 72 Schlüsseln; dazu kommt `annual.annualOpIncYahoo`. Das Verzeichnis hat 73 Einträge, davon 12 `live` und 61 `planned`.
+Am 21.11. trugen 15.769 von 15.772 Snapshot-Dateien diese drei Blöcke mit zusammen 72 Schlüsseln; dazu kommt `annual.annualOpIncYahoo`. Das Verzeichnis hat 74 Einträge, davon 12 `live` und 62 `planned`; `timeseries.netIncomeQEnds` (W17, 22.12.2026) fehlt in der Schlüsselliste, weil erst Snapshots nach dieser Änderung das Feld tragen.
 
 ## Die fünf Regeln des Plans
 
@@ -91,6 +91,8 @@ Anzahl = Snapshot-Dateien vom 21.11.2026, die den Schlüssel tragen (der Schlüs
 | `annual.annualNetCommonStockIssuance` | year | ProceedsFromIssuanceOfCommonStock, PaymentsForRepurchaseOfCommonStock | keine | 11.194 |
 
 Dazu die 19 Periodenende-Geschwister, die ihrer Reihe folgen, je 15.769 Snapshots: `timeseries.revenueQEnds`, `grossProfitQEnds`, `opIncQEnds` und `annual.annualRevEnds`, `annualOpIncEnds`, `annualNetIncomeEnds`, `annualGPEnds`, `annualFCFEnds`, `annualOCFEnds`, `annualCapexEnds`, `annualBalanceEnds`, `annualRnDEnds`, `annualSBCEnds`, `annualSGAEnds`, `annualDepreciationEnds`, `annualSharesEnds`, `annualRepurchaseEnds`, `annualDividendsPaidEnds`, `annualNetCommonStockIssuanceEnds`.
+
+Seit dem 22.12.2026 kommt als 20. Geschwister `timeseries.netIncomeQEnds` dazu (in den Snapshots vom 21.11. noch 0). Neue Abrufe schreiben es aus derselben Quellzeile wie den Quartalsgewinn, gleich lang wie die Reihe. Ältere Snapshots ohne das Feld datiert `lib/quarter-ends.js`: Die Umsatzquartale gelten nur, wenn je Umsatzquartal eine Gewinnzelle dasteht, ältere Gewinnzellen darüber hinaus leer sind und die gespeicherten Periodenenden in `meta.statementPeriods.netIncomeQ` übereinstimmen. Sonst ist das Quartal unbekannt und bleibt ohne Datum.
 
 `annual.annualOpInc` stammt bei SEC-Meldern seit dem 29.08.2026 schon aus der SEC (bei japanischen, koreanischen und taiwanischen Firmen aus EDINET, OpenDART und den taiwanischen Jahreszahlen), wo der Umsatzabgleich über das ganze Fenster hält; es steht als `planned`, weil die Schichten für China und Brasilien nicht angeschlossen sind. Die FCF-Marge (`metrics.fcfMarginTTM`) folgt der Regel seit dem 18.11.2026 (#138) und steht deshalb als `live`; sie liest nur us-gaap-Zahlen in USD, Firmen mit IFRS-Abschluss (20-F) bekommen die Yahoo-Zwölfmonatszeile.
 

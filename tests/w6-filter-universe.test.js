@@ -16,6 +16,13 @@ const boards = new Map([['PAY', { branch: 'software-comm-services', row: { score
 const excluded = new Map([['MIX', ['dup-issuer']], ['BANK', ['balance-sheet-bank']], ['DUP', ['dup-issuer']], ['BAD', ['data-suspect']]]);
 const make = (list = snapshots) => buildUniverse({ snapshots: list, boards, excluded, generatedAt });
 
+test('a quarantined packet shows no growth over three years, whatever its annual rows say', () => {
+  const list = JSON.parse(JSON.stringify(snapshots)), payer = list.find(s => s.meta.ticker === 'PAY');
+  assert.equal(make(list).rows.find(r => r.t === 'PAY').g3, 10);
+  payer.meta.financialDataIssue = { reason: 'test' };
+  assert.equal(make(list).rows.find(r => r.t === 'PAY').g3, undefined);
+});
+
 test('all snapshots survive, official score/rank are exact, and flags survive', () => {
   const before = JSON.stringify(snapshots), feed = make();
   assert.equal(feed.rows.length, snapshots.length);
@@ -323,7 +330,7 @@ test('the writer retains snapshots outside the scoring watchlist with an explici
   const header = { schema: 'findash-export/v1', generated_at: generatedAt, generatedFromSnapshots: snapshots.length - 1 };
   write(path.join(v1Dir, 'index.json'), { ...header, branches: ['software-comm-services'] });
   write(path.join(v1Dir, 'full/software-comm-services.json'), { ...header, profitable: [{ ticker: 'PAY', ...boards.get('PAY').row }], unprofitable: [] });
-  write(path.join(v1Dir, 'excluded.json'), { ...header, rows: [...excluded].filter(([ticker]) => ticker !== 'DUP').map(([ticker, reasons]) => ({ beine: [{ ticker, reason: reasons[0] }] })) });
+  write(path.join(v1Dir, 'excluded.json'), { ...header, rows: [...excluded].filter(([ticker]) => ticker !== 'DUP').map(([ticker, reasons]) => ({ beine: [{ ticker, reason: reasons[0], ...(ticker === 'BANK' && { reasonText: 'Ein Satz.' }) }] })) });
   const options = { snapshotsDir, v1Dir, watchlistFile, athFile: path.join(dir, 'missing-ath.json') };
   const result = build(options);
   assert.equal(result.feed.rows.length, snapshots.length);
@@ -332,7 +339,14 @@ test('the writer retains snapshots outside the scoring watchlist with an explici
   assert.equal(outside.sc, undefined);
   assert.equal(outside.rk, undefined);
   assert.deepEqual(outside.aus, ['outside-watchlist', 'data-suspect']);
+  const aus = (t) => result.feed.rows.find((row) => row.t === t).aus; assert.ok(aus('BANK').includes('Ein Satz.') && !aus('BANK').includes('balance-sheet-bank'), 'the German reason of a run on official figures goes before its code'); assert.ok(aus('MIX').includes('dup-issuer'));
   assert.deepEqual(validateUniverse(result.feed, result.bytes), []);
+  // A firm without any proven growth shows none over three years either; the same rows of revenue stand behind both.
+  const bank = snapshots.find((x) => x.meta.ticker === 'BANK'), years = { ...bank.annual, annualRev: [133.1, 121, 110, 100].map((value) => ({ value })), annualRevEnds: ['2025-12-31', '2024-12-31', '2023-12-31', '2022-12-31'] };
+  write(path.join(snapshotsDir, 'BANK.json'), { ...bank, annual: years }); const three = build(options).feed.rows.find((row) => row.t === 'BANK'), list = JSON.parse(fs.readFileSync(path.join(v1Dir, 'excluded.json'), 'utf8'));
+  list.rows.flatMap((r) => r.beine).find((leg) => leg.ticker === three.t).reason = 'no-proven-growth'; write(path.join(v1Dir, 'excluded.json'), list);
+  const without = build(options).feed.rows.find((row) => row.t === three.t), { g3, g3b, aus: said, ...others } = three; assert.equal(g3, 10);
+  assert.deepEqual({ ...without, aus: null }, { ...others, aus: null }); assert.deepEqual(without.aus, said);
   write(path.join(v1Dir, 'index.json'), { ...header, generatedFromSnapshots: snapshots.length, branches: ['software-comm-services'] });
   assert.throws(() => build(options), /Snapshot\/board population mismatch/);
 });
@@ -636,6 +650,13 @@ test('EV/S of two currencies inside 1/e..e is shown and marked only where market
     assert.deepEqual(validateUniverse(feedOf(open), 1000), []);
     assert.ok(validateUniverse(feedOf({ ...open, evs: 4.6 }), 1000).length, 'the validator refuses a value beside its reason');
   }
+  // W17 switch: the official ratio carries no vendor enterprise value, so the vendor check must neither empty it nor withhold its mark.
+  const official = { ...bti, evs: 5.04, ev: null };
+  assert.equal(line(official).evs, undefined, 'the same row without the switch stays empty');
+  process.env.W17_OFFICIAL_ONLY = '1'; process.env.W17_OFFICIAL_AS_OF = '2026-12-19'; t.after(() => { delete process.env.W17_OFFICIAL_ONLY; delete process.env.W17_OFFICIAL_AS_OF; });
+  assert.deepEqual([line(official).evs, line(official).evsSt, reasons(line(official))], [5.04, 'geprueft', []]);
+  assert.equal(line({ ...official, reporting: 'USD', factor: 1 }).evsSt, undefined, 'no mark on one currency');
+  delete process.env.W17_OFFICIAL_ONLY; delete process.env.W17_OFFICIAL_AS_OF;
   for (const bad of [{ ...right, evsSt: 'offen' }, { ...wrong, evsSt: 'geprueft' }, { ...one, evsSt: 'geprueft' }]) assert.ok(validateUniverse(feedOf(bad), 1000).length, 'the validator refuses a mark without its proof');
 });
 

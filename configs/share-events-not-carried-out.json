@@ -1,0 +1,6 @@
+{
+ "note": "Declared dividends in shares or splits of which a later filing says that no share is issued for now (W17, decision on question 3). accn/filed = the filing that declares it; proof = the later filing, read in the original; toldIn = further filings that were read and only tell of the same event; until = the last day for which the proof speaks. The market value stays empty for as long as the entry stands, also when the text of the declaration is no longer read; up to `until` the counted classes may carry the lower bound. An entry is taken out only for a filing that says the event is cancelled, or carried out with a count that holds it.",
+ "entries": [
+  {"cik":"0001326801","name":"META","what":"dividend of one share of new Class C common stock per share, conditional, no record or payment date set","accn":"0001628280-26-066700","filed":"2026-10-21","proof":{"accn":"0001628280-26-075541","filed":"2026-11-23","url":"https://www.sec.gov/Archives/edgar/data/1326801/000162828026075541/meta-20261118.htm","quote":"with a trial scheduled to begin April 19, 2027, the Company has agreed that it will not issue any shares of Class C common stock, whether through a dividend or otherwise, during the pendency of the pre-trial and trial proceedings in the Court of Chancery"},"until":"2027-04-18","toldIn":["0001193125-26-438017"]}
+ ]
+}

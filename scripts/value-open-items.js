@@ -29,6 +29,7 @@ const path = require('path');
 const crypto = require('crypto');
 const W = require('./write-board-history.js');
 const { istStrukturell } = require('../lib/board-history-flag.js');
+const { officialOnly } = require('../lib/official-only.js');
 const { writeJsonAtomic } = require('../lib/atomic-write.js');
 const { validateTable } = require('../lib/financial-known-cases.js');
 const { loadAdsHandTable, loadShareCountTable } = require('../lib/ads-hand-table.js');
@@ -89,7 +90,8 @@ function storedDay(historyDir, day) {
   const out = [];
   for (const f of fs.readdirSync(dir).filter((x) => x.endsWith('.json')).sort()) {
     const v = readJsonIfExists(path.join(dir, f));
-    if (v && v.cohort) out.push({ v, structural: istStrukturell(v.gate) });
+    // W17: a day of the other source is no base of comparison and no day to catch up.
+    if (v && v.cohort && (v.figuresSource === 'official') === officialOnly()) out.push({ v, structural: istStrukturell(v.gate) });
   }
   return out;
 }
@@ -167,6 +169,7 @@ function runDaily(opts) {
   const warnings = [...acc.warnings];
   for (const d of catchUp) {
     const files = storedDay(historyDir, d);
+    if (!files.length) continue;
     const r = V.updateOpenItems({ date: d, today: V.dayRows(files.map((x) => x.v)), index, prior: state, acceptances: acc.entries, tables });
     V.assertAppendOnly(state, r.state);
     state = r.state;

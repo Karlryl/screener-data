@@ -19,13 +19,20 @@ const { evaluateLamps, burnPressFactor, einmalertragPrognose, einmalertragBewert
 const { overviewMetric } = require('./overview.js');
 const { normalizeCountry } = require('./country.js');
 const axesFns = require('./axes.js');
-const { profitTierOf } = require('./profit-tier.js'); // Task 1.2: 4-Stufen-Profitabilitaets-Filter (deskriptiv)
-const { profitStreakOf } = require('./profit-streak.js'); // Task 4.5: belegte Gewinn-Serienlaenge (additiv)
+const { marginGapOn, axisInput, growthRank } = require('../../lib/margin-gap.js');
+const { profitTierOf, profitState } = require('./profit-tier.js'); // Task 1.2: 4-Stufen-Profitabilitaets-Filter (deskriptiv)
+const { profitStreakOf, officialProfitStreak } = require('./profit-streak.js'); // Task 4.5: belegte Gewinn-Serienlaenge (additiv)
 // audit/fix (Court Fall 6, F39): Grader fuer die LIVE-Neuberechnung des Daten-Grades im
 // data-suspect-Gate. Der persistierte _quality.grade ist stale (alle aus der Zeit VOR dem
 // revenueTTM-criticalMissing-Floor) -> der grade-D-Arm war praktisch tot.
 const { gradeSnapshot, GRADE_THRESHOLDS } = require('../../methods/data-quality.js');
 const { homeListingRank, shownGrowthMonth, rankCapable, NOT_HOME } = require('../../lib/home-listing.js');
+const { officialOnly } = require('../../lib/official-only.js');
+const { cycleYears, CYCLE_YEARS } = require('../../lib/cycle-window.js');
+const { newestWithoutGrowth } = require('../../lib/stale-period.js');
+const { revGrowthLeg } = require('../../lib/rev-growth-basis.js');
+const { compareShownClass, isTrackingShare } = require('../../lib/share-class-shown.js');
+const { isOfficialRecord, boundProof, provenCashSide, provenNewestQuarter } = require('../../lib/official-record.js'); // W17: rules that act on official records only
 
 const tickerOf = (s) => (s && s.meta && s.meta.ticker) || (s && s.identifier && s.identifier.value) || '?';
 
@@ -371,6 +378,10 @@ const axesKey = (e) => { const c = dedupCoverage(e); return c && c.m > 0 ? c.n /
  * 2. the newest period the board can show (G31: newest reported figures first), 3. more covered axes,
  * 4. the evidenced home listing (lib/home-listing.js). Share classes on one home exchange then go by a 10 % market-cap step,
  * other legs by market cap, last the ticker. Near-equal market caps cross daily and their statements agree.
+ * W17: between two official records of one firm the choice is fixed and stands before all these keys, so that no market value, not even an empty one, changes
+ * the class (method decision of 2026-12-28, third round, B): the class shown today (gezeigteKlasse, configs/share-class-shown.json), else the ASCII order of
+ * the tickers, then of the exchange codes. It says nothing about which share is better. A leg whose size is only a lower bound comes after one with a market
+ * value (nurMindestwert), and between two such legs the ticker decides. The amount of a bound is never compared: it leaves out a share class.
  */
 const DEDUP_KEYS = [
   ['keinRang', (a, b) => rankKey(b) - rankKey(a)],
@@ -379,14 +390,23 @@ const DEDUP_KEYS = [
   ['heimat', (a, b) => homeListingRank(a.ticker, a.snapshot && a.snapshot.meta && a.snapshot.meta.country)
     - homeListingRank(b.ticker, b.snapshot && b.snapshot.meta && b.snapshot.meta.country)],
 ];
+// 1 for a leg without a market value that carries a lower bound of it, proven or not.
+const boundOnly = (s) => (boundProof(s) === 'none' ? 0 : 1);
 /** The key that decides between two legs of one issuer: {key, d} with d < 0 when a wins. */
 function issuerDedupDecision(a, b) {
   const first = issuerDedupFirstKeys(a, b);
   if (first) return { key: 'vorrangUsOderFx', d: first };
+  if (isOfficialRecord(a.snapshot) && isOfficialRecord(b.snapshot)) {
+    const shown = compareShownClass(a.ticker, b.ticker), exchange = (e) => String(e.snapshot.meta?.exchangeName || '');
+    return shown ? { key: 'gezeigteKlasse', d: shown } : { key: 'ticker', d: cmpTicker(a.ticker, b.ticker) || cmpTicker(exchange(a), exchange(b)) };
+  }
   for (const [key, cmp] of DEDUP_KEYS) {
     const d = cmp(a, b);
     if (d) return { key, d };
   }
+  const bounds = boundOnly(a.snapshot) - boundOnly(b.snapshot);
+  if (bounds) return { key: 'nurMindestwert', d: bounds };
+  if (boundOnly(a.snapshot)) return { key: 'ticker', d: cmpTicker(a.ticker, b.ticker) };
   const home = homeListingRank(a.ticker, a.snapshot && a.snapshot.meta && a.snapshot.meta.country) < NOT_HOME;
   const d = home ? mcapStep(b.snapshot) - mcapStep(a.snapshot) : mcapOf(b.snapshot) - mcapOf(a.snapshot);
   return { key: 'marketCap', d: d || cmpTicker(a.ticker, b.ticker) };
@@ -407,7 +427,8 @@ function issuerDedupComparator(a, b) {
 // exakt die vom Gericht verbotene Board-Ausweidung. Ein zurueckgerechnetes Betriebsergebnis ist
 // eine BENANNTE Naeherung, kein fabriziertes Quartal wie newestQtrSuspect.
 // Waechter: tests/scoring/opinc-gate-computed-margin.test.js (G4).
-const DATA_SUSPECT_LAMPS = ['newestQtrSuspect', 'annualCurrencyLeak'];
+const JUMP_LAMP = 'newestQtrSuspect';
+const DATA_SUSPECT_LAMPS = [JUMP_LAMP, 'annualCurrencyLeak'];
 
 // Einmalertrag-Konsequenz (Gerichtsurteil 16.08.2026, F-16-Einzelfreigabe Karl).
 // ⚠ KEINE data-suspect-Lampe und ausdruecklich NICHT in DATA_SUSPECT_LAMPS: ein Lizenz- oder
@@ -431,13 +452,21 @@ const DATA_SUSPECT_LAMPS = ['newestQtrSuspect', 'annualCurrencyLeak'];
 // W-B Anlauf-Schutz, W-C Anker am echten Board).
 const EINMALERTRAG_BLIND = ['revGrowthLevel', 'revAcceleration', 'gpGrowth', 'ruleOfX', 'capitalEfficiency'];
 
+const ofPartOnly = (s) => isOfficialRecord(s) && isTrackingShare(tickerOf(s));
 function isDataSuspect(s, lampsActive, action) {
   // A fingerprinted wrong-issuer packet is not a basis for a company score.
   if (s?.meta?.financialDataIssue) return true;
+  // W17: a tracking share follows only a part of its firm; its price must not stand for the whole (method decision of 2026-12-28, third round, B).
+  if (ofPartOnly(s)) return true;
   // Fabrikations-Lampen (erfundenes Quartal / annual-currency-Leak) gelten fuer ALLE Tracks.
-  if (lampsActive.some((l) => DATA_SUSPECT_LAMPS.includes(l))) return true;
+  // W17: a newest quarter whose amounts were held against the page of its report is no suspect any more (method decision of 2026-12-28, third round, C).
+  if (lampsActive.some((l) => DATA_SUSPECT_LAMPS.includes(l) && !(l === JUMP_LAMP && provenNewestQuarter(s)))) return true;
+  // W17 (plan 4.3): an official record without a market value may prove the size floor by a lower bound. The amount is read nowhere
+  // else; below the floor the size is unknown, not small.
+  const size = boundProof(s);
+  if (size === 'not-proven') return true;
   // B5: explicit missing-size observations also exclude the Survival track.
-  if (s && s.marketCap && s.marketCap.missing === true &&
+  if (size === 'none' && s && s.marketCap && s.marketCap.missing === true &&
       !Number.isFinite(s.marketCap.value)) return true;
   // audit/fix (Court Fall 6, F39): Grade LIVE neu rechnen statt dem persistierten _quality.grade zu
   // trauen (alle gespeicherten Grades stammen von VOR dem criticalMissing-Floor commit b04e24d3bf
@@ -463,7 +492,7 @@ function isDataSuspect(s, lampsActive, action) {
   // Court R3 C3 (revenueTTM-Envelope-Entkopplung) bleibt erhalten; nur der Sparsity-Arm wird vorgezogen.
   if (g.nanRatio > GRADE_THRESHOLDS.C) return true;
   if (!g.criticalMissing) return true;                                  // D wegen echter Sparsity (nanRatio) -> exclude
-  if (!(s.marketCap && Number.isFinite(s.marketCap.value))) return true; // marketCap fehlt -> harter Ausschluss (Identitaet/Bewertung)
+  if (size === 'none' && !(s.marketCap && Number.isFinite(s.marketCap.value))) return true; // marketCap fehlt -> harter Ausschluss (Identitaet/Bewertung)
   // criticalMissing nur wegen fehlendem revenueTTM-Envelope: nur ausschliessen, wenn auch der
   // AKTUELLE Umsatz fehlt (sonst echte Real-Umsatz-Namen, die nur das TTM-Envelope nicht tragen).
   return !hasCurrentRevenue(s);
@@ -706,6 +735,37 @@ function normSec(s, field) {
   if (!Array.isArray(raw) || raw.length === 0) return null;
   return raw.map((e) => { const v = (e && typeof e === 'object') ? e.value : e; return Number.isFinite(v) ? v : null; });
 }
+/**
+ * W17, official records only (method decision of 2026-12-28, points 5 and 6): at most seven fiscal years, and every change from year to year out of
+ * one filing that prints both, so a restated year or a sold business is no fall. The changes are chained; the largest fall since an earlier high and
+ * the changes of sign are counted on that chain. A pair no filing shows breaks it: what lies on both sides stays proven, the change across is open. Where
+ * a whole year is missing between two ends (2020 in two parts after an insolvency), or years of the statements lie before the chain, each is a link of its own.
+ * @param {object} s Snapshot. @returns {{years: number, links: number, rev: number[], op: number[], fall: number, flips: number, openRevenue: number, openSigns: number, noResult: boolean}|null}
+ *   rev: internal index, newest first, 1 in the oldest year, never a revenue figure; empty when a pair is open. links: between all known fiscal years.
+ *   noResult: every statement of these years was read and none prints an operating result. null for a record of today.
+ */
+function comparedYears(s) {
+  if (!isOfficialRecord(s)) return null;
+  const { ends: all = [], revenueChange = [], signNewer = [], signOlder = [], withoutPair = (s.annual?.annualRev || []).map(() => null), noOperatingIncome = [] } = s.yearPairs || {}, rev = [1], op = [], most = cycleYears();
+  const daysTo = (newer, older) => (Date.parse(newer) - Date.parse(older)) / 86400000, inside = (end) => !all.length || daysTo(all[0], end) <= (most - 1) * 366 + 10;
+  const ends = all.slice(0, most).filter(inside); // the record holds more years than the rule compares
+  let level = 1, peak = 1, fall = 0, flips = 0, links = 0, known = 0, openRevenue = 0, openSigns = 0, last = null, before = null; // last: sign to compare with, before: of the shared year in the older filing
+  for (let i = ends.length - 2; i >= 0; i--) {
+    links += Math.max(1, Math.floor((daysTo(ends[i], ends[i + 1]) + 15) / 365)); // the part of a year between two year ends is no fiscal year
+    if (revenueChange[i] > 0) { level *= revenueChange[i]; peak = Math.max(peak, level); fall = Math.max(fall, (peak - level) / peak); } else { openRevenue++; level = peak = 1; }
+    rev.unshift(level);
+    const older = signOlder[i] ?? null, newer = signNewer[i] ?? null;
+    if (older === null || newer === null) { openSigns += links - known; known = links; last = before = null; continue; }
+    known = links;
+    if (older !== before) last = older || null;   // the newer filing gives the shared year another sign: a new version, no change
+    if (newer !== 0) { if (last !== null && newer !== last) flips++; last = newer; }
+    before = newer; op.unshift(older);
+  }
+  const earlier = Math.max(0, withoutPair.filter((end) => !ends.length || (inside(end) && end < ends.at(-1))).slice(0, most - ends.length).length - (ends.length ? 0 : 1)); // one between two ends is a link by its days
+  if (earlier) { links += earlier; openSigns += earlier; openRevenue += earlier; }
+  const whole = ends.length > 0 && !openRevenue && !openSigns, noResult = links > 0 && !earlier && ends.slice(1).every((_, i) => noOperatingIncome[i] === true);
+  return { years: ends.length, links, noResult, rev: whole ? rev : [], op: whole ? [...(ends.length > 1 ? [signNewer[0]] : []), ...op] : [], fall, flips, openRevenue, openSigns };
+}
 // cycleSeriesPair: liefert BEIDE Daempfer-Beine (op, rev) aus EINER kohaerenten Quelle. secAnnual (tief) NUR
 // wenn BEIDE Felder present-tief >= Yahoo sind, sonst fuer BEIDE Yahoo-4J. KOHAERENZ-ZWANG: sonst koennten
 // Oszillations-Bein (Yahoo-4J) und Drawdown-Bein (SEC-11J) aus verschiedenen Zeittiefen stammen und ein
@@ -713,6 +773,8 @@ function normSec(s, field) {
 // spaet-startende SEC-Filer. signFlips/revMaxDrawdown sind vorzeichen-/verhaeltnis-basiert -> robust gegen
 // SEC-vs-Yahoo FY-Versatz + Level-Restatement. Kein secAnnual -> Yahoo (byte-identisch zum 4J-Verhalten).
 function cycleSeriesPair(s) {
+  const pairs = comparedYears(s);
+  if (pairs) return { op: pairs.op, rev: pairs.rev };
   // K2-Gate: der Zyklus-Daempfer ist die longitudinalste Groesse der Engine (Vorzeichenwechsel
   // ueber die Jahresreihe). Eine per TTM-Marge zurueckgerechnete Reihe hat KONSTANTES
   // Vorzeichen — sie kann nur Ruhe melden, nie Zyklus. Mit histOpInc faellt das Yahoo-Bein bei
@@ -746,30 +808,62 @@ function cycleSeriesPair(s) {
 // Jahr (Fonds-/Buchungsartefakt) -> Signal 0 (konservativ). ddThreshold null (Degeneration) -> 0. BEIDE Beine
 // aus DERSELBEN cycleSeriesPair-Quelle (sec-bevorzugt, tief) -> refresh-robust + kohaerent.
 function cycleSignal(s, ddThreshold, legacy = false) {
+  if (isOfficialRecord(s)) {
+    const [least, most] = cycleBounds(s, ddThreshold, legacy);
+    if (least !== most) throw new Error(`[score] ${tickerOf(s)}: the cycle deduction is open, no factor stands for it (cycleHold)`);
+    return least;
+  }
   const { op, rev } = cycleSeriesPair(s);
   if (op.length < 3) return 0;
   if (oscExcess(op) < 1) return 0;
   if (rev.some((v) => v <= 0)) return 0;                     // Datenmuell-Guard (negatives/0-Umsatzjahr)
   if (ddThreshold === null) return 0;
-  const dd = revMaxDrawdown(rev);
+  return cycleWeight(oscExcess(op), revMaxDrawdown(rev), ddThreshold, legacy);
+}
+function cycleWeight(excess, dd, ddThreshold, legacy) {
   // Same learned p75 and data guards. Only the drawdown gate changes; at dd=t the
   // weight (not the factor) is one half. A zero threshold has no band and retains
   // the old behavior, including dd=0. Legacy is the temporary comparison arm.
-  if (legacy || ddThreshold === 0) return dd < ddThreshold ? 0 : oscExcess(op);
+  if (legacy || ddThreshold === 0) return dd < ddThreshold ? 0 : excess;
   if (dd <= CYCLE_RAMP_LO * ddThreshold) return 0;
-  if (dd >= CYCLE_RAMP_HI * ddThreshold) return oscExcess(op);
-  return oscExcess(op) * Math.max(0, Math.min(1, (dd - CYCLE_RAMP_LO * ddThreshold) / (CYCLE_RAMP_WIDTH * ddThreshold)));
+  if (dd >= CYCLE_RAMP_HI * ddThreshold) return excess;
+  return excess * Math.max(0, Math.min(1, (dd - CYCLE_RAMP_LO * ddThreshold) / (CYCLE_RAMP_WIDTH * ddThreshold)));
+}
+/** The least and the most signal the proven pairs allow: an open link hides at most one change of sign, or a fall of any size. Equal ends: proven. */
+function cycleBounds(s, ddThreshold, legacy = false) {
+  const { links, fall, flips, openRevenue, openSigns } = comparedYears(s), signal = (f, dd) => cycleWeight(Math.max(0, f - 1), dd, ddThreshold, legacy);
+  if (links < 2) return [0, 0]; // fewer than three fiscal years, as today
+  // No threshold learned: a whole chain has no deduction, as today. An open one stays open, or a store without any pairs would give every firm factor 1.
+  if (ddThreshold === null) return [0, openRevenue || (openSigns && fall > 0) ? Math.max(0, flips + openSigns - 1) : 0];
+  return [signal(flips, fall), signal(flips + openSigns, openRevenue ? 1 : fall)];
+}
+const CYCLE_OPEN = 'Rang offen, Zyklusabschlag nicht vollständig belegt.'; // these words stand in the place of the rank (method decision of 2026-12-28, D)
+const CYCLE_REASONS = { 'cycle-year-missing': 'Für mindestens ein Geschäftsjahr fehlt der belegte Vergleich mit dem Jahr davor.', 'cycle-no-operating-result': 'Die Firma weist in ihren Jahresberichten kein Betriebsergebnis aus.' };
+/**
+ * Why the score and the rank of a firm stay open: a missing link between two fiscal years can change its cycle deduction. Neither no deduction nor the least
+ * proven one may then stand for it (method decision of 2026-12-28, D). A firm that never prints an operating result is told apart, for no better filing closes that.
+ * @param {object} s Snapshot. @param {number|null} ddThreshold Learned threshold. @returns {{reason: string, reasonText: string, cycleDeductionAtLeast: number}|null}
+ *   cycleDeductionAtLeast: the proven part of the deduction, 0 for "at least zero"; a proven zero is no hold but the factor 1. null when decided, and for every record of today.
+ */
+function cycleHold(s, ddThreshold) {
+  if (!isOfficialRecord(s)) return null;
+  const [least, most] = cycleBounds(s, ddThreshold);
+  if (least === most) return null;
+  const reason = comparedYears(s).noResult ? 'cycle-no-operating-result' : 'cycle-year-missing';
+  return { reason, reasonText: `${CYCLE_OPEN} ${CYCLE_REASONS[reason]}`, cycleDeductionAtLeast: round3(1 - 1 / (1 + CYCLE_DAMPER_KD * least)) };
 }
 // Daempfer 1/(1+kd*signal) in (0,1]; signal=0 -> Faktor EXAKT 1.0 (byte-identisch).
 const cycleDamperFactor = (s, ddThreshold) => 1 / (1 + CYCLE_DAMPER_KD * cycleSignal(s, ddThreshold));
 const cycleDamperFactorLegacy = (s, ddThreshold) => 1 / (1 + CYCLE_DAMPER_KD * cycleSignal(s, ddThreshold, true));
 
-// Track-Zuordnung gemaess splitMetric der Branchen-Formel.
+// Track-Zuordnung gemaess splitMetric der Branchen-Formel. 'undecided' (official records only, W17): no figure of the newest year
+// decides, and the firm is held back with that reason instead of counting as profitable (routeEntry, calibrate.js).
 function trackOf(s, formula) {
   let t;
   switch (formula.splitMetric) {
     case 'FCF':
-      t = fcfTrack(metricVal(s, 'fcfMarginTTM'), norm(s, 'annualFCF'), norm(s, 'annualOCF'));
+      // An official record says which side of zero its newest twelve months lie on; no year and no margin stands in for them (W17 s4e).
+      t = isOfficialRecord(s) ? provenCashSide(s) || 'unknown' : fcfTrack(metricVal(s, 'fcfMarginTTM'), norm(s, 'annualFCF'), norm(s, 'annualOCF'));
       break;
     case 'OpInc': {
       // ABSICHTLICH norm(), NICHT histOpInc(): K2-Auflage 1 (Urteil T164, einstimmig) laesst die
@@ -804,6 +898,7 @@ function trackOf(s, formula) {
     case 'NetIncome': t = signTrack(norm(s, 'annualNetIncome')); break;
     case 'none': default: t = 'profitable'; // Einzel-Formel-Branchen ohne Split
   }
+  if (t === 'unknown' && isOfficialRecord(s)) return 'undecided';
   return t === 'unknown' ? 'profitable' : t; // konservativer Fallback
 }
 
@@ -891,6 +986,45 @@ function quintileBounds(samples) {
 }
 
 /**
+ * Why the growth of a firm carries no rank in a run on official figures. An empty growth is neither zero nor average, and the weights of
+ * the other axes make no rank out of it (method decision of 2026-12-28, point 7); a proven zero is a value.
+ * @param {object} s Prepared snapshot. @returns {string|null} Reason code, or null when the newest report has a growth figure.
+ */
+function growthHold(s) {
+  const older = newestWithoutGrowth(s);
+  if (axesFns.revGrowthLevel(s) === null) return older || axesFns.gpGrowth(s) === null ? 'no-proven-growth' : null;
+  // Growth of an older period than the newest report gets no rank (Hecla: 53 % for 2025, 24.9 % in the newest quarter).
+  return older ? 'newest-report-without-growth' : null;
+}
+
+const GROWTH_PERIOD = { quarter: 'das Quartal', halfYear: 'das Halbjahr', year: 'das Geschäftsjahr', yearNewerRecord: 'das Geschäftsjahr' };
+
+const day = (iso) => iso.slice(0, 10).split('-').reverse().join('.');
+/** The hint beside a newest quarter that jumps and is proven: no fault of the data, and no claim that it lasts (method decision of 2026-12-28, third round, C). */
+const jumpText = (end) => `Umsatz und Marge des neuesten Quartals bis ${day(end)} liegen weit über dem Niveau der vier Quartale davor. Die Zahlen stimmen mit dem Bericht der Firma überein. Ob das so bleibt oder einmalig war, zeigt ein einzelnes Quartal nicht.`;
+
+/**
+ * The reason of a held firm for a reader. It speaks of the period and the figure that are missing only, for the same row shows the proven ones of other periods
+ * (scripts/official-export-check.js holds the two against each other). An unproven group names the ranking that asks for it: another one may rank the firm.
+ * @param {string} reason Reason code of routeEntry. @param {object} formula Formula of the board. @param {object} s Prepared snapshot. @returns {string} German sentences.
+ */
+function holdText(reason, formula, s) {
+  if (reason === 'track-undecided') {
+    return 'Die Rangliste der Branche trennt Firmen ' + (formula.splitMetric === 'FCF' ? 'danach, ob nach allen Ausgaben Geld übrig bleibt. Das ist für die letzten zwölf Monate im Bericht nicht eindeutig belegt.'
+      : 'nach Gewinn und Verlust. Ob die Firma im letzten vollen Geschäftsjahr Gewinn gemacht hat, ist im Bericht nicht eindeutig belegt.') + ' Deshalb dort ohne Rang.';
+  }
+  if (reason === 'newest-report-without-growth') {
+    const { basis, periodEnd } = revGrowthLeg(s), newest = newestWithoutGrowth(s);
+    if (!GROWTH_PERIOD[basis] || !periodEnd || !newest) throw new Error(`[score] ${tickerOf(s)}: growth of an older period without its period`);
+    return `Für den neuesten Bericht bis ${day(newest)} fehlt der Umsatz des gleichen Zeitraums ein Jahr davor. Das gezeigte Wachstum gilt für ${GROWTH_PERIOD[basis]} bis ${day(periodEnd)}. Deshalb ohne Rang.`;
+  }
+  const why = { 'no-proven-growth': 'Ob die Firma zuletzt gewachsen ist, ist im Bericht nicht eindeutig belegt.',
+    'report-not-read': 'Die Firma hat einen neueren Bericht eingereicht, den wir noch nicht gelesen haben. Die Zahlen hier stammen aus dem Bericht davor.' }[reason];
+  if (!why) throw new Error(`[score] no text for the reason ${reason}`);
+  return why + ' Deshalb ohne Rang.';
+}
+
+/**
  * Step 1 of scoreUniverse for one snapshot: routing, lamps, the A4 data-suspect gate, formula and track. Codex R1 on #89 (P1):
  * the class-sum writer and the Rule-of-40 reader build their dedup entries here, so the listing choice reads the same
  * coverage and rank capability (dedupCoverage) as the scoring instead of treating a missing formula as full coverage.
@@ -900,18 +1034,24 @@ function quintileBounds(samples) {
 function routeEntry(s, formulas, classify = route) {
   const r = classify(s);
   const { active: lampsActive, unjudged } = evaluateLamps(s);
-  const base = { ticker: tickerOf(s), snapshot: s, lamps: lampsActive, ...(unjudged.length ? { lampsUnjudged: unjudged } : {}) };
+  // The lamp says "looks like a fault of the data"; a proven quarter keeps the hint on the jump in words of its own instead.
+  const jump = lampsActive.includes(JUMP_LAMP) ? provenNewestQuarter(s) : null;
+  const base = { ticker: tickerOf(s), snapshot: s, lamps: jump ? lampsActive.filter((l) => l !== JUMP_LAMP) : lampsActive, ...(unjudged.length ? { lampsUnjudged: unjudged } : {}), ...(jump && { quarterJump: { end: jump.end, text: jumpText(jump.end) } }) };
   // A4: Daten-Qualitaets-Gate VOR dem Scoring — data-suspect-Namen aus dem Ranking nehmen.
   if ((r.action === 'route' || r.action === 'survival') && isDataSuspect(s, lampsActive, r.action)) {
     // reason stays a stable code (bucket key in produceRankings); the German text rides separately.
-    const reasonText = s.meta?.financialDataIssue?.reason;
+    const partOnly = ofPartOnly(s), reasonText = partOnly ? 'Diese Aktie folgt nur einem Teil des Konzerns. Ihr Kurs steht nicht für die ganze Firma. Deshalb ohne Rang.' : s.meta?.financialDataIssue?.reason;
     return { ...base, action: 'exclude', formulaId: null, track: null, score: null,
-      reason: 'data-suspect', ...(reasonText ? { reasonText } : {}) };
+      reason: partOnly ? 'tracking-share' : boundProof(s) === 'not-proven' ? 'size-not-proven' : 'data-suspect', ...(reasonText ? { reasonText } : {}) };
   }
   if (r.action !== 'route') return { ...base, action: r.action, formulaId: null, track: null, score: null, reason: r.reason || r.track };
   const formula = formulas[r.formulaId];
   if (!formula) return { ...base, action: 'unrouted', formulaId: r.formulaId, track: null, score: null };
-  return { ...base, action: 'route', formulaId: r.formulaId, gpClass: r.gpClass, track: trackOf(s, formula), formula, score: null };
+  const track = trackOf(s, formula);
+  const held = track === 'undecided' ? 'track-undecided' : !officialOnly() ? null : growthHold(s) || (s.meta?.reportNotRead ? 'report-not-read' : null);
+  // Official figures only: the firm stays findable below the ranking it would belong to, with the reason in German (method decision of 2026-12-28, point 1).
+  if (held) return { ...base, action: 'exclude', formulaId: null, track: null, score: null, reason: held, ...(officialOnly() && { board: r.formulaId, reasonText: holdText(held, formula, s) }) };
+  return { ...base, action: 'route', formulaId: r.formulaId, gpClass: r.gpClass, track, formula, score: null };
 }
 
 function scoreUniverse(snapshots, formulas, opts = {}) {
@@ -1009,6 +1149,7 @@ function scoreUniverse(snapshots, formulas, opts = {}) {
   //      cycleDamper + burnPress bleiben UNBERUEHRT (weiter aktiv).
   const classify = opts.classify || route;
   const growthBoostOn = opts.growthBoost !== false;
+  const marginGap = opts.marginGap ?? marginGapOn(); // a missing free cash flow margin no longer counts as zero (margin-gap.js); off by default
   const results = [];
   // 1. Routing + Track
   for (const s of (Array.isArray(snapshots) ? snapshots : [])) results.push(routeEntry(s, formulas, classify));
@@ -1087,7 +1228,8 @@ function scoreUniverse(snapshots, formulas, opts = {}) {
   // PHASE 3: data-learned DD-Schwelle = p75 der universums-weiten Drawdown-Verteilung (Basis C oben).
   // Degenerations-Guard analog GROWTH_MIN_DISTINCT: <CYCLE_MIN_DISTINCT distinkte DD-Werte -> null ->
   // cycleSignal gatet alle Faktoren auf exakt 1.0 (byte-identisch, kein Phantom-Daempfer).
-  const cycleDDThreshold = refCal ? refCal.cycleDDThreshold
+  // W17: a frozen threshold was learned on another series than the year pairs of official records; they are held against their own.
+  const cycleDDThreshold = refCal && !results.some((e) => isOfficialRecord(e.snapshot)) ? refCal.cycleDDThreshold
     : ((new Set(cycleDDSamples.filter(Number.isFinite)).size >= CYCLE_MIN_DISTINCT)
       ? quantile(cycleDDSamples, CYCLE_DD_PCTL) : null);
   const growthBounds = refCal ? refCal.growthBounds : winsorTailBounds(growthSamples); // null bei leerer Stichprobe -> robustG-null-Guard faengt
@@ -1122,10 +1264,14 @@ function scoreUniverse(snapshots, formulas, opts = {}) {
         ? null
         : rawAxisValue(e.snapshot, ax.key, formula, track, winsorBounds, growthBounds)));
     }
-    cohortRaw[cohortKey] = { formula, track, formulaId, entries, rawByAxis, profitSign };
+    const gaps = marginGap && rawByAxis.ruleOfX
+      ? entries.map((e, i) => axisInput(e.snapshot, rawByAxis.ruleOfX[i], axesFns.ruleOfX(e.snapshot, formula.alpha, false, growthBounds))) : null;
+    if (gaps) rawByAxis.ruleOfX = gaps.map((g) => g.raw);
+    cohortRaw[cohortKey] = { formula, track, formulaId, entries, rawByAxis, profitSign, gaps };
     // 2.10: n je Kohorte MITfrieren (ref-Modus liest die eingefrorene n fuer die Shrinkage -> ein
     // wachsendes Universum verschiebt den Shrink-Faktor bestehender Namen NICHT = Grown-Universe-Invariante).
-    capturedCohortBases[cohortKey] = { axes: { ...rawByAxis }, profitSign, n: entries.length };
+    capturedCohortBases[cohortKey] = { axes: { ...rawByAxis }, profitSign, n: entries.length,
+      ...(gaps && { settledGrowth: gaps.filter((g) => g.settled).map((g) => g.growth) }) };
   }
   // 2.10: Eltern-Kohorten-Basis (Branche ueber beide Tracks) fuer eine Achse. refCal gesetzt -> AUSSCHLIESSLICH
   // aus den EINGEFRORENEN Geschwister-Kohorten rekonstruieren (live-neue Geschwister ignorieren), sonst driften
@@ -1146,10 +1292,18 @@ function scoreUniverse(snapshots, formulas, opts = {}) {
     }
     return { vals, signs };
   }
+  // Growth of the firms whose margin is settled: the reference for a firm without one. A frozen calibration made without the rule
+  // has none; a live one in its place would let the scores drift with the universe, so that stops the run.
+  const settledGrowth = (key) => {
+    if (!refCal || !refCal.cohortBases || !refCal.cohortBases[key]) return cohortRaw[key] ? capturedCohortBases[key].settledGrowth || [] : [];
+    if (!Array.isArray(refCal.cohortBases[key].settledGrowth)) throw new Error(`scoreUniverse: refCalibration without settledGrowth for ${key}; the rule for missing margins needs a calibration frozen with it.`);
+    return refCal.cohortBases[key].settledGrowth;
+  };
   // 2.10: PASS 2 — scoren. Basis-Wahl (eigene Kohorte vs. Eltern bei Mindest-n-Unterschreitung), q()-Normierung,
   // EB-Shrinkage Richtung 50 per eigener n, dann C4-Coverage-Shrinkage (unveraendert).
   for (const [cohortKey, cr] of Object.entries(cohortRaw)) {
-    const { formula, track, formulaId, entries, rawByAxis, profitSign } = cr;
+    const { formula, track, formulaId, entries, rawByAxis, profitSign, gaps } = cr;
+    const ownGrowth = gaps && settledGrowth(cohortKey), allGrowth = gaps && ['profitable', 'unprofitable'].flatMap((t) => settledGrowth(formulaId + '|' + t));
     // 2.9 Slice 2: refCal gesetzt + Kohorte im Lineal -> gegen die EINGEFRORENE Verteilung scoren (neue Namen
     // mappen darauf, bestehende behalten ihren Rang exakt); sonst live. Rein neue Kohorte -> live-Fallback.
     const refCoh = (refCal && refCal.cohortBases) ? refCal.cohortBases[cohortKey] : null;
@@ -1178,13 +1332,18 @@ function scoreUniverse(snapshots, formulas, opts = {}) {
           // die Eltern-Basis beide Tracks mit ggf. null-signBasis -> diesen Pfad dann neu pruefen.
           cohort = cohort.filter((_, j) => signBasis[j] === profitSign[i]);
         }
-        return { value: q(rawByAxis[ax.key][i], cohort), weight: ax.w[track] };
+        const gap = ax.key === 'ruleOfX' && gaps && gaps[i].note;
+        if (gap && gap.standIn === 'growth-rank') {
+          const r = growthRank(gaps[i].growth, ownGrowth, allGrowth, MIN_COHORT_N);
+          return { value: r.pct, weight: ax.w[track], note: r.reference ? { ...gap, reference: r.reference, firms: r.firms } : { standIn: null, reason: 'too-few-firms-with-a-settled-margin' } };
+        }
+        return { value: q(rawByAxis[ax.key][i], cohort), weight: ax.w[track], ...(gap && { note: gap }) };
       });
       // 2.10: Basis-Score -> EB-Shrinkage Richtung 50 mit EIGENER Kohorten-n (Konfidenz). Der Fallback aendert
       // nur die Perzentil-BASIS, NICHT die Konfidenz -> weiterhin per nCohort geschrumpft (kein Schwellensprung).
       // 2.7 Score-Transparenz: je Achse Perzentil-Beitrag (0..100, null=gedroppt/renorm-on-drop) + Gewicht.
       // Roh erfasst (Rundung im Export). scoreBase == gewichtetes Mittel der present-Achsen (renorm-on-drop).
-      entries[i]._axes = axes.map((a, j) => ({ key: formula.axes[j].key, pct: a.value, weight: a.weight }));
+      entries[i]._axes = axes.map((a, j) => ({ key: formula.axes[j].key, pct: a.value, weight: a.weight, ...(a.note && { note: a.note }) }));
       const baseScore = weightedScore(axes);
       entries[i]._scoreBase = baseScore;         // 2.11 Stufe A: Basis-Score (vor EB-Shrinkage + C4 + Post-Faktoren)
       entries[i].score = shrinkToNeutral(baseScore, nCohort);
@@ -1286,11 +1445,16 @@ function scoreUniverse(snapshots, formulas, opts = {}) {
       // 2.11 Stufe A: Faktor-Breakdown roh erfassen (Rundung + shrink-Ratio erst im Export). _scorePreFactor =
       // Score nach EB+C4, VOR den 3 multiplikativen Post-Faktoren -> final == _scorePreFactor*burn*growth*cycle.
       const burn = burnPressFactor(e.snapshot);
+      // W17: an open deduction leaves score and rank open. The firm keeps its place in what the others are measured with, and leaves the ranking in step 3.
+      e._cycleHold = cycleHold(e.snapshot, cycleDDThreshold);
+      if (e._cycleHold) { e.score = null; continue; }
       const cyc = cycleDamperFactor(e.snapshot, cycleDDThreshold);
       const cycLegacy = cycleDamperFactorLegacy(e.snapshot, cycleDDThreshold);
       e._scorePreFactor = e.score;
       e._factorBurn = burn; e._factorGrowth = boost; e._factorCycle = cyc;
       e._factorCycleLegacy = cycLegacy;
+      const compared = comparedYears(e.snapshot); // W17: null for a record of today, so its row does not get the field
+      if (compared) e._cycleYears = compared.years;
       // Same multiplication order as the old head, without dividing a rounded score.
       e.scoreCycleLegacy = e.score * burn * boost * cycLegacy;
       e.score = e.score * burn * boost * cyc;
@@ -1372,13 +1536,15 @@ function scoreUniverse(snapshots, formulas, opts = {}) {
 
   // 3. Overview-Metrik anhaengen + interne Felder entfernen
   for (const e of results) {
+    if (e._cycleHold) Object.assign(e, e._cycleHold, { action: 'exclude', board: e.formulaId, boardTrack: e.track, rankedOtherwise: rankCapable(...e.coverageAxes.split('/').map(Number)), formulaId: null, track: null });
+    delete e._cycleHold;
     if (e.action === 'route') {
       // growthBounds mitgeben: die Begleitspalte ist dieselbe Kennzahl wie die Achse
       // und muss identisch geklemmt sein (R-Gate 2.R, Fund F6-1).
-      e.overview = overviewMetric(e.snapshot, { gpClass: e.gpClass, specialTrack: SPECIAL_OVERVIEW[e.formulaId], growthBounds });
+      e.overview = overviewMetric(e.snapshot, { gpClass: e.gpClass, specialTrack: SPECIAL_OVERVIEW[e.formulaId], growthBounds, marginGap });
     } else if (e.action === 'survival') {
       // Pre-Revenue/Biotech: KEIN Growth-Score, nur Runway-Badge (Plan: nie growth-gescort)
-      e.overview = overviewMetric(e.snapshot, { specialTrack: 'biotech', growthBounds });
+      e.overview = overviewMetric(e.snapshot, { specialTrack: 'biotech', growthBounds, marginGap });
     }
     // A2 (Weltweit-Pivot): Land/Region/Sektor/MarketCap aus meta anheften, SOLANGE der
     // Snapshot noch existiert (wird gleich geloescht). produceRankings haengt sie an jede
@@ -1392,6 +1558,11 @@ function scoreUniverse(snapshots, formulas, opts = {}) {
     e.sector = (meta && typeof meta.sector === 'string' && meta.sector) || null;
     const mc = e.snapshot && e.snapshot.marketCap;
     e.marketCap = (mc && Number.isFinite(mc.value)) ? mc.value : null;
+    // W17: "at least ..." for the display, beside the empty market value; band and class below stay empty with it.
+    if (boundProof(e.snapshot) === 'proven') {
+      const { value, currency, priceDay, countDay } = e.snapshot.marketCapLowerBound;
+      e.marketCapLowerBound = { value, currency, priceDay, countDay };
+    }
     // Filter-Schicht (Karl-Direktive 5): 3 additive deskriptive Felder, SOLANGE der Snapshot lebt.
     e.phase = phaseOf(e.snapshot);
     e.mcapBand = mcapBandOf(e.marketCap, mcapBounds);
@@ -1399,12 +1570,15 @@ function scoreUniverse(snapshots, formulas, opts = {}) {
     // mcapKlasse nicht. Karl filtert nach dieser (Begruendung an MCAP_KLASSEN_USD).
     e.mcapKlasse = mcapKlasseOf(e.marketCap);
     e.profitTier = profitTierOf(e.snapshot);  // Task 1.2: 4-Stufen (nicht/kurz-vor/seit-kurzem/langfristig)
+    const state = profitState(e.snapshot); // W17: null with the switch off, so no row of today gets the field
+    if (state) e.profitState = state;
     // Task 4.5: die Stufe oben sieht nur Yahoos ~4 Jahre — in vier sauberen Jahren ist jede
     // Firma "langfristig profitabel". Gemessen 28.07.: 380 von 1.353 tragen das Etikett,
     // obwohl die Serie binnen acht Jahren abreisst (American Airlines, Autodesk).
     // Rein ADDITIV daneben, ohne die Stufe anzufassen: die belegte Serienlaenge. Fehlt die
     // Langhistorie (Fixtures, Nicht-US) -> null, keine Verhaltensaenderung.
-    e.profitStreak = profitStreakOf(meta && meta.ticker);
+    // W17: an official record is counted from its own years, never from the store and the hand table keyed by the ticker.
+    e.profitStreak = isOfficialRecord(e.snapshot) ? officialProfitStreak(e.snapshot) : profitStreakOf(meta && meta.ticker);
     // Beide aus DEMSELBEN Jahr — sonst koennten Jahr und Einstufung auseinanderlaufen.
     // _gruppeErstnotiz setzt der Dedup bei Doppelnotierungen (Begruendung dort).
     e.ipoYear = ipoYearEffektiv(meta, e._gruppeErstnotiz);
@@ -1469,16 +1643,18 @@ const roundOverviewValue = (ov) => {
 function breakdown(e) {
   // 2.7: Achsen-Beitrag je Zeile (Perzentil round1 + Gewicht); null-pct = Achse gedroppt (renorm-on-drop).
   const axisBreakdown = Array.isArray(e._axes)
-    ? e._axes.map((a) => ({ key: a.key, pct: round1(a.pct), weight: a.weight }))
+    ? e._axes.map((a) => ({ key: a.key, pct: round1(a.pct), weight: a.weight, ...(a.note && { note: a.note }) }))
     : null;
-  const base = e._scoreBase, pre = e._scorePreFactor;
-  if (!Number.isFinite(base) || !Number.isFinite(pre)) return { scoreBase: null, scoreShrunk: null, factors: null, axisBreakdown };
+  const base = e._scoreBase, pre = e._scorePreFactor, measured = cycleYears() !== CYCLE_YEARS && { measuredCycleYears: cycleYears() }; // a local measurement: no such row gets into the export
+  if (!Number.isFinite(base) || !Number.isFinite(pre)) return { scoreBase: null, scoreShrunk: null, factors: null, axisBreakdown, ...measured };
   return {
     scoreBase: round1(base),
     scoreShrunk: round1(pre),
     factors: { burn: round3(e._factorBurn), growth: round3(e._factorGrowth), cycle: round3(e._factorCycle), cycleLegacy: round3(e._factorCycleLegacy) },
     scoreCycleLegacy: round1(e.scoreCycleLegacy),
     axisBreakdown,
+    ...(e._cycleYears !== undefined && { cycleYears: e._cycleYears }), // fiscal years compared, seven at most; fewer is a shorter history
+    ...measured,
   };
 }
 
@@ -1511,7 +1687,7 @@ function produceRankings(results, opts = {}) {
   // fuehrt sie in ROW_FIELDS und schrieb deshalb pflichtgemaess null; in JEDEM ausgelieferten
   // Export war sie auf allen 200 Zeilen null (Staende 21.07. und 29.07. nachgesehen). Sie ist
   // die Grundlage der fuenf Kohorten-Reiter (Karl-Entscheid 02.08.) und muss die Zeile erreichen.
-  const rowMeta = (e) => ({ ...(e.lampsUnjudged ? { lampsUnjudged: e.lampsUnjudged } : {}), name: e.name ?? null, country: e.country ?? null, region: e.region ?? null, sector: e.sector ?? null, marketCap: e.marketCap ?? null, phase: e.phase ?? null, mcapBand: e.mcapBand ?? null, mcapKlasse: e.mcapKlasse ?? null, ipoRecency: e.ipoRecency ?? null, profitTier: e.profitTier ?? null, ipoYear: e.ipoYear ?? null, coverageAxes: e.coverageAxes ?? null, coverageWeight: e.coverageWeight ?? null, cohortN: e.cohortN ?? null, cohortFallback: e.cohortFallback ?? null, revGrowthYoYPct: e.revGrowthYoYPct ?? null, profitStreak: e.profitStreak ?? null, einmalertragPrognose: e.einmalertragPrognose ?? null, einmalertragBewertbarkeit: e.einmalertragBewertbarkeit ?? null, shareDilution: e.shareDilution ?? null });
+  const rowMeta = (e) => ({ ...(e.lampsUnjudged ? { lampsUnjudged: e.lampsUnjudged } : {}), ...(e.marketCapLowerBound && { marketCapLowerBound: e.marketCapLowerBound }), ...(e.profitState && { profitState: e.profitState }), ...(e.quarterJump && { quarterJump: e.quarterJump }), name: e.name ?? null, country: e.country ?? null, region: e.region ?? null, sector: e.sector ?? null, marketCap: e.marketCap ?? null, phase: e.phase ?? null, mcapBand: e.mcapBand ?? null, mcapKlasse: e.mcapKlasse ?? null, ipoRecency: e.ipoRecency ?? null, profitTier: e.profitTier ?? null, ipoYear: e.ipoYear ?? null, coverageAxes: e.coverageAxes ?? null, coverageWeight: e.coverageWeight ?? null, cohortN: e.cohortN ?? null, cohortFallback: e.cohortFallback ?? null, revGrowthYoYPct: e.revGrowthYoYPct ?? null, profitStreak: e.profitStreak ?? null, einmalertragPrognose: e.einmalertragPrognose ?? null, einmalertragBewertbarkeit: e.einmalertragBewertbarkeit ?? null, shareDilution: e.shareDilution ?? null });
   for (const e of (Array.isArray(results) ? results : [])) {
     if (e.action === 'survival') {
       survival.push({ ticker: e.ticker, runwayQuarters: e.overview ? e.overview.value : null,
@@ -1529,7 +1705,7 @@ function produceRankings(results, opts = {}) {
       // audit/fix (Bug 8): skalenbewusst runden. audit/fix (Bug 23): companion (Rule-of-X) durchreichen
       // (Prozent-Skala ~0-300 -> round1). Wird berechnet, ging aber bisher im Datenvertrag verloren.
       // P267 (G31 switch): the period of exactly this value travels with it; null for kinds without a period.
-      overview: e.overview ? { kind: e.overview.kind, value: roundOverviewValue(e.overview), companion: round1(e.overview.companion), period: e.overview.period ?? null } : null,
+      overview: e.overview ? { kind: e.overview.kind, value: roundOverviewValue(e.overview), companion: round1(e.overview.companion), period: e.overview.period ?? null, ...(e.overview.companionNote && { companionNote: e.overview.companionNote }) } : null,
       ...rowMeta(e), ...breakdown(e), // 2.11 Stufe A: scoreBase + factors{shrink,burn,growth,cycle}
       // audit/fix (D1/D2): rohen Score zum Sortieren behalten, NUR fuer die Anzeige runden.
       // Sortiert man das gerundete Feld, entstehen kuenstliche round1-Ties, die JS-stable-sort
@@ -1543,6 +1719,7 @@ function produceRankings(results, opts = {}) {
       overviewKind: e.overview ? e.overview.kind : null, overviewValue: roundOverviewValue(e.overview),
       overviewCompanion: e.overview ? round1(e.overview.companion) : null,
       overviewPeriod: e.overview ? e.overview.period ?? null : null,
+      ...(e.overview?.companionNote && { overviewCompanionNote: e.overview.companionNote }),
       lamps: e.lamps, ...rowMeta(e), ...breakdown(e), _raw: e.score }); // 2.11 Stufe A: scoreBase + factors
   }
   // audit/fix (D1/D2/D3): roher Score + deterministischer Ticker-Tie-Break VOR dem Slicen,
@@ -1642,6 +1819,7 @@ module.exports = { scoreUniverse, routeEntry, rankBy, trackOf, rawAxisValue, pro
   CYCLE_RAMP_LO, CYCLE_RAMP_HI, CYCLE_RAMP_WIDTH,
   // PHASE 4 (Refresh-Robustheit via committete SEC-Tiefe): fuer TDD
   normSec, cycleSeriesPair,
+  comparedYears, cycleBounds, cycleHold, // W17: the cycle on year pairs, official records only
   // 2.10 (n-bewusste Scores): fuer TDD der synthetischen Kohorten-Tests
   shrinkToNeutral, SHRINK_K, MIN_COHORT_N,
   // 5.2 Small-Cap-Board: reine Funktion, additiv exportiert fuer den Coverage-Floor (run-screener.js)
