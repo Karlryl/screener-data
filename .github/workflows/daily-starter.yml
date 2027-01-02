@@ -1,0 +1,52 @@
+name: Daily Pull Starter
+
+# Starts "Daily Yahoo Pull" early in the morning when GitHub's own schedule is late.
+#
+# WHY (measured 2026-12-23, `gh run list --event schedule`): every scheduled workflow of this repository is
+# created hours after its cron time, median about 7 hours, on bad days up to 22. daily-pull.yml (cron 02:17 UTC)
+# was created between 07:52 and 08:51 UTC on the last five normal days. The delay sits in GitHub's queue, not in
+# this repository; the docs say scheduled runs can be delayed or dropped under load.
+#
+# HOW: several cron times the evening before. With the usual delay at least one of them arrives in the window
+# 02:17 to 05:15 UTC (scripts/start-daily-pull.js). The first one in the window starts daily-pull.yml by
+# workflow_dispatch, unless a run of today exists already. All others do nothing and say so in the log.
+# Never earlier than the planned 02:17 UTC, and never so late that the start could overlap with the run of
+# daily-pull.yml's own schedule: two overlapping daily runs end with the second one red.
+#
+# daily-pull.yml is unchanged. Its own schedule stays as the safety net and simply computes the day again.
+# This workflow never writes to the repository; `actions: write` is only for the dispatch.
+on:
+  schedule:
+    - cron: '47 18 * * 1-5'
+    - cron: '47 19 * * 1-5'
+    - cron: '47 20 * * 1-5'
+    - cron: '47 21 * * 1-5'
+    - cron: '47 22 * * 1-5'
+  workflow_dispatch: {}   # same rules as the schedule: outside the window it does nothing
+
+permissions:
+  contents: read
+  actions: write
+
+# One at a time, so that two late starters cannot both find "no run yet".
+concurrency:
+  group: daily-starter
+  cancel-in-progress: false
+
+jobs:
+  start:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4.3.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: '22'
+      - name: Start the daily pull if it is due and has not run yet
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: node scripts/start-daily-pull.js
