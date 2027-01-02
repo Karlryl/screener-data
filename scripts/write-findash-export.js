@@ -48,6 +48,7 @@ const { boardStatus: boardStatusOf } = require('../src/scoring/board-status.js')
 const { TIERS } = require('../src/scoring/profit-tier.js'); // 1.2: profitTier-Enum
 const { mcapKlasseOf } = require('../src/scoring/score.js'); // validateGeo: the size class must follow marketCap
 const { smallcapSplitOn, istSmallcap, teileNachGroesse, splitKopf, overviewBinding } = require('../lib/smallcap-split.js'); // W21 draft, off by default
+const { RUNWAY_BASIS } = require('../src/scoring/snapshot.js');
 // P89 SHADOW (master decision on review finding 2): the class table is validated strictly
 // (lib throws, the PR check tests this exact file), but a shadow table must never abort the
 // live daily export. On a load/validation error every row gets rankGrundShadow = null and the
@@ -2617,13 +2618,13 @@ function checkLampsUnjudged(r, where, errs) {
   if (!Array.isArray(u) || !u.length || new Set(u).size !== u.length || u.some(l => !UNJUDGED_LAMPS.includes(l) || (Array.isArray(r.lamps) && r.lamps.includes(l)))) errs.push(`${where}: lampsUnjudged=${JSON.stringify(u)}`);
 }
 
-// 'unproven' stands exactly beside a withheld figure: cash flows out, but the store has no line for short-term investments.
-// null beside an empty figure means that an input is missing.
-const RUNWAY_BASES = Object.freeze(['unproven']);
+// 'unproven' stands exactly beside a withheld figure (lib/runway-inputs.js), the money basis exactly beside a finite one.
+// null beside an empty figure means that an input is missing, null beside 9999 that no cash flows out.
+const RUNWAY_BASES = Object.freeze([RUNWAY_BASIS, 'unproven']);
 function checkRunwayBasis(r, where, errs) {
   const { runwayBasis: basis, runwayQuarters: q } = r;
   if (basis !== null && !RUNWAY_BASES.includes(basis)) errs.push(`${where}: runwayBasis=${JSON.stringify(basis)}`);
-  else if (basis !== null && (basis === 'unproven') !== (q === null)) errs.push(`${where}: runwayBasis=${JSON.stringify(basis)} beside runwayQuarters=${q}`);
+  else if (basis === 'unproven' ? q !== null : (basis === null) !== (q === null || q === 9999)) errs.push(`${where}: runwayBasis=${JSON.stringify(basis)} beside runwayQuarters=${q}`);
 }
 
 function validateSurvivalRow(r, where, errs) {
@@ -3213,7 +3214,8 @@ function selftest() {
   trip(validateSurvivalRow, { ...s0, lampsUnjudged: [] }, 'survival lampsUnjudged empty');
   trip(validateSurvivalRow, { ...s0, lamps: ['shortRunway'], lampsUnjudged: ['shortRunway'] }, 'survival lamp lit and unjudged');
   trip(validateSurvivalRow, { ...s0, runwayBasis: 'unproven' }, 'survival figure beside unproven');
-  trip(validateSurvivalRow, { ...s0, runwayQuarters: null, runwayBasis: 'cash-only' }, 'survival basis unknown to the interim');
+  trip(validateSurvivalRow, { ...s0, runwayQuarters: null, runwayBasis: RUNWAY_BASIS }, 'survival money basis without a figure');
+  trip(validateSurvivalRow, { ...s0, runwayQuarters: 6, runwayBasis: null }, 'survival figure without its money basis');
   // M8 (Nacht-Sweep 29.08.): eine survival-Zeile MIT Belegpunkten passierte den --check
   // sauber, obwohl der Vertrag (§4) sie dort ausdruecklich ausschliesst. Beide
   // Richtungen: die saubere Zeile OHNE die Felder muss weiterhin durchgehen (die Pruefung

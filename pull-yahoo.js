@@ -49,6 +49,7 @@ const { sizeExitRunDay } = require('./lib/size-exits.js');
 const { loadStatementCurrencyTable, statementFactor, statementRowPending, holdStatementSeries } = require('./lib/statement-currency-hand-table.js');
 const STATEMENT_CCY_TABLE = loadStatementCurrencyTable();
 const { loadReportingCurrencyTable, reportingCurrencyFill, applyReportingRowHold, reportingRowPending, relabelGuessedCurrency, keepHoldClock, holdRow, heldCounters } = require('./lib/reporting-currency-hand-table.js');
+const { runwayInputs } = require('./lib/runway-inputs.js');
 const REPORTING_CCY_TABLE = loadReportingCurrencyTable();
 // Validate before any pull or per-ticker FX catch can run.
 const yahooQ4 = require('./lib/yahoo-q4-known-cases.js');
@@ -5312,6 +5313,11 @@ async function pullAll(watchlist, outputDir, rateLimitMs) {
           ftsPeriods[name] = _statementPeriods((rows || []).slice().reverse(), duration,
             canonical.meta.reportingCurrency, asOf);
         }
+        // Runway inputs: judged on this answer before any choice, join, refill or conversion. A cached answer carries none.
+        canonical.meta.runwayInputs = runwayInputs({ cashFlow: fts.annualCash, balance: fts.annualBs, income: fts.annualFin,
+          otherEnds: [yahoo.incomeStatementHistory?.incomeStatementHistory, yahoo.cashflowStatementHistory?.cashflowStatements,
+            yahoo.balanceSheetHistory?.balanceSheetStatements].flatMap(rows => (rows || []).map(r => _isoDay(_y(r, 'endDate')))),
+          previous: _parsedSnapshot, currency: canonical.meta.reportingCurrency, asOf }, { value: _ftsValue, day: _isoDay });
         ftsQuarterly = mapFTSToQuarterly(fts.quarterlyFin, revenueCtx('quarterly'));
         pendingRevenueTally = [ftsAnnual._revenueFill, ftsQuarterly._revenueFill].filter(Boolean);
         if (revenueZeroRule) {

@@ -23,7 +23,7 @@
  * 334 bis 397 Tage auseinanderliegen. Sonst null mit Grund und Fehlwert-Marker.
  */
 
-const { norm, firstPresent, periodEnds, jahresFensterAusgerichtet } = require('./snapshot.js');
+const { norm, firstPresent, periodEnds, jahresFensterAusgerichtet, cashRunway } = require('./snapshot.js');
 const { ruleOfX } = require('./axes.js');
 const { annualPeriodEnds, _tagesnummer, ANNUAL_PAIR_MIN_DAYS, ANNUAL_PAIR_MAX_DAYS, annualPairGateReason, periodGateReason } = require('../../lib/annual-pairs.js');
 const { quarterCandidate, g31Shadow, currenciesMatch, g31Variant } = require('../../lib/g31-recency.js');
@@ -141,9 +141,13 @@ function ffoProxyGrowthYoY(s) {
 }
 
 // Cash-Runway in Quartalen (Pre-Revenue/Biotech-Badge).
-// Interim of 28.12.2026 until PR #302: the store has no line for short-term investments, and bare cash alone made firms
-// look nearly broke that hold their money there. So nothing is divided: with a cash outflow there is no figure at all.
+// Beside an outflow the figure comes only from cashRunway() (snapshot.js) and meta.runwayInputs, judged on the vendor's
+// answer of one full pull.
+// A packet from before that field has no line for short-term investments, and bare cash alone made firms look nearly broke
+// that hold their money there. There nothing is divided: with a cash outflow it has no figure at all.
 function cashRunwayQuarters(s) {
+  const runway = cashRunway(s);
+  if (runway) return runway.quarters;
   const cash = firstPresent(norm(s, 'annualBalance', 'totalCash'));
   const fcf = firstPresent(norm(s, 'annualFCF'));
   if (cash === null || fcf === null) return null;
@@ -153,8 +157,10 @@ function cashRunwayQuarters(s) {
   return null;
 }
 
-/** 'unproven' = cash and the outflow are known, the figure is withheld; null = no outflow (9999) or an input is missing. */
+/** Money behind the figure; 'unproven' = the figure is withheld; null = no outflow (9999) or an input is missing. */
 function runwayBasis(s) {
+  const runway = cashRunway(s);
+  if (runway) return runway.basis;
   const fcf = firstPresent(norm(s, 'annualFCF'));
   return fcf !== null && fcf < 0 && firstPresent(norm(s, 'annualBalance', 'totalCash')) !== null ? 'unproven' : null;
 }

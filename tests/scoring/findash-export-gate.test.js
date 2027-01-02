@@ -59,7 +59,7 @@ const mkSurvivalFile = (rows) => ({ schema: wfe.SCHEMA, generated_at: 'x', cover
 // 3 sauber gemappte Zeilen mit fallenden Scores (wie score.js byScore sie liefert).
 const board3 = (scores) => scores.map((s, i) => wfe.mapBoardRow({ ...cleanBoard, score: s }, i));
 const overview3 = (scores) => scores.map((s, i) => wfe.mapOverviewRow({ ...cleanOv, score: s }, i));
-const survival3 = (rq) => rq.map((q, i) => wfe.mapSurvivalRow({ ...cleanSv, runwayQuarters: q }, i));
+const survival3 = (rq) => rq.map((q, i) => wfe.mapSurvivalRow({ ...cleanSv, runwayQuarters: q, runwayBasis: q === null || q === 9999 ? null : 'cash-and-short-term-investments' }, i));
 
 // --- Baseline: sauber gemappte, sauber sortierte Listen validieren clean --------------------
 test('board: 3 sauber sortierte Zeilen (rank=i+1, score-desc) validieren clean', () => {

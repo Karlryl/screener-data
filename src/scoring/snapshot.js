@@ -1,4 +1,5 @@
 'use strict';
+const { readRunwayInputs } = require('../../lib/runway-inputs.js');
 /**
  * Hypergrowth Engine — Schicht 0: Normalisierung (typed-accessor)
  * ===============================================================
@@ -328,7 +329,27 @@ function metricVal(snapshot, key) {
   return Number.isFinite(v) ? v : null;
 }
 
+// Runway in quarters, its money basis and the verdict "short", for a firm with a cash outflow. One place for the figure and the
+// lamp, inside the sealed files; lib/runway-inputs.js only says which inputs are usable. quarters null = figure withheld,
+// short null = verdict open.
+const SHORT_RUNWAY_QUARTERS = 8; // fewer quarters than this are short, exactly eight are not
+const RUNWAY_UNLIMITED = 9999;   // shown without an outflow; a calculated figure from here on would read as "no outflow"
+const RUNWAY_BASIS = 'cash-and-short-term-investments';
+
+/**
+ * @param {object} s Prepared snapshot.
+ * @returns {?{quarters: ?number, basis: string, short: ?boolean}} null = meta.runwayInputs decides nothing, the packet's rows do.
+ */
+function cashRunway(s) {
+  const inputs = readRunwayInputs(s, firstPresent(norm(s, 'annualFCF')));
+  if (inputs === undefined) return null;
+  const quarters = inputs.reason === undefined ? inputs.liquidFunds * 4 / -inputs.freeCashFlow : Infinity;
+  if (!(quarters < RUNWAY_UNLIMITED)) return { quarters: null, basis: 'unproven', short: null };
+  return { quarters, basis: RUNWAY_BASIS, short: quarters < SHORT_RUNWAY_QUARTERS };
+}
+
 module.exports = {
+  cashRunway, RUNWAY_BASIS, SHORT_RUNWAY_QUARTERS,
   norm, hasPresent, firstPresent, sumPresent, sign, FIELD_REGISTRY,
   // K2-Gate (Urteil T164 K2.2): synthetische OpInc-Historie sperren, Vorzeichen behalten.
   histOpInc, opIncSynthetic, OPINC_SYNTHETIC_LABEL,

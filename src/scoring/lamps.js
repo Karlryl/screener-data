@@ -10,7 +10,7 @@
  */
 
 const { norm, hasPresent, firstPresent, firstTwoPresent, presentValues, metricVal, ratioSeries,
-  jahresVergleichIdx, jahresFensterAusgerichtet, histOpInc, opIncSynthetic } = require('./snapshot.js');
+  jahresVergleichIdx, jahresFensterAusgerichtet, histOpInc, opIncSynthetic, cashRunway } = require('./snapshot.js');
 // U-SC-003: die ROIC-Quellenwahl der ACHSEN (SEC-Trio wo vollstaendig, sonst Yahoo) — lowRoic liest
 // sie, statt eine zweite Yahoo-Kopie zu pflegen. axes.js kennt lamps.js nicht -> kein Zyklus.
 const { roicStabilitySource } = require('./axes.js');
@@ -23,7 +23,6 @@ const TH = {
   HIGH_SBC_REV: 0.15,      // SBC/Rev-Niveau, ab dem Verwaesserung warnt
   AR_DIVERGENCE: 0.15,     // AR-Wachstum minus Umsatzwachstum (Channel-Stuffing)
   PEAK_MARGIN_MULT: 1.30,  // aktuelle Marge > 1.3x historischer Schnitt = Peak
-  SHORT_RUNWAY_Q: 8,       // < 8 Quartale Cash-Runway = kurz
   HIGH_BETA: 2.5,          // Beta-Crash-Risiko
   SHARES_ORGANIC_CAP: 2,   // s. shareYoYLegs()
   SHARE_DILUTION_PCTL: 0.75, // s. shareCountDilution() — reuse der etablierten p75-Konvention (wie CYCLE_DD_PCTL, score.js)
@@ -77,9 +76,12 @@ function burning(s) {
 }
 
 // 3. Kurzer Cash-Runway (nur relevant wenn brennend) -------------------------
-// Interim of 28.12.2026 until PR #302: with a cash outflow the verdict stays open, because the store has no line for
-// short-term investments. unjudgedLamps() names it, so the dark lamp does not read like an all-clear.
+// Judged only by cashRunway() (snapshot.js, limit of eight quarters there) from meta.runwayInputs. A packet from before that
+// field has no line for short-term investments: with a cash outflow the verdict stays open. unjudgedLamps() names it, so
+// that the dark lamp does not read like an all-clear.
 function shortRunway(s) {
+  const runway = cashRunway(s);
+  if (runway) return runway.short;
   const f = firstPresent(norm(s, 'annualFCF'));
   return f !== null && f >= 0 ? false : null; // generiert Cash -> kein Runway-Risiko
 }
@@ -863,11 +865,12 @@ const LAMPS = {
 
 /**
  * Lamps whose verdict is open for a reason the reader must know. The only place that decides the exported field lampsUnjudged.
+ * @param {object} s Prepared snapshot.
  * @param {object} flags Verdicts of evaluateLamps for the same snapshot.
- * @returns {string[]} ['shortRunway'] for every firm with a cash outflow, otherwise empty.
+ * @returns {string[]} ['shortRunway'] when the verdict is open beside a cash outflow or refused runway inputs, otherwise empty.
  */
-function unjudgedLamps(flags) {
-  return flags.burning === true && flags.shortRunway === null ? ['shortRunway'] : [];
+function unjudgedLamps(s, flags) {
+  return flags.shortRunway === null && (flags.burning === true || cashRunway(s) !== null) ? ['shortRunway'] : [];
 }
 
 /**
@@ -883,7 +886,7 @@ function evaluateLamps(s, ctx) {
     flags[name] = v;
     if (v === true) active.push(name);
   }
-  return { flags, active, unjudged: unjudgedLamps(flags) };
+  return { flags, active, unjudged: unjudgedLamps(s, flags) };
 }
 
 module.exports = {
