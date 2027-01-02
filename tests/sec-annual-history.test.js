@@ -1,0 +1,1322 @@
+'use strict';
+/**
+ * lib/sec-annual-history.js. Expected values of the first part were read from the printed statements of the named filing (sec.gov/Archives), in the
+ * unit of the statement; the fixtures hold the company facts and the printed rows of the same filings. The second part uses small made-up filings, one per rule.
+ */
+const assert = require('node:assert/strict');
+const H = require('../lib/sec-annual-history.js');
+const { fixture, expand } = require('./helpers/sec-annual-history-fixture.js');
+
+let failed = 0, passed = 0;
+const test = (name, run) => { try { run(); passed++; } catch (e) { failed++; console.error('FAIL ' + name + '\n  ' + String(e.message).split('\n').slice(0, 12).join('\n  ')); } };
+const M = 1e6;
+const historyOf = (cik, only) => { const x = fixture(cik, only); return H.annualHistory(x.facts, { rows: x.rows, figures: x.figures }); };
+const year = (row, end) => row.years.find((y) => y.end === end) || assert.fail('no year ' + end + ', only ' + row.years.map((y) => y.end));
+const why = (row, end, field) => row.gaps.find((g) => g.end === end && g.field === field)?.reason;
+/** Compares the newest values of a year with printed figures. */
+const printed = (row, end, scale, values) => { for (const [field, v] of Object.entries(values)) assert.equal(year(row, end).f[field].v, v === null ? null : Math.round(v * scale), field + ' ' + end); };
+
+// Part 1: figures of real filings
+
+test('capex under PaymentsToAcquireProductiveAssets (HP Inc. 10-K 0000047217-26-000057)', () => {
+  const row = historyOf(47217);
+  printed(row, '2026-10-31', M, { capex: 791, operatingCashFlow: 3976, freeCashFlow: 3185, revenue: 60527 });
+  printed(row, '2025-10-31', M, { capex: 897, operatingCashFlow: 3697 });
+  assert.equal(year(row, '2026-10-31').f.capex.tag, 'PaymentsToAcquireProductiveAssets');
+});
+
+test('current debt holds the commercial paper once (HP Inc. 10-K 0000047217-26-000057: 1,320 + 7,955)', () => {
+  printed(historyOf(47217), '2026-10-31', M, { totalDebt: 9275, currentDebt: 1320, longTermDebt: 7955 });
+});
+
+test('cash after a separation: balance sheet of the next report, not its opening cash (HP Inc. 0001047469-15-009251: 17,433; 0000047217-16-000093: 7,584)', () => {
+  const c = year(historyOf(47217), '2015-10-31').f.cash;
+  assert.deepEqual([c.v, c.v1, c.filed1], [7584 * M, 17433 * M, '2015-12-16']);
+});
+
+test('cash in thousands beside short-term investments (Accenture 10-K 0001193125-10-235847)', () => {
+  const row = historyOf(1467373);
+  printed(row, '2010-08-31', 1e3, { cash: 4838292, shortTermInvestments: 2987 });
+  printed(row, '2009-08-31', 1e3, { cash: 4541662, shortTermInvestments: 7904 });
+});
+
+test('operating cash flow under the tag for continuing operations (Microsoft 10-K 0001193125-16-662209: 33,325, 29,668, 32,502)', () => {
+  const row = historyOf(789019);
+  printed(row, '2016-06-30', M, { operatingCashFlow: 33325, netIncome: 16798 });
+  printed(row, '2015-06-30', M, { operatingCashFlow: 29668, revenue: 93580 });
+  printed(row, '2014-06-30', M, { operatingCashFlow: 32502, netIncome: 22074 });
+  assert.equal(year(row, '2014-06-30').f.operatingCashFlow.filed1, '2014-07-31');
+});
+
+test('net income under ProfitLoss, and no missing year (Mastercard 10-K 0001141391-16-000085, -18-000009, -19-000013)', () => {
+  const row = historyOf(1141391);
+  const want = { '2018-12-31': [5859, 14950, 6223], '2017-12-31': [3915, 12497, 5664], '2016-12-31': [4059, 10776, 4637], '2015-12-31': [3808, 9667, null], '2014-12-31': [3617, 9441, null] };
+  for (const [end, [netIncome, revenue, operatingCashFlow]] of Object.entries(want)) printed(row, end, M, { netIncome, revenue, ...(operatingCashFlow && { operatingCashFlow }) });
+  assert.deepEqual(row.years.slice(0, 5).map((y) => y.end), Object.keys(want));
+  assert.equal(row.gaps.filter((g) => g.field === '*').length, 0);
+});
+
+test('net income under NetIncomeLossAvailableToCommonStockholdersBasic (Monster 10-K 0001104659-13-016713) and ProfitLoss (0001104659-26-020831)', () => {
+  const row = historyOf(865752);
+  printed(row, '2012-12-31', 1e3, { netIncome: 340020, revenue: 2060702 });
+  printed(row, '2011-12-31', 1e3, { netIncome: 286219 });
+  printed(row, '2025-12-31', 1e3, { netIncome: 1905432, revenue: 8294343 });
+});
+
+test('net income under ProfitLoss (Verisign 10-K 0001014473-26-000006; Copart 10-K 0000900075-19-000022)', () => {
+  printed(historyOf(1014473), '2025-12-31', 1e5, { netIncome: 8257, revenue: 16566 });
+  printed(historyOf(900075), '2019-07-31', 1e3, { netIncome: 591693, revenue: 2041957 });
+});
+
+test('a year is its period end, not the year of the filing (Costco 10-K 0000909832-19-000019 and -20-000017)', () => {
+  const row = historyOf(909832);
+  printed(row, '2019-09-01', M, { revenue: 152703, netIncome: 3659, assets: 45400 });
+  printed(row, '2020-08-30', M, { revenue: 166761, netIncome: 4002, assets: 55556 });
+  printed(row, '2018-09-02', M, { revenue: 141576, netIncome: 3134, assets: 40830 });
+});
+
+test('a year that ends in January (Best Buy 10-K 0000764478-21-000024)', () => {
+  const row = historyOf(764478);
+  printed(row, '2021-01-30', M, { revenue: 47262, netIncome: 1798, assets: 19067 });
+  printed(row, '2020-02-01', M, { revenue: 43638, netIncome: 1541, assets: 15591 });
+});
+
+test('a transition report is a short period and no year (Best Buy 10-KT 0000764478-13-000014)', () => {
+  const row = historyOf(764478);
+  assert.deepEqual(row.shortPeriods.map((s) => [s.end, s.form]), [['2013-02-02', '10-KT']]);
+  assert.ok(!row.years.some((y) => y.end === '2013-02-02'));
+  printed(row, '2012-03-03', M, { netIncome: -1231 });
+});
+
+test('no operating income line: empty, with pretax income, interest and debt to work with', () => {
+  const cases = [
+    // Johnson & Johnson 10-K 0000200406-26-000016
+    [200406, '2025-12-28', M, { operatingIncome: null, pretaxIncome: 32581, incomeTax: 5777, interestExpense: 971, equity: 81544, totalDebt: 8495 + 39438, cash: 19709 }],
+    // Nike 10-K 0000320187-26-000088; it prints interest net of income only
+    [320187, '2026-05-31', M, { operatingIncome: null, pretaxIncome: 3900, interestExpense: null, equity: 14865, totalDebt: 2000 + 5942, cash: 7563 }],
+    // Automatic Data Processing 10-K 0000008670-26-000030
+    [8670, '2026-06-30', 1e5, { capex: 1966, operatingIncome: null, pretaxIncome: 57303, interestExpense: 4593, equity: 60312, totalDebt: 49641, cash: 42301 }],
+    // TJX 10-K 0000109198-26-000008
+    [109198, '2026-01-31', M, { operatingIncome: null, pretaxIncome: 7299, interestExpense: 79, equity: 10190, totalDebt: 999 + 1870, cash: 6230 }],
+    // Sherwin-Williams 10-K 0000089800-26-000008
+    [89800, '2025-12-31', 1e5, { operatingIncome: null, pretaxIncome: 33382, interestExpense: 4650, shortTermBorrowings: 12005, cash: 2072 }],
+    // IBM 10-K 0000051143-26-000010
+    [51143, '2025-12-31', M, { operatingIncome: null, pretaxIncome: 10328, interestExpense: 1935, revenue: 67535, totalDebt: 6424 + 54836 }],
+    // Xerox 10-K 0001770450-26-000009
+    [1770450, '2025-12-31', M, { operatingIncome: null, pretaxIncome: -488, revenue: 7022, totalDebt: 231 + 4016 }],
+  ];
+  for (const [cik, end, scale, values] of cases) { const row = historyOf(cik); printed(row, end, scale, values); assert.ok(why(row, end, 'operatingIncome'), cik + ' without a reason'); }
+});
+
+test('an operating income line that is printed is taken (Ross Stores 10-K 0000745732-26-000006)', () => {
+  const row = historyOf(745732);
+  printed(row, '2026-01-31', 1e3, { operatingIncome: 2707357, pretaxIncome: 2842157, totalDebt: 499743 + 1017863, cash: 4594392, interestExpense: null });
+  assert.equal(why(row, '2026-01-31', 'interestExpense'), 'only-parts-of-the-interest');
+});
+
+test('commercial paper, current and long-term debt add up; finance leases stay apart (Apple 10-K 0000320193-20-000096; Costco 10-K 0000909832-25-000101)', () => {
+  printed(historyOf(320193), '2020-09-26', M, { totalDebt: 4996 + 8773 + 98667, shortTermBorrowings: 4996, currentDebt: 8773, longTermDebt: 98667 });
+  printed(historyOf(909832), '2025-08-31', M, { longTermDebt: 5713, financeLeases: 78 + 1401 });
+});
+
+test('splits come from the restated counts of the filer (Apple 7:1 and 4:1, 10-K 0001193125-13-416534, -14-383437, 0000320193-19-000119, -20-000096)', () => {
+  const row = historyOf(320193), s = (end) => year(row, end).f.dilutedShares;
+  assert.deepEqual(row.splits.map((x) => x.factor), [7, 4]);
+  assert.deepEqual(row.splits[1].betweenFiled, ['2019-10-31', '2020-10-30']);
+  assert.match(row.splits[0].evidence, /0001193125-14-383437/);
+  // Printed in thousands: 945,355 for 2012 in the 2013 report, 6,617,483 in the 2014 report.
+  assert.deepEqual([s('2012-09-29').v1, s('2012-09-29').v, s('2012-09-29').adj], [945355e3, 6617483e3, 6617483e3 * 4]);
+  assert.deepEqual([s('2019-09-28').v1, s('2019-09-28').v, s('2019-09-28').adj], [4648913e3, 18595651e3, 18595651e3]);
+});
+
+test('split 10:1 (Lam Research 10-K 0000707549-24-000106 and -25-000075; Mastercard 0001141391-13-000003 and -14-000003)', () => {
+  const lam = historyOf(707549), mc = historyOf(1141391);
+  assert.deepEqual(lam.splits.map((x) => x.factor), [10]);
+  assert.deepEqual([year(lam, '2022-06-26').f.dilutedShares.v, year(lam, '2022-06-26').f.dilutedShares.adj], [140628e3, 1406280e3]);
+  assert.deepEqual(mc.splits.map((x) => x.factor), [10]);
+  assert.deepEqual([year(mc, '2010-12-31').f.dilutedShares.v, year(mc, '2010-12-31').f.dilutedShares.adj], [131 * M, 1310 * M]);
+  assert.equal(year(mc, '2012-12-31').f.dilutedShares.v, 1258 * M);
+});
+
+test('a count that is only printed by share class stays empty (Visa 10-K 0001403161-25-000089)', () => {
+  const row = historyOf(1403161);
+  printed(row, '2025-09-30', M, { revenue: 40000, netIncome: 20058, dilutedShares: null, basicShares: null });
+  assert.equal(why(row, '2025-09-30', 'dilutedShares'), 'printed-row-without-a-figure');
+});
+
+test('a changed registrant keeps its history, marked with the older number (Exxon Mobil 10-K 0000034088-26-000045, 10-Q 0000034088-26-000093)', () => {
+  const now = fixture(2115436), old = fixture(34088), print = H.fingerprint(now.facts), evidence = H.continues(print, H.fingerprint(old.facts));
+  assert.equal(H.annualHistory(now.facts), null);
+  assert.match(evidence, /0000034088-26-000093.*448980000000/);
+  const joined = H.joinFacts(now.facts, old.facts, print.firstReport);
+  const row = H.annualHistory(joined.facts, { rows: old.rows, cikOf: joined.cikOf, predecessors: [{ cik: '0000034088', evidence }] });
+  assert.equal(row.cik, '0002115436');
+  assert.equal(year(row, '2025-12-31').cik, '0000034088');
+  printed(row, '2025-12-31', M, { revenue: 332238, netIncome: 28844, assets: 448980 });
+});
+
+test('net income without the share of outside owners, also where no tag marks their row (Freeport-McMoRan 10-K 0000831259-23-000013, -15-000016; REX American 0000930413-26-000937)', () => {
+  const row = historyOf(831259);
+  printed(row, '2022-12-31', M, { netIncome: 3468 });
+  printed(row, '2020-12-31', M, { netIncome: 599 });
+  // -745 less 523 for outside owners; the 40 of preferred dividends below them stand in the -1,308 for the common shares.
+  printed(row, '2014-12-31', M, { netIncome: -1268 });
+  printed(historyOf(744187), '2026-01-31', 1e3, { netIncome: 82951 });
+  printed(historyOf(744187), '2025-01-31', 1e3, { netIncome: 58167 });
+});
+
+test('construction expenditures, not the row for bought plants (American Electric Power 10-K 0000004904-21-000010)', () => {
+  printed(historyOf(4904), '2020-12-31', 1e5, { capex: 62463 });
+  printed(historyOf(4904), '2018-12-31', 1e5, { capex: 63109 });
+});
+
+test('capex called payments for acquisition of property, plant and equipment (Apple 10-K 0000320193-20-000096)', () => {
+  printed(historyOf(320193), '2020-09-26', M, { capex: 7309 });
+  printed(historyOf(320193), '2019-09-28', M, { capex: 10495 });
+});
+
+test('fees beside rents and sales to related parties are not the revenue (Camden 10-K 0000906345-22-000009: property revenues 1,143,585; Marathon Petroleum 0001193125-13-084698)', () => {
+  assert.equal(why(historyOf(906345), '2021-12-31', 'revenue'), 'may-be-one-part-of-the-revenue');
+  assert.notEqual(year(historyOf(1510295), '2011-12-31').f.revenue.v, 55 * M);
+});
+
+test('a later nought does not wipe out an amount (Kite Realty 10-K 0001286043-17-000025: 174,564; 0 in the facts of 0001286043-19-000021)', () => {
+  const c = year(historyOf(1286043), '2016-12-31').f.depreciation;
+  assert.deepEqual([c.v, c.filed], [174564000, '2017-02-27']);
+});
+
+// Rows with a figure in the filing: what the statement prints under any name is found, and what it does not print keeps its reason.
+
+test('short-term investments under any tag (NIKE 10-K 0000320187-26-000088, -23-000039; NVIDIA 0001045810-26-000021; Mastercard 0001141391-26-000013)', () => {
+  const nike = historyOf('nike');
+  printed(nike, '2026-05-31', M, { shortTermInvestments: 1464 });
+  printed(nike, '2025-05-31', M, { shortTermInvestments: 1687 });
+  printed(nike, '2023-05-31', M, { shortTermInvestments: 3234 });
+  printed(nike, '2022-05-31', M, { shortTermInvestments: 4423 });
+  printed(historyOf('nvidia'), '2026-01-25', M, { shortTermInvestments: 51951 });
+  printed(historyOf('nvidia'), '2025-01-26', M, { shortTermInvestments: 34621 });
+  printed(historyOf('mastercard'), '2025-12-31', M, { shortTermInvestments: 332 });
+});
+
+test('short-term investments under any tag (Visa 10-K 0001403161-23-000099, -25-000089; Lam Research 0000707549-20-000138; Procter & Gamble 0000080424-19-000050)', () => {
+  printed(historyOf('visa'), '2023-09-30', M, { shortTermInvestments: 3842 });
+  printed(historyOf('visa'), '2025-09-30', M, { shortTermInvestments: 1833 });
+  printed(historyOf('lam'), '2020-06-28', 1e3, { shortTermInvestments: 1795080 });
+  printed(historyOf('lam'), '2019-06-30', 1e3, { shortTermInvestments: 1772984 });
+  printed(historyOf('procter'), '2019-06-30', M, { shortTermInvestments: 6048 });
+  assert.equal(why(historyOf('procter'), '2026-06-30', 'shortTermInvestments'), 'not-on-the-statement');
+});
+
+test('an empty cell beside an amount is a nought (Monster 10-K 0001104659-26-020831: long-term debt, none in 2025, 373,951 in 2024)', () => {
+  const row = historyOf('monster');
+  printed(row, '2025-12-31', 1e3, { totalDebt: 0, longTermDebt: 0 });
+  printed(row, '2024-12-31', 1e3, { totalDebt: 373951 });
+});
+
+test('debt printed by division, purchases printed in two rows (Caterpillar 10-K 0000018230-26-000008: 5,514 + 7,120 + 30,696; 2,821 + 1,465)', () => {
+  const row = historyOf('caterpillar');
+  printed(row, '2025-12-31', M, { totalDebt: 43330, capex: 4286 });
+  printed(row, '2024-12-31', M, { totalDebt: 38409, capex: 3215 });
+  printed(row, '2023-12-31', M, { capex: 3092 });
+});
+
+test('purchases of two kinds are added (Zimmer Biomet 10-K 0001193125-26-059853: 300.5 + 224.5; Camping World 0001104659-26-021548: 129,442 + 122,842)', () => {
+  printed(historyOf('zimmer'), '2025-12-31', 1e5, { capex: 5250 });
+  printed(historyOf('zimmer'), '2023-12-31', 1e5, { capex: 6028 });
+  printed(historyOf('campingworld'), '2025-12-31', 1e3, { capex: 252284 });
+  printed(historyOf('campingworld'), '2024-12-31', 1e3, { capex: 100439 });
+});
+
+test('a row that leaves something out and the row for it (Workday 10-K 0001327811-17-000008: 120,813 + 106,997; Penn National 0001047469-14-001467: 119,051 + 80,862)', () => {
+  printed(historyOf('workday'), '2017-01-31', 1e3, { capex: 227810 });
+  printed(historyOf('workday'), '2016-01-31', 1e3, { capex: 133667 });
+  printed(historyOf('penn'), '2013-12-31', 1e3, { capex: 199913 });
+  printed(historyOf('penn'), '2012-12-31', 1e3, { capex: 472985 });
+});
+
+test('capital expenditures under the filer\'s own tag (NVIDIA 10-K 0001045810-21-000010; Dominion 0000950170-25-028387; Deluxe 0000027996-22-000078; Greif 0000043920-24-000056)', () => {
+  printed(historyOf('nvidia'), '2021-01-31', M, { capex: 1128 });
+  printed(historyOf('nvidia'), '2019-01-27', M, { capex: 600 });
+  printed(historyOf('dominion'), '2024-12-31', M, { capex: 12198 });
+  printed(historyOf('deluxe'), '2021-12-31', 1e3, { capex: 109140 });
+  printed(historyOf('greif'), '2024-10-31', 1e5, { capex: 1865 });
+  printed(historyOf('greif'), '2022-10-31', 1e5, { capex: 1763 });
+});
+
+test('a row whose tag names another purchase than its label (Microchip 10-K 0000827054-17-000098: 75,310; 97,895)', () => {
+  printed(historyOf('microchip'), '2017-03-31', 1e3, { capex: 75310 });
+  printed(historyOf('microchip'), '2016-03-31', 1e3, { capex: 97895 });
+});
+
+test('several rows of building work are no single figure (Highwoods 10-K 0000921082-26-000005)', () => {
+  assert.equal(why(historyOf('highwoods'), '2025-12-31', 'capex'), 'several-rows-of-investment');
+});
+
+test('every printed row of debt is counted (Dominion 10-K 0000950170-25-028387: 1,725 + 2,500 + 37,525; Evergy 0001711269-26-000017: 367.0 + 1,394.0 + 402.0 + 13,039.2)', () => {
+  printed(historyOf('dominion'), '2024-12-31', M, { totalDebt: 41750, longTermDebt: 37525 });
+  printed(historyOf('dominion'), '2023-12-31', M, { totalDebt: 44243 });
+  printed(historyOf('evergy'), '2025-12-31', 1e5, { totalDebt: 152022 });
+  printed(historyOf('evergy'), '2024-12-31', 1e5, { totalDebt: 140695 });
+});
+
+test('every printed row of debt is counted (Applied Optoelectronics 10-K 0001437749-26-005875: 33,975 + 129,829; Trinity 0000099780-14-000019: 419.0 + 1,314.7 + 1,256.1)', () => {
+  printed(historyOf('aaoi'), '2025-12-31', 1e3, { totalDebt: 163804 });
+  printed(historyOf('aaoi'), '2024-12-31', 1e3, { totalDebt: 161180 });
+  printed(historyOf('trinity'), '2013-12-31', 1e5, { totalDebt: 29898 });
+  printed(historyOf('trinity'), '2012-12-31', 1e5, { totalDebt: 30550 });
+});
+
+test('cash printed alone under the tag for cash with restricted cash (Procter & Gamble 10-K 0000080424-26-000103: 9,942; debt 11,296 + 22,842)', () => {
+  const row = historyOf('procter');
+  printed(row, '2026-06-30', M, { cash: 9942, totalDebt: 34138, longTermDebt: 22842, currentDebt: 11296 });
+  printed(row, '2025-06-30', M, { cash: 9556, totalDebt: 34508 });
+  printed(row, '2019-06-30', M, { totalDebt: 30092 });
+});
+
+test('principal, issuance costs and net amount are one borrowing (FS Bancorp 10-K 0001437749-26-008243: 129,305 + 50,000 less 339)', () => {
+  printed(historyOf('fsbancorp'), '2025-12-31', 1e3, { totalDebt: 178966 });
+  printed(historyOf('fsbancorp'), '2024-12-31', 1e3, { totalDebt: 357400 });
+});
+
+test('labels and tags of two rows crosswise in SEC\'s sets give no debt (Dycom 10-K 0000067215-20-000012); the report before has it (-19-000008: 5,625 + 867,574)', () => {
+  assert.equal(why(historyOf('dycom', ['0000067215-20-000012']), '2020-01-25', 'totalDebt'), 'printed-debt-row-not-counted');
+  printed(historyOf('dycom'), '2019-01-26', 1e3, { totalDebt: 873199, capex: 164963 });
+});
+
+test('a borrowing out of its place in SEC\'s sets leaves the total open (PulteGroup 10-K 0000822416-23-000007: 586,711 beside 2,045,527)', () => {
+  assert.equal(why(historyOf('pulte'), '2022-12-31', 'totalDebt'), 'printed-debt-row-not-counted');
+});
+
+test('obligations that hold operating leases are no debt (Watsco 10-K 0001193125-20-056004: 69,421 with 68,199 of leases)', () => {
+  const row = historyOf('watsco');
+  assert.deepEqual(['totalDebt', 'currentDebt'].map((f) => why(row, '2019-12-31', f)), ['printed-debt-row-not-counted', 'printed-debt-row-not-counted']);
+});
+
+test('diluted shares: millions, one count for basic and diluted, class A as converted (McDonald\'s 10-K 0000063908-26-000035; EverQuote 0001193125-22-054390; Visa 0001403161-23-000099)', () => {
+  printed(historyOf('mcdonalds'), '2025-12-31', 1e5, { dilutedShares: 7164 });
+  printed(historyOf('mcdonalds'), '2023-12-31', 1e5, { dilutedShares: 7323 });
+  printed(historyOf('everquote'), '2021-12-31', 1e3, { dilutedShares: 29088 });
+  printed(historyOf('everquote'), '2019-12-31', 1e3, { dilutedShares: 25759 });
+  printed(historyOf('visa'), '2023-09-30', M, { dilutedShares: 2085 });
+  printed(historyOf('visa'), '2021-09-30', M, { dilutedShares: 2188 });
+});
+
+test('a row of its own that equals two others by chance (NextEra 10-K 0000753308-19-000039), notes due from affiliates (Life360 0001581760-23-000031)', () => {
+  printed(historyOf('nextera'), '2018-12-31', M, { shortTermBorrowings: 2749 + 5465, currentDebt: 2716, longTermDebt: 26782, totalDebt: 2749 + 5465 + 2716 + 26782 });
+  printed(historyOf('life360'), '2022-12-31', 1e3, { currentDebt: 3513, longTermDebt: 4060, totalDebt: 7573 });
+});
+
+test('a split of a filer that printed its counts by class only (Alphabet 10-K 0001652044-22-000019: 112.20, 58.61; -23-000016: 5.61, 2.93; net income 76,033 in both)', () => {
+  const row = historyOf('alphabetsplit');
+  assert.deepEqual(row.splits.map((s) => [s.factor, ...s.betweenFiled]), [[20, '2022-02-02', '2023-02-03']]);
+  printed(row, '2021-12-31', M, { netIncome: 76033 });
+});
+
+test('counts by class in a note only stay empty (Greif 10-K 0000043920-24-000056; Alphabet 0001652044-21-000010)', () => {
+  assert.equal(why(historyOf('greif'), '2024-10-31', 'dilutedShares'), 'only-by-class-of-shares');
+  assert.equal(year(historyOf('alphabet'), '2020-12-31').f.dilutedShares.v, null);
+});
+
+test('interest after interest income changes its sign with the printed row (NIKE 10-K 0000320187-22-000038: 205, 262, 89; -23-000039: (6); -26-000088: (50), (107), (161))', () => {
+  const row = historyOf('nike');
+  for (const [end, v] of Object.entries({ '2026-05-31': -50, '2025-05-31': -107, '2024-05-31': -161, '2023-05-31': -6, '2022-05-31': 205, '2021-05-31': 262, '2020-05-31': 89 })) printed(row, end, M, { interestExpenseNet: v, interestExpense: null });
+  printed(row, '2026-05-31', M, { pretaxIncome: 3900, operatingIncome: null });
+});
+
+test('interest after interest income changes its sign with the printed row (Texas Roadhouse 10-K 0001558370-21-001970: 4,091, (1,514), 591)', () => {
+  const row = historyOf('texasroadhouse');
+  printed(row, '2020-12-29', 1e3, { interestExpenseNet: 4091 });
+  printed(row, '2019-12-31', 1e3, { interestExpenseNet: -1514 });
+  printed(row, '2018-12-25', 1e3, { interestExpenseNet: 591 });
+  assert.equal(why(row, '2020-12-29', 'interestExpense'), 'only-net-of-interest-income');
+});
+
+test('income before taxes where no operating line is printed (Ryder 10-K 0000085961-26-000007: 685, 661, 618)', () => {
+  const row = historyOf('ryder');
+  for (const [end, v] of [['2025-12-31', 685], ['2024-12-31', 661], ['2023-12-31', 618]]) printed(row, end, M, { pretaxIncome: v, operatingIncome: null });
+  assert.equal(why(row, '2025-12-31', 'operatingIncome'), 'no-such-line-on-the-statement');
+});
+
+// Part 2: rules on made-up filings
+
+const Y = (y) => [y + '-01-01', y + '-12-31'];
+const IS = (tag, label = tag, line = 1, own = 0) => ['IS', line, own, tag, label], BS = (tag, label = tag, line = 1, own = 0) => ['BS', line, own, tag, label], CF = (tag, label = tag, line = 1, own = 0) => ['CF', line, own, tag, label];
+/** One annual report: flows and instants of its own year, more = facts of other periods [tag, start, end, value, unit]. */
+function report(y, flows = {}, instants = {}, rows = [], { form = '10-K', filed = (y + 1) + '-02-15', more = [], shares = {}, figures } = {}) {
+  const facts = {}, [start, end] = Y(y), put = (tag, unit, f) => ((facts[tag] ||= {})[unit] ||= []).push(f);
+  for (const [t, v] of Object.entries({ IncomeTaxExpenseBenefit: 7, ...flows })) put(t, 'USD', [start, end, v]);
+  for (const [t, v] of Object.entries({ Assets: 1000, ...instants })) put(t, 'USD', [null, end, v]);
+  for (const [t, v] of Object.entries(shares)) put(t, /PerShare/.test(t) ? 'USD/shares' : 'shares', [start, end, v]);
+  for (const [t, a, b, v, unit = 'USD'] of more) put(t, unit, [a, b, v]);
+  return { form, filed, fy: y, facts, rows, ...(figures && { figures }) };
+}
+const run = (reports) => { const x = expand(1, 'Test', Object.fromEntries(reports.map((r, i) => ['0000000001-' + r.filed.slice(2, 4) + '-00000' + (i + 1), r]))); return H.annualHistory(x.facts, { rows: x.rows, figures: x.figures }); };
+const only = (flows, instants, rows, field, extra) => { const row = run([report(2020, flows, instants, rows, extra)]), c = row.years[0].f[field]; return c.v ?? why(row, '2020-12-31', field); };
+
+test('every empty cell has a reason and none is zero', () => {
+  const row = run([report(2020)]), y = row.years[0];
+  for (const field of H.FIELDS) if (field !== 'assets' && field !== 'incomeTax') { assert.equal(y.f[field].v, null, field); assert.ok(why(row, y.end, field), field); }
+});
+
+test('first and newest value of a year with their days', () => {
+  const row = run([report(2020, { NetIncomeLoss: 50 }), report(2021, { NetIncomeLoss: 60 }, {}, [], { more: [['NetIncomeLoss', ...Y(2020), 48]] })]);
+  assert.deepEqual(year(row, '2020-12-31').f.netIncome, { v: 48, filed: '2022-02-15', v1: 50, filed1: '2021-02-15', tag: 'NetIncomeLoss' });
+});
+
+test('a filing three years later no longer changes a year', () => {
+  const row = run([report(2017, { NetIncomeLoss: 50 }), report(2020, { NetIncomeLoss: 60 }, {}, [], { more: [['NetIncomeLoss', ...Y(2017), 11]] })]);
+  assert.equal(year(row, '2017-12-31').f.netIncome.v, 50);
+});
+
+test('the opening cash of a report two years later is no balance of the day', () => {
+  const cash = 'CashAndCashEquivalentsAtCarryingValue', on = (y, v) => [cash, null, y + '-12-31', v];
+  const row = run([report(2018, { NetIncomeLoss: 5 }, { [cash]: 50 }), report(2019, { NetIncomeLoss: 5 }, { [cash]: 60 }, [], { more: [on(2018, 45)] }), report(2020, { NetIncomeLoss: 5 }, { [cash]: 70 }, [], { more: [on(2018, 50), on(2019, 60)] })]);
+  assert.deepEqual([year(row, '2018-12-31').f.cash.v, year(row, '2018-12-31').f.cash.v1], [45, 50]);
+});
+
+test('a missing annual report is a named hole', () => {
+  const row = run([report(2016, { NetIncomeLoss: 50 }), report(2020, { NetIncomeLoss: 60 })]);
+  assert.deepEqual(row.gaps.filter((g) => g.field === '*'), [{ field: '*', end: '2016-12-31', reason: 'no-annual-report-after-this-year' }]);
+});
+
+test('one row of revenue is not the revenue', () => {
+  const contract = 'RevenueFromContractWithCustomerExcludingAssessedTax';
+  assert.equal(only({ [contract]: 80 }, {}, [IS(contract)], 'revenue'), 80);
+  assert.equal(only({ [contract]: 80 }, {}, [IS(contract, 'Products', 1), IS('LeaseRevenue', 'Leases', 2, 1)], 'revenue'), 'may-be-one-part-of-the-revenue');
+  assert.equal(only({ [contract]: 80 }, {}, [IS('LeaseRevenue', 'Leases', 1, 1), IS(contract, 'Total', 2)], 'revenue'), 80);
+  assert.equal(only({ [contract]: 80 }, {}, [IS(contract, 'Net operating revenues', 1), IS('RevenueNotFromContractWithCustomer', 'Grant income', 2)], 'revenue'), 80);
+  assert.equal(only({ [contract]: 80 }, {}, [IS(contract, 'Net sales', 1), IS('OtherCostOfOperatingRevenue', 'Cost of sales', 2)], 'revenue'), 80);
+  assert.equal(only({ [contract]: 80, Revenues: 95 }, {}, [IS(contract, 'Products', 1), IS('Revenues', 'Total', 3)], 'revenue'), 95);
+  assert.equal(only({ Revenues: 95 }, {}, [IS('IncomeTaxExpenseBenefit')], 'revenue'), 'only-in-notes');
+});
+
+test('a total smaller than another row of revenue is none, and rents are revenue', () => {
+  const contract = 'RevenueFromContractWithCustomerExcludingAssessedTax', rents = 'OperatingLeaseLeaseIncome';
+  assert.equal(only({ Revenues: 20, [rents]: 80 }, {}, [IS(rents, 'Rents'), IS('Revenues', 'Fees', 2)], 'revenue'), 'may-be-one-part-of-the-revenue');
+  assert.equal(only({ [contract]: 20, [rents]: 80 }, {}, [IS(contract, 'Fees'), IS(rents, 'Rents', 2)], 'revenue'), 'may-be-one-part-of-the-revenue');
+  assert.equal(only({ RevenueFromRelatedParties: 20 }, {}, [IS('RevenueFromRelatedParties', 'Sales to related parties')], 'revenue'), 'no-total-of-the-revenue-on-the-statement');
+});
+
+test('the row printed as total revenue goes before the tag, rents never count as contracts', () => {
+  const contract = 'RevenueFromContractWithCustomerExcludingAssessedTax', rents = 'OperatingLeaseLeaseIncome';
+  assert.equal(only({ Revenues: 60, [contract]: 100 }, {}, [IS(contract, 'Sales of gas'), IS('Revenues', 'Total operating revenues', 2)], 'revenue'), 60);
+  assert.equal(only({ Revenues: 20, SalesRevenueNet: 100 }, {}, [IS('Revenues', 'Rental revenue'), IS('SalesRevenueNet', 'Total revenue', 2)], 'revenue'), 100);
+  assert.equal(only({ Revenues: 20, SalesRevenueNet: 100 }, {}, [IS('Revenues', 'Total product revenue'), IS('SalesRevenueNet', 'Sales', 2)], 'revenue'), 'may-be-one-part-of-the-revenue');
+  assert.equal(only({ [contract]: 80, [rents]: 20 }, {}, [IS(rents, 'Rents'), IS(contract, 'Fees', 2)], 'revenue'), 'may-be-one-part-of-the-revenue');
+  assert.equal(only({ [contract]: 20, SalesRevenueGoodsNet: 80 }, {}, [IS('SalesRevenueGoodsNet', 'Goods'), IS(contract, 'Fees', 2)], 'revenue'), 'may-be-one-part-of-the-revenue');
+  assert.equal(only({ Revenues: 0, [rents]: 80 }, {}, [IS(rents, 'Rents'), IS('Revenues', 'Trading', 2)], 'revenue'), 'may-be-one-part-of-the-revenue');
+});
+
+test('a nought beside a figure for the same year is no figure, in either order', () => {
+  const later = (v) => ({ more: [['Goodwill', null, '2019-12-31', v]] });
+  assert.equal(year(run([report(2019, {}, { Goodwill: 9 }), report(2020, {}, {}, [], later(0))]), '2019-12-31').f.goodwill.v, 9);
+  const c = year(run([report(2019, {}, { Goodwill: 0 }), report(2020, {}, {}, [], later(9))]), '2019-12-31').f.goodwill;
+  assert.deepEqual([c.v1, c.filed1], [9, '2021-02-15']);
+  assert.equal(year(run([report(2019, {}, { Goodwill: 0 })]), '2019-12-31').f.goodwill.v, 0);
+});
+
+test('the fees of a bank are not its revenue, whatever the order of the rows', () => {
+  const fees = 'RevenueFromContractWithCustomerExcludingAssessedTax', net = 'InterestIncomeExpenseNet', flows = { [fees]: 80, [net]: 40 };
+  assert.equal(only(flows, {}, [IS(net, 'Net interest income', 1), IS(fees, 'Fees', 2)], 'revenue'), 'no-total-of-the-revenue-on-the-statement');
+  assert.equal(only(flows, {}, [IS(fees, 'Trust fees', 1), IS(net, 'Net interest income', 2)], 'revenue'), 'no-total-of-the-revenue-on-the-statement');
+  assert.equal(only(flows, {}, [IS(fees, 'Revenue', 1), IS('OperatingIncomeLoss', 'Operating income', 2), IS(net, 'Interest income, net', 3)], 'revenue'), 80);
+  assert.equal(only({ ...flows, [net]: -40 }, {}, [IS(fees, 'Revenue', 1), IS(net, 'Interest expense, net', 3)], 'revenue'), 80);
+});
+
+test('an operating income of a note or a pretax line is none', () => {
+  assert.equal(only({ OperatingIncomeLoss: 9 }, {}, [IS('OperatingIncomeLoss', 'Operating income')], 'operatingIncome'), 9);
+  assert.equal(only({ OperatingIncomeLoss: 9 }, {}, [IS('IncomeTaxExpenseBenefit')], 'operatingIncome'), 'only-in-notes');
+  assert.equal(only({ OperatingIncomeLoss: 9 }, {}, [IS('OperatingIncomeLoss', 'Income before income taxes')], 'operatingIncome'), 'line-is-the-pretax-income');
+  assert.equal(only({ OperatingIncomeLoss: 9 }, {}, [IS('OperatingIncomeLoss', 'Earnings before interest and taxes')], 'operatingIncome'), 9);
+});
+
+test('net income with the share of minorities or after preferred dividends is not the net income', () => {
+  assert.equal(only({ ProfitLoss: 100, NetIncomeLossAttributableToNoncontrollingInterest: 20 }, {}, [IS('ProfitLoss'), IS('NetIncomeLossAttributableToNoncontrollingInterest')], 'netIncome'), 'only-with-the-share-of-minorities');
+  assert.equal(only({ NetIncomeLossAvailableToCommonStockholdersBasic: 90, PreferredStockDividendsIncomeStatementImpact: 10 }, {}, [], 'netIncome'), 'only-after-preferred-dividends');
+});
+
+test('net income with outside owners: the row for the common shares, a derived figure, or what the earnings per share confirm', () => {
+  const part = 'NetIncomeLossAttributableToNoncontrollingInterest', common = 'NetIncomeLossAvailableToCommonStockholdersBasic', preferred = 'PreferredStockDividendsIncomeStatementImpact', own = { StockholdersEquity: 500 }, others = { ...own, MinorityInterest: 50 };
+  assert.equal(only({ ProfitLoss: 100, [part]: 20, [common]: 80, [preferred]: 1 }, others, [], 'netIncome'), 80);
+  assert.equal(only({ ProfitLoss: 100, [part]: 20, [common]: 75, [preferred]: 5 }, others, [], 'netIncome'), 80);
+  assert.equal(only({ ProfitLoss: 100, [part]: 20, [common]: 70, [preferred]: 5 }, others, [], 'netIncome'), 'only-with-the-share-of-minorities');
+  assert.equal(only({ ProfitLoss: 100 }, own, [], 'netIncome'), 100);
+  assert.equal(only({ ProfitLoss: 100 }, others, [], 'netIncome'), 'only-with-the-share-of-minorities');
+  assert.equal(only({ ProfitLoss: 100 }, { ...own, MinorityInterest: 4 }, [], 'netIncome'), 100);
+  assert.equal(only({ ProfitLoss: 100, [common]: 99.5, [preferred]: 0.5 }, others, [], 'netIncome'), 100);
+  assert.equal(only({ ProfitLoss: 0, [common]: 80 }, own, [], 'netIncome'), 80);
+  assert.equal(only({ ProfitLoss: 100 }, own, [IS('ProfitLoss'), IS(part, 'Less: share of others', 2)], 'netIncome'), 'only-with-the-share-of-minorities');
+  const s = (eps) => ({ shares: { WeightedAverageNumberOfDilutedSharesOutstanding: 50, EarningsPerShareDiluted: eps } });
+  assert.equal(only({ ProfitLoss: 100 }, others, [], 'netIncome', s(2)), 100);
+  assert.equal(only({ ProfitLoss: 100 }, others, [], 'netIncome', s(1.6)), 'only-with-the-share-of-minorities');
+});
+
+test('discontinued operations belong to the operating cash flow', () => {
+  const going = 'NetCashProvidedByUsedInOperatingActivitiesContinuingOperations', ended = 'CashProvidedByUsedInOperatingActivitiesDiscontinuedOperations';
+  assert.equal(only({ [going]: 40, [ended]: 5 }, {}, [CF(going), CF(ended)], 'operatingCashFlow'), 45);
+  assert.equal(only({ [going]: 40 }, {}, [CF(going), CF(ended)], 'operatingCashFlow'), 'discontinued-part-without-a-figure');
+});
+
+test('capex: no part, no net figure, no payment with a minus', () => {
+  const land = 'PaymentsToAcquireLand', plant = 'PaymentsToAcquireBuildings', main = 'PaymentsToAcquirePropertyPlantAndEquipment';
+  assert.equal(only({ [land]: 3 }, {}, [CF(land)], 'capex'), 3);
+  assert.equal(only({ [land]: 3, [plant]: 4 }, {}, [CF(land), CF(plant)], 'capex'), 'several-rows-of-investment');
+  assert.equal(only({ [land]: 3, [plant]: 4 }, {}, [CF(land, 'Capital expenditures'), CF(plant)], 'capex'), 3);
+  assert.equal(only({ PaymentsForProceedsFromProductiveAssets: 3 }, {}, [CF('PaymentsForProceedsFromProductiveAssets')], 'capex'), 'only-net-of-sales');
+  assert.equal(only({ [land]: 3 }, {}, [CF(land), CF('Additions', 'Additions to property and equipment', 2, 1)], 'capex'), 'own-tag-of-the-filer');
+  assert.equal(only({ [land]: 3 }, {}, [CF(land, 'Utility construction expenditures'), CF('OtherConstruction', 'Other construction expenditures', 2, 1)], 'capex'), 'own-tag-of-the-filer');
+  assert.equal(only({ [main]: -3 }, {}, [CF(main)], 'capex'), 'payment-with-a-minus');
+});
+
+test('capex: the row called capital expenditures goes before a purchase of a business or a plant, whatever the tags', () => {
+  const main = 'PaymentsToAcquirePropertyPlantAndEquipment', wide = 'PaymentsToAcquireProductiveAssets', row = 'PaymentsForConstructionInProcess';
+  assert.equal(only({ [main]: 1, [row]: 9 }, {}, [CF(main, 'Acquisitions of Assets', 2), CF(row, 'Construction expenditures')], 'capex'), 9);
+  assert.equal(only({ [main]: 1, [wide]: 9 }, {}, [CF(main, 'Acquisition of generation assets'), CF(wide, 'Utility capital/construction expenditures', 2)], 'capex'), 9);
+  assert.equal(only({ [main]: 1, [wide]: 9 }, {}, [CF(main, 'Purchase of land and buildings'), CF(wide, 'Capital expenditures', 2)], 'capex'), 9);
+  assert.equal(only({ [main]: 1 }, {}, [CF(main, 'Capital expenditures for acquisitions')], 'capex'), 'only-purchases-of-businesses-or-plants');
+  assert.equal(only({ PaymentsToAcquireOilAndGasProperty: 1 }, {}, [CF('PaymentsToAcquireOilAndGasProperty', 'Acquisition of offshore interests')], 'capex'), 'not-reported');
+  assert.equal(only({ [main]: 5 }, {}, [CF(main, 'Acquisition of property and equipment')], 'capex'), 5);
+  assert.equal(only({ PaymentsToAcquireLand: 3 }, {}, [CF('PaymentsToAcquireLand'), CF('PaymentsToAcquireRealEstate', 'Additions to properties', 2)], 'capex'), 'row-outside-the-known-tags');
+});
+
+test('capex: a lone row for other things or a printed nought beside a payment is a part', () => {
+  const rest = 'PaymentsToAcquireOtherProductiveAssets', kind = 'PaymentsToAcquireOtherPropertyPlantAndEquipment', main = 'PaymentsToAcquireProductiveAssets', part = 'may-be-one-part-of-the-capital-expenditures';
+  assert.equal(only({ [kind]: 5 }, {}, [CF(kind, 'Other property and equipment')], 'capex'), part);
+  assert.equal(only({ [rest]: 5 }, {}, [CF(rest, 'Purchase of assembled workforce')], 'capex'), part);
+  assert.equal(only({ [rest]: 5 }, {}, [CF(rest, 'Capital expenditures')], 'capex'), 5);
+  assert.equal(only({ [rest]: 5 }, {}, [CF(rest, 'Capital spending')], 'capex'), 5);
+  assert.equal(only({ [kind]: 5 }, {}, [CF(kind, 'Utility construction and acquisition expenditures')], 'capex'), 5);
+  assert.equal(only({ [main]: 0, PaymentsForCapitalImprovements: 5 }, {}, [CF(main, 'Purchase of property'), CF('PaymentsForCapitalImprovements', 'Improvements', 2)], 'capex'), part);
+  assert.equal(only({ [main]: 0 }, {}, [CF(main, 'Purchase of property')], 'capex'), 0);
+  // The row called capital expenditures stands beside additions to loans, intangible assets or taxes on property.
+  assert.equal(only({ [kind]: 5 }, {}, [CF(kind, 'Capital expenditures'), CF('PaymentsToAcquireIntangibleAssets', 'Additions to intangibles', 2), CF('PropertyTaxes', 'Property Taxes', 3, 1)], 'capex'), 5);
+  assert.equal(only({ PaymentsToAcquireLand: 5 }, {}, [CF('PaymentsToAcquireLand'), CF('PaymentsToAcquireLoansReceivable', 'Additions to loan receivables', 2)], 'capex'), 5);
+});
+
+const OPERATING = 'NetCashProvidedByUsedInOperatingActivities', INVESTING = 'NetCashProvidedByUsedInInvestingActivities';
+/** Capital expenditures of one report whose investing part prints the given rows [tag, label, amount, own]; an amount left out stays an empty column. */
+const investing = (rows, extra) => only({ [OPERATING]: 90, [INVESTING]: -50, ...Object.fromEntries(rows.filter((x) => x[2] !== undefined).map((x) => [x[0], x[2]])) }, {}, [CF(OPERATING, 'Net cash from operations', 1), ...rows.map((x, i) => CF(x[0], x[1], i + 2, x[3] || 0)), CF(INVESTING, 'Net cash used in investing', 60)], 'capex', extra);
+const PPE = 'PaymentsToAcquirePropertyPlantAndEquipment', OWN = 'PaymentsForSomethingElse';
+
+test('capex: every further row of property and equipment is counted (0001437749-24-009440: 6,208 + 435; 0001558370-25-002116: 43,526 + 80; 0001104659-26-029580: 2,904,461 + 383,539 + 8,436,196)', () => {
+  const oil = 'PaymentsToExploreAndDevelopOilAndGasProperties', bought = 'PaymentsToAcquireOilAndGasPropertyAndEquipment';
+  assert.equal(investing([[bought, 'Acquisition of proved properties', 12641], [oil, 'Oil and natural gas capital expenditures', 6208], [OWN, 'Property and equipment expenditures', 435, 1]]), 6643);
+  assert.equal(investing([[oil, 'Investment in oil and natural gas properties and equipment', 43526], [bought, 'Acquisition of property interests', 51474], [OWN, 'Purchases of furniture, fixtures and other', 80, 1]]), 43606);
+  assert.equal(investing([[PPE, 'Purchases of property and equipment', 2904461], [OWN, 'Payments for leasehold improvements', 383539, 1], ['PaymentsForConstructionInProgress', 'Payments for construction in progress', 8436196, 1]]), 11724196);
+  for (const label of ['Additions to oil and gas properties', 'Purchase of corporate aircraft', 'Medical equipment purchases', 'Payments for mine development', 'Non-vessel capital expenditures', 'Oil and gas properties', 'Drilling costs capitalized', 'Capital expenditures for turnarounds']) assert.equal(investing([[PPE, 'Purchase of property and equipment', 10], [OWN, label, 4, 1]]), 14, label);
+});
+
+test('rows of equipment, wells and borrowings by other names reach the rules', () => {
+  for (const label of ['Purchase of corporate aircraft', 'Purchases of furniture, fixtures and other', 'Drilling costs capitalized']) assert.equal(H.isUsefulRow('CF', OWN, true, label), true, label);
+  assert.equal(H.isUsefulRow('CF', OWN, true, 'Purchase of rental vehicles'), false);
+  for (const label of ['Subscription Credit Agreement (Note 6)', 'FHLB advances', 'Portfolio Term Financings']) assert.equal(H.isUsefulRow('BS', OWN, true, label), true, label);
+  assert.equal(H.isUsefulRow('BS', 'FederalFundsPurchasedAndSecuritiesSoldUnderAgreementsToRepurchase', false, 'Federal funds purchased and repurchase agreements'), true);
+  for (const label of ['Federal funds sold', 'Securities purchased under agreements to resell', 'Deposits']) assert.equal(H.isUsefulRow('BS', OWN, true, label), false, label);
+});
+
+test('capex: rows that are no further purchase of property and equipment stay out', () => {
+  for (const label of ['Purchases of equipment held for lease', 'Purchase of rental equipment', 'Change in accrued property and equipment', 'Prepayment for equipment', 'Grants for equipment', 'Improvements to OREO property and equipment', 'Purchase of equipment, discontinued operations',
+    'Write-off of property and equipment', 'Proceeds from sale of vehicles', 'Capitalized computer software', 'Acquisition of oil and gas properties', 'Net repayment by consolidated investment vehicles', 'Acquisitions of property and equipment']) assert.equal(investing([[PPE, 'Capital expenditures', 10], [OWN, label, 4, 1]]), 10, label);
+  // Without the total of the operating part it does not show where the investing one begins.
+  assert.equal(only({ [PPE]: 10, [OWN]: 4 }, {}, [CF(PPE, 'Capital expenditures', 1), CF(OWN, 'Property and equipment', 2, 1), CF(INVESTING, 'Net cash used in investing', 4)], 'capex'), 10);
+  // A row of the operating part is an adjustment, and a usual tag for another payment is none of these.
+  assert.equal(only({ [OPERATING]: 90, [PPE]: 10, [OWN]: 4 }, {}, [CF(OWN, 'Property and equipment', 1, 1), CF(OPERATING, 'Net cash from operations', 2), CF(PPE, 'Capital expenditures', 3), CF(INVESTING, 'Net cash used in investing', 4)], 'capex'), 10);
+  assert.equal(investing([[PPE, 'Capital expenditures', 10], ['PaymentsToAcquireBusinessesNetOfCashAcquired', 'Purchase of equipment', 4]]), 10);
+});
+
+test('capex: a printed total holds the rows above it, by its name or by its amount', () => {
+  const other = 'PaymentsToAcquireOtherPropertyPlantAndEquipment';
+  assert.equal(investing([[OWN, 'Aircraft', 7, 1], [other, 'Other property and equipment', 5], [PPE, 'Total property and equipment additions', 13]]), 13);
+  assert.equal(investing([[OWN, 'Purchase of aircraft', 7, 1], [other, 'Purchase of vehicles', 5], [PPE, 'Capital expenditures', 12]]), 12);
+});
+
+test('capex: bought properties give way to the filer’s own capital expenditures, and leave the field empty beside minor rows', () => {
+  assert.equal(investing([[PPE, 'Acquisitions of oil and natural gas properties', 33], [OWN, 'Oil and natural gas properties', 600, 1]]), 600);
+  assert.equal(investing([[PPE, 'Property acquisitions, net of cash acquired', 1175], ['PaymentsToAcquireProductiveAssets', 'Capital expenditures', 266]]), 266);
+  assert.equal(investing([[PPE, 'Acquisition of property and equipment, net of cash acquired', 57], [OWN, 'Capital expenditures', 27, 1]]), 27);
+  assert.equal(investing([[PPE, 'Acquisition of properties', 33], [OWN, 'Purchase of furniture', 2, 1]]), 'may-be-one-part-of-the-capital-expenditures');
+});
+
+test('capex: a bought property with nothing beside it stands; capital expenditures on some properties are a part beside other building work (0000920522-26-000003)', () => {
+  assert.equal(investing([[PPE, 'Acquisition of property interests', 33], [OWN, 'Purchase of furniture', 0, 1]]), 33);
+  const kept = [OWN, 'Capital expenditures on rental properties', 140348, 1];
+  assert.equal(investing([kept]), 140348);
+  assert.equal(investing([['PaymentsForRedevelopment', 'Redevelopment', 81619, 1], kept]), 'several-rows-of-investment');
+});
+
+test('software in a further row: called capital expenditures it counts, mixed with equipment it empties the sum, alone it is no capex', () => {
+  const part = 'may-be-one-part-of-the-capital-expenditures';
+  // Sonim 10-K 0001564590-20-013676: equipment 992, tooling and software 364 thousand in 2019.
+  assert.equal(investing([[PPE, 'Purchase of property and equipment', 992], ['PaymentsForSoftware', 'Development of tooling and purchased software licenses', 364]]), part);
+  assert.equal(investing([[PPE, 'Purchase of property and equipment', 992], ['PaymentsForSoftware', 'Development of tooling and purchased software licenses', 0]]), 992);
+  assert.equal(investing([[PPE, 'Purchases of property, equipment and software', 992]]), 992);
+  assert.equal(investing([[PPE, 'Purchase of software', 364]]), 'label-and-tag-disagree');
+});
+
+test('capex: a further row without an amount is a nought where another column of the report has one, a minus leaves the field empty', () => {
+  const more = { more: [OWN, PPE].map((t) => [t, ...Y(2019), 7]) }, rows = (v) => [[PPE, 'Capital expenditures', 10], [OWN, 'Purchase of aircraft', v, 1]];
+  assert.equal(investing(rows(undefined), more), 10);
+  assert.equal(investing(rows(-2)), 'may-be-one-part-of-the-capital-expenditures');
+});
+
+test('a depreciation with a minus is none', () => {
+  assert.equal(only({ DepreciationDepletionAndAmortization: -3 }, {}, [CF('DepreciationDepletionAndAmortization')], 'depreciation'), 'amount-with-a-minus');
+});
+
+/** Total debt of one balance sheet with a note of 50 and the given further rows [tag, label, amount, own]. */
+const sheetDebt = (rows, first = ['NotesPayable', 'Notes payable', 50]) => only({}, { Assets: 900, Liabilities: 800, LiabilitiesAndStockholdersEquity: 900, ...Object.fromEntries([first, ...rows].map((x) => [x[0], x[2]])) },
+  [BS('Assets', 'Total assets', 1), ...[first, ...rows].map((x, i) => BS(x[0], x[1], i + 2, x[3] || 0)), BS('Liabilities', 'Total liabilities', 60), BS('LiabilitiesAndStockholdersEquity', 'Total', 61)], 'totalDebt');
+
+test('total debt: borrowings by other names (0001213900-25-019408: credit agreement, 10,750 beside 685,000)', () => {
+  assert.equal(sheetDebt([['SubscriptionCreditAgreement', 'Subscription Credit Agreement (Note 6)', 10750, 1], ['UnamortizedCosts', 'Unamortized Subscription Credit Facility issuance costs', -90, 1]], ['LineOfCredit', 'Corporate Credit Facility (Note 6)', 685000]), 695750);
+  for (const label of ['FHLB advances', 'Advances from FHLB', 'Borrowed funds', 'Bank indebtedness', 'Portfolio Warehouse Facilities', 'Portfolio Term Financings', 'Liquidity facility']) assert.equal(sheetDebt([['SomethingOwed', label, 7, 1]]), 57, label);
+});
+
+test('total debt: a row whose label names another liability is no borrowing, whatever its tag (0001213900-24-023601: fee of 70,299 beside a loan of 480,000)', () => {
+  assert.equal(sheetDebt([['NotesPayableCurrentAdministrativeService', 'Administrative service fee payable - related party', 70299, 1]], ['LoansPayableCurrent', 'Loan payable - related party', 480000]), 480000);
+  for (const label of ['Dividend payable', 'Accounts payable', 'Franchise tax payable', 'Shares to be issued', 'Resident security deposits', 'Contract liability', 'Payroll liabilities']) assert.equal(sheetDebt([['OtherNotesPayable', label, 7]]), 50, label);
+  for (const label of ['Accounts payable - floor plan', 'New market tax credit obligation', 'Payroll Protection Program', 'Long-term debtnet of financing fees']) assert.equal(sheetDebt([['OtherNotesPayable', label, 7]]), 57, label);
+  assert.equal(sheetDebt([['DonatedCapitalNote', 'Contributed capital (Note 3(a))', 7, 1], ['LiabilitiesBeforeDebt', 'Sub-total', 9, 1]]), 50);
+});
+
+test('total debt: repurchase agreements stay out, and a row that mixes them with borrowings empties it', () => {
+  assert.equal(sheetDebt([['SecuritiesSoldUnderAgreementsToRepurchaseAndSecuritiesLoaned', 'Repurchase agreements and securities lending payable', 7, 1]]), 50);
+  for (const label of ['Securities sold under agreements to repurchase and other short-term borrowings', 'Repurchase agreements and warehouse facilities', 'Credit facilities and repurchase agreements']) assert.equal(sheetDebt([['RepurchaseAndOther', label, 7, 1]]), 'printed-debt-row-not-counted', label);
+});
+
+test('total debt: a printed total of short-term borrowings holds the rows above it beside federal funds (0000705432-17-000014: 7,097 + 866,518 = 873,615)', () => {
+  const funds = ['FederalFundsPurchasedAndSecuritiesSoldUnderAgreementsToRepurchase', 'Federal funds purchased and repurchase agreements', 7097], total = ['ShortTermBorrowings', 'Total short-term obligations', 873615], own = ['AdvancesDueWithinOneYear', 'FHLB advances', 866518, 1];
+  const long = ['LongTermDebt', 'Total long-term obligations', 601464];
+  assert.equal(sheetDebt([own, total, long], funds), 1475079);
+  assert.equal(sheetDebt([own, ['ShortTermBorrowings', 'Other short-term borrowings', 873615], long], funds), 2341597);
+  assert.equal(sheetDebt([own, ['ShortTermBorrowings', 'Total other short-term obligations', 5000], long], funds), 1472982);
+});
+
+test('total debt: what the sheet prints as leases does not complete a long-term row (0001654954-19-003090)', () => {
+  const rows = [BS('Assets', 'Total assets', 1), BS('LongTermDebtCurrent', 'Current portion of capital leases', 2), BS('LiabilitiesCurrent', 'Total current liabilities', 3), BS('LongTermDebtNoncurrent', 'Capital leases, net of current portion', 4), BS('OtherLongTermDebtNoncurrent', 'Other term obligations, net of current portion', 5), BS('LiabilitiesAndStockholdersEquity', 'Total', 6)];
+  const values = { Assets: 47055177, LongTermDebtCurrent: 107325, LiabilitiesCurrent: 20451991, LongTermDebtNoncurrent: 122040, OtherLongTermDebtNoncurrent: 73952, LiabilitiesAndStockholdersEquity: 47055177 };
+  assert.equal(only({}, values, rows, 'totalDebt'), 'only-long-term-debt-on-the-statement');
+  assert.equal(only({}, values, rows, 'currentDebt'), 'not-on-the-statement');
+});
+
+test('total debt: every printed debt row is counted or the total stays empty', () => {
+  const sheet = [BS('Assets', 'Total assets', 10), BS('LiabilitiesCurrent', 'Total current liabilities', 30)];
+  const long = BS('LongTermDebtNoncurrent', 'Long-term debt', 40), due = BS('LongTermDebtCurrent', 'Current portion of long-term debt', 21), paper = BS('CommercialPaper', 'Commercial paper', 20), current = BS('DebtCurrent', 'Total current debt', 25);
+  assert.equal(only({}, { LongTermDebtNoncurrent: 50, LongTermDebtCurrent: 5, CommercialPaper: 2 }, [...sheet, long, due, paper], 'totalDebt'), 57);
+  assert.equal(only({}, { LongTermDebtNoncurrent: 50, LongTermDebtCurrent: 5, CommercialPaper: 2, DebtCurrent: 9 }, [...sheet, long, due, paper, current], 'totalDebt'), 59);
+  assert.equal(only({}, { LongTermDebtNoncurrent: 50, LongTermDebtCurrent: 5, CommercialPaper: 6, DebtCurrent: 9 }, [...sheet, long, due, paper, current], 'totalDebt'), 'current-debt-rows-overlap');
+  assert.equal(only({}, { LongTermDebtNoncurrent: 50 }, [...sheet, long], 'totalDebt'), 'only-long-term-debt-on-the-statement');
+  assert.equal(only({}, { LongTermDebtNoncurrent: 50, LongTermDebtCurrent: 5 }, [...sheet, long], 'totalDebt'), 55);
+  assert.equal(only({}, { LongTermDebtNoncurrent: 50, LongTermDebtCurrent: 5 }, [...sheet, long, due, BS('HotelLoan', 'Mortgage loan on the hotel', 41, 1)], 'totalDebt'), 'printed-debt-row-not-counted');
+  assert.equal(only({}, { LongTermDebtNoncurrent: 50 }, [...sheet, long, due], 'totalDebt'), 'printed-row-without-a-figure');
+  assert.equal(only({}, {}, sheet, 'totalDebt'), 'no-debt-on-the-statement');
+  assert.equal(only({}, { LongTermDebtNoncurrent: 50, LongTermDebtCurrent: 5 }, [], 'totalDebt'), 'statement-rows-unknown');
+});
+
+test('a current debt of a note that is smaller than the printed short-term debt is another amount', () => {
+  const sheet = [BS('Assets', 'Total assets', 10), BS('ShortTermBorrowings', 'Loans payable', 20), BS('LiabilitiesCurrent', 'Total current liabilities', 30)];
+  assert.equal(only({}, { ShortTermBorrowings: 38, DebtCurrent: 36 }, sheet, 'currentDebt'), 'not-on-the-statement');
+  assert.equal(only({}, { ShortTermBorrowings: 38, DebtCurrent: 40 }, sheet, 'currentDebt'), 40);
+});
+
+test('a finance lease with one half only stays empty and never joins the debt', () => {
+  assert.equal(only({}, { FinanceLeaseLiabilityCurrent: 4 }, [], 'financeLeases'), 'only-one-part-of-the-leases');
+  assert.equal(only({}, { FinanceLeaseLiabilityCurrent: 4, FinanceLeaseLiabilityNoncurrent: 6 }, [], 'financeLeases'), 10);
+});
+
+test('cash together with securities or restricted money is not the cash', () => {
+  assert.equal(only({}, { CashCashEquivalentsAndShortTermInvestments: 30 }, [BS('CashCashEquivalentsAndShortTermInvestments')], 'cash'), 'only-together-with-other-money');
+});
+
+test('interest: net or negative figures are no expense', () => {
+  assert.equal(only({ InterestIncomeExpenseNet: -4 }, {}, [], 'interestExpense'), 'only-net-of-interest-income');
+  assert.equal(only({ InterestExpense: -4 }, {}, [], 'interestExpense'), 'expense-with-a-minus');
+  assert.equal(only({ InterestExpenseDebt: 4, InterestExpenseOther: 1 }, {}, [], 'interestExpense'), 'only-parts-of-the-interest');
+});
+
+test('domestic and foreign pretax income count only when they give the net income', () => {
+  const p = 'IncomeLossFromContinuingOperationsBeforeIncomeTaxes';
+  assert.equal(only({ [p + 'Domestic']: 60, [p + 'Foreign']: 40, NetIncomeLoss: 93 }, {}, [], 'pretaxIncome'), 100);
+  assert.equal(only({ [p + 'Domestic']: 60, [p + 'Foreign']: 40, NetIncomeLoss: 70 }, {}, [], 'pretaxIncome'), 'only-by-domestic-and-foreign');
+});
+
+test('a share count in thousands is refused against earnings per share', () => {
+  const s = { WeightedAverageNumberOfDilutedSharesOutstanding: 500, EarningsPerShareDiluted: 2 };
+  assert.equal(only({ NetIncomeLoss: 1000000 }, {}, [], 'dilutedShares', { shares: s }), 'count-in-another-unit');
+  assert.equal(only({ NetIncomeLoss: 1000 }, {}, [], 'dilutedShares', { shares: s }), 500);
+});
+
+test('basic and diluted counts that cannot both be right stand only where the earnings per share confirm them', () => {
+  const s = { WeightedAverageNumberOfDilutedSharesOutstanding: 500, WeightedAverageNumberOfSharesOutstandingBasic: 50 };
+  const both = (shares, field) => only({ NetIncomeLoss: 1000 }, {}, [], field, { shares });
+  assert.equal(both(s, 'dilutedShares'), 'basic-and-diluted-counts-disagree');
+  assert.equal(both({ ...s, EarningsPerShareDiluted: 2, EarningsPerShareBasic: 2 }, 'dilutedShares'), 500);
+  assert.equal(both({ ...s, EarningsPerShareDiluted: 2, EarningsPerShareBasic: 2 }, 'basicShares'), 'basic-and-diluted-counts-disagree');
+  assert.equal(both({ WeightedAverageNumberOfDilutedSharesOutstanding: 25000, WeightedAverageNumberOfSharesOutstandingBasic: 50, EarningsPerShareDiluted: 0.04 }, 'dilutedShares'), 'basic-and-diluted-counts-disagree');
+  assert.equal(both({ ...s, WeightedAverageNumberOfSharesOutstandingBasic: 480 }, 'basicShares'), 480);
+});
+
+test('a count a thousand times off the years beside it is refused', () => {
+  const row = run([[2018, 500e3], [2019, 510], [2020, 520e3], [2021, 530e3]].map(([y, n]) => report(y, {}, {}, [], { shares: { WeightedAverageNumberOfDilutedSharesOutstanding: n } })));
+  assert.equal(why(row, '2019-12-31', 'dilutedShares'), 'count-in-another-unit');
+  assert.equal(year(row, '2020-12-31').f.dilutedShares.v, 520e3);
+});
+
+test('versions in another unit are left out, or the cell stays empty', () => {
+  const more = (v, y = 2018) => ({ more: [['NetIncomeLoss', ...Y(y), v]] });
+  const three = run([report(2018, { NetIncomeLoss: 5000 }), report(2019, { NetIncomeLoss: 6000 }, {}, [], more(5000)), report(2020, { NetIncomeLoss: 7000 }, {}, [], more(5))]);
+  assert.equal(year(three, '2018-12-31').f.netIncome.v, 5000);
+  const two = run([report(2018, { NetIncomeLoss: 5000 }), report(2019, { NetIncomeLoss: 6000 }, {}, [], more(5))]);
+  assert.equal(why(two, '2018-12-31', 'netIncome'), 'filings-in-different-units');
+});
+
+test('two different figures for one row of one filing give none, a rounded one gives way to the exact one', () => {
+  for (const [a, b] of [[1230, 1234], [1234, 1230]]) assert.equal(only({ NetIncomeLoss: a }, {}, [], 'netIncome', { more: [['NetIncomeLoss', ...Y(2020), b]] }), 1234);
+  assert.equal(only({ NetIncomeLoss: 50 }, {}, [], 'netIncome', { more: [['NetIncomeLoss', ...Y(2020), 80]] }), 'two-values-in-one-filing');
+});
+
+test('years with the same share count to the last share are counted', () => {
+  const s = (n) => ({ shares: { WeightedAverageNumberOfDilutedSharesOutstanding: n } });
+  assert.equal(run([2016, 2017, 2018, 2019, 2020].map((y) => report(y, { NetIncomeLoss: y }, {}, [], s(y < 2018 ? 90 + y : 500)))).shareFrozenYears, 3);
+  assert.equal(run([2018, 2019, 2020].map((y) => report(y, { NetIncomeLoss: y }))).shareFrozenYears, 0);
+});
+
+const D = 'WeightedAverageNumberOfDilutedSharesOutstanding', E = 'EarningsPerShareDiluted';
+const again = (n, eps, y = 2018) => ({ shares: { [D]: 220, [E]: 1 }, more: [[D, ...Y(y), n, 'shares'], [E, ...Y(y), eps, 'USD/shares']] });
+test('a restated count is a split only when the earnings per share move against it', () => {
+  const first = report(2018, { NetIncomeLoss: 200 }, {}, [], { shares: { [D]: 100, [E]: 2 } });
+  assert.deepEqual(run([first, report(2019, { NetIncomeLoss: 220 }, {}, [], again(200, 1))]).splits.map((s) => s.factor), [2]);
+  assert.deepEqual(run([first, report(2019, { NetIncomeLoss: 220 }, {}, [], again(200, 2))]).splits, []);
+  assert.deepEqual(run([first, report(2019, { NetIncomeLoss: 220 }, {}, [], again(137, 1.46))]).splits, []);
+  // Two restated periods show nothing while the earnings per share stay as they were.
+  const two = (n, eps) => [[D, ...Y(2017), n, 'shares'], [E, ...Y(2017), eps, 'USD/shares']], twice = again(200, 2);
+  assert.deepEqual(run([{ ...report(2018, { NetIncomeLoss: 200 }, {}, [], { shares: { [D]: 100, [E]: 2 }, more: two(100, 2) }) }, report(2019, { NetIncomeLoss: 220 }, {}, [], { ...twice, more: [...twice.more, ...two(200, 2)] })]).splits, []);
+});
+
+test('split factors', () => {
+  assert.deepEqual([2, 0.1, 1.5, 1.05, 1.37, 1, 0].map(H.splitFactor), [2, 0.1, 1.5, 1.05, null, null, null]);
+});
+
+test('a count filed between the two days of a split is not adjusted', () => {
+  const splits = [{ betweenFiled: ['2019-02-01', '2019-08-01'], factor: 2 }];
+  assert.deepEqual(['2019-02-01', '2019-05-01', '2019-08-01'].map((d) => H.adjustForSplits(100, d, splits)), [200, null, 100]);
+});
+
+test('registrants are joined on their figures, never on total assets alone', () => {
+  const old = { cik: '0000000001', firstReport: '2010-01-01', firstYear: '2009-12-31', assets: ['2014-12-31|5000000'], flows: ['NetIncomeLoss|2014-12-31|9', 'ProfitLoss|2014-12-31|9'], accns: ['0000000001-15-000001'] };
+  const now = { cik: '0000000002', firstReport: '2016-02-01', firstYear: '2015-12-31', assets: ['2014-12-31|5000000'], flows: old.flows, accns: ['0000000002-16-000001'] };
+  assert.ok(H.continues(now, old));
+  assert.equal(H.continues({ ...now, flows: [] }, old), null);
+  assert.equal(H.continues({ ...now, assets: ['2014-12-31|6000000'] }, old), null);
+  assert.equal(H.continues(old, now), null);
+});
+
+const TOP = BS('Assets', 'Total assets', 10), CURRENT = BS('LiabilitiesCurrent', 'Total current liabilities', 30), END = BS('LiabilitiesAndStockholdersEquity', 'Total liabilities and equity', 60);
+const E20 = '2020-12-31', none = (tag, flow = 0) => [tag, E20, flow, 'USD', '', null], own = (tag, v, flow = 0) => [tag, E20, flow, 'USD', '', v];
+/** Debt fields of a made-up balance sheet: [tag, label, line, amount, own tag]; an amount of null is an empty cell, undefined a row without any figure. */
+const sheetOf = (list, field = 'totalDebt', extra = []) => {
+  const usual = list.filter(([, , , v, mine]) => v !== null && v !== undefined && !mine);
+  const figures = list.flatMap(([tag, , , v, mine]) => (v === null ? [none(tag)] : v !== undefined && mine ? [own(tag, v)] : []));
+  return only({}, Object.fromEntries(usual.map(([tag, , , v]) => [tag, v])), [TOP, CURRENT, END, ...list.map(([tag, label, line, , mine]) => BS(tag, label, line, mine ? 1 : 0)), ...extra], field, { figures });
+};
+const DUE = ['LongTermDebtCurrent', 'Current portion of long-term debt', 21, 5], LONG = ['LongTermDebtNoncurrent', 'Long-term debt', 40, 50];
+
+test('the filer\'s own tag for a borrowing counts, hedges, warrants, commitments, costs and equity do not', () => {
+  assert.equal(sheetOf([DUE, LONG, ['HotelLoan', 'Mortgage loan on the hotel', 41, 7, 1]]), 62);
+  for (const label of ['Convertible note hedges', 'Notes payable warrants', 'Convertible note derivative liability', 'Forward loan sale commitments', 'Debt issuance costs']) assert.equal(sheetOf([DUE, LONG, ['Mine', label, 41, 7, 1]]), 55, label);
+  assert.equal(sheetOf([DUE, LONG, ['TemporaryEquityOfTheNotes', 'Equity part of convertible notes', 41, 7, 1]]), 55);
+  assert.equal(sheetOf([DUE, LONG, ['Mine', 'Loans and other liabilities', 41, 7, 1]]), 'printed-debt-row-not-counted');
+  assert.equal(sheetOf([DUE, LONG, ['LiabilitiesOtherThanLongTermDebt', 'Notes payable', 41, 7]]), 'printed-debt-row-not-counted');
+  assert.equal(sheetOf([DUE, ['LongTermDebtNoncurrent', 'Long-term debt', 40, -50]]), 'printed-debt-row-not-counted');
+});
+
+test('leases alone are no debt whatever the tag, obligations beside half of the operating leases stay open', () => {
+  assert.equal(sheetOf([['LongTermDebtAndCapitalLeaseObligationsCurrent', 'Current lease liabilities', 21, 5], LONG]), 'only-long-term-debt-on-the-statement');
+  const rest = ['LongTermDebtAndCapitalLeaseObligationsCurrent', 'Current portion of long-term obligations', 21, 5];
+  assert.equal(sheetOf([rest, LONG]), 55);
+  assert.equal(sheetOf([rest, LONG], 'totalDebt', [BS('LeasesLater', 'Operating lease liabilities, net of current portion', 41, 1)]), 'printed-debt-row-not-counted');
+});
+
+test('a term of the debt with a row that is not counted stays open', () => {
+  assert.equal(sheetOf([DUE, LONG, ['Mine', 'Notes, net of fees and bonuses', 41, 7, 1]], 'longTermDebt'), 57);
+  assert.equal(sheetOf([DUE, LONG, ['Mine', 'Loans and other liabilities', 41, 7, 1]], 'longTermDebt'), 'printed-debt-row-not-counted');
+  assert.equal(sheetOf([DUE, LONG, ['Mine', 'Loans and other liabilities', 41, 7, 1]], 'currentDebt'), 5);
+  const parted = [['Mine', E20, 0, 'USD', 'Party=A', 3], ['Mine', E20, 0, 'USD', 'Party=B', 4]];
+  const row = (field) => only({}, { LongTermDebtCurrent: 5, LongTermDebtNoncurrent: 50 }, [TOP, CURRENT, END, BS(DUE[0], DUE[1], 21), BS(LONG[0], LONG[1], 40), BS('Mine', 'Term loan', 41, 1)], field, { figures: parted });
+  assert.deepEqual(['longTermDebt', 'currentDebt', 'totalDebt'].map(row), ['printed-row-without-a-figure', 5, 'printed-debt-row-not-counted']);
+});
+
+test('a printed total of the debt stands for the rows above it, or the total stays empty', () => {
+  const a = ['SeniorNotes', 'Senior notes', 40, 30], b = ['LongTermLineOfCredit', 'Revolving credit facility', 41, 20], total = (v) => ['LongTermDebtNoncurrent', 'Total long-term debt', 42, v];
+  assert.equal(sheetOf([DUE, a, b, total(50)]), 55);
+  assert.equal(sheetOf([DUE, a, b, total(80)]), 55);
+  assert.equal(sheetOf([DUE, ['SeniorNotes', 'Senior notes', 40, 300], ['Mine', 'Less discount on notes', 41, -4, 1], total(296)]), 301);
+  assert.equal(sheetOf([DUE, a, b, ['MyTotal', 'Total notes', 42, 40, 1]]), 'printed-debt-row-not-counted');
+});
+
+test('a sum between its parts counts once, two tags of one line are one row', () => {
+  const three = (a, b, c) => sheetOf([['ShortTermBorrowings', a, 20, 1234], ['LinesOfCreditCurrent', b, 21, 3801], ['CommercialPaper', c, 22, 2567]]);
+  assert.equal(three('Foreign revolving credit facilities', 'Revolving debt', 'Domestic revolving credit facility'), 3801);
+  assert.equal(three('Commercial paper', 'Total borrowings', 'Bank loans'), 3801);
+  // The same figures by chance: the name says that the row is its own, or nothing at all.
+  assert.equal(three('Commercial paper', 'Other short-term debt', 'Current portion of long-term debt'), 7602);
+  assert.equal(three('Notes payable', 'Convertible notes in default', 'Bank loans'), 7602);
+  assert.equal(three('Commercial paper', 'Short-term debt', 'Bank loans'), 'printed-debt-row-not-counted');
+  assert.equal(only({}, { LongTermDebtCurrent: 5, LongTermDebtNoncurrent: 50 }, [TOP, CURRENT, END, BS(DUE[0], DUE[1], 21), BS(LONG[0], LONG[1], 40), BS('Mine', LONG[1], 41, 1)], 'totalDebt', { figures: [['Mine', E20, 0, 'USD', '~parts', null]] }), 55);
+});
+
+test('a note due from somebody is no borrowing', () => {
+  assert.equal(sheetOf([DUE, LONG, ['StockholdersEquityNoteSubscriptionsReceivable', 'Notes due from affiliates', 45, 9]]), 55);
+  assert.equal(sheetOf([DUE, LONG, ['Mine', 'Loans due from officers', 45, 9, 1]]), 55);
+  assert.equal(sheetOf([DUE, LONG, ['Mine', 'Loans due to officers', 45, 9, 1]]), 64);
+});
+
+test('what follows the last total repeats the sheet, unless it is a borrowing of the filer\'s own', () => {
+  assert.equal(sheetOf([DUE, LONG, ['SecuredDebt', 'Loans of the trust', 70, 9]]), 55);
+  assert.equal(sheetOf([DUE, LONG, ['Mine', 'Loans of a consolidated entity', 70, 9, 1]]), 55);
+  assert.equal(sheetOf([DUE, LONG, ['Mine', 'Notes of the finance company', 70, 9, 1]]), 'printed-debt-row-not-counted');
+});
+
+test('a sheet that begins with the equity', () => {
+  const rows = [TOP, BS('LiabilitiesAndStockholdersEquity', 'Total', 12), BS(DUE[0], DUE[1], 21), CURRENT, BS(LONG[0], LONG[1], 40), BS('Liabilities', 'Total liabilities', 50)];
+  assert.equal(only({}, { LongTermDebtCurrent: 5, LongTermDebtNoncurrent: 50 }, rows, 'totalDebt'), 55);
+});
+
+test('an empty cell is a nought only where nothing speaks against it', () => {
+  const paper = ['CommercialPaper', 'Commercial paper', 18, null];
+  assert.equal(sheetOf([paper, DUE, LONG]), 55);
+  // A row that shows nothing in any column is a heading; one with amounts by part only has no figure of its own.
+  assert.equal(sheetOf([paper.slice(0, 3), DUE, LONG]), 55);
+  assert.equal(only({}, { LongTermDebtCurrent: 5, LongTermDebtNoncurrent: 50 }, [TOP, CURRENT, END, BS('CommercialPaper', 'Commercial paper', 18), BS(DUE[0], DUE[1], 21), BS(LONG[0], LONG[1], 40)], 'totalDebt', { figures: [['CommercialPaper', E20, 0, 'USD', '~parts', null]] }), 'printed-row-without-a-figure');
+  assert.equal(only({}, { LongTermDebtCurrent: 5, LongTermDebtNoncurrent: 50 }, [TOP, CURRENT, END, BS('CommercialPaper', 'Commercial paper', 18), BS(DUE[0], DUE[1], 21), BS(LONG[0], LONG[1], 40)], 'totalDebt', { more: [['CommercialPaper', null, '2019-12-31', 8]] }), 55);
+  // The amount stands under another tag of the same line.
+  assert.equal(only({}, { ShortTermBorrowings: 8 }, [TOP, CURRENT, END, BS('CommercialPaper', 'Commercial paper', 20), BS('ShortTermBorrowings', 'Commercial paper', 21)], 'totalDebt', { figures: [none('CommercialPaper')] }), 8);
+  // Another report gives an amount for the same day.
+  const later = report(2021, {}, { CommercialPaper: 9 }, [TOP, CURRENT, END, BS('CommercialPaper', 'Commercial paper', 20)], { more: [['CommercialPaper', null, E20, 6]] });
+  const row = run([report(2020, {}, {}, [TOP, CURRENT, END, BS('CommercialPaper', 'Commercial paper', 20)], { figures: [none('CommercialPaper')] }), { ...later, figures: [] }]);
+  assert.notEqual(year(row, E20).f.shortTermBorrowings.v1, 0);
+});
+
+test('a row of one division or entity: the parts that make up the whole of a balance sheet row are added', () => {
+  const part = (tag, name, v) => [tag, E20, 0, 'USD', 'Division=' + name, v];
+  const rows = [TOP, BS('CommercialPaper', 'Commercial paper', 20), BS(DUE[0], DUE[1], 21), CURRENT, BS(LONG[0], LONG[1], 40), END];
+  const parts = [part('CommercialPaper', 'A', 1), part('CommercialPaper', 'B', 2), part(LONG[0], 'A', 20), part(LONG[0], 'B', 30)];
+  const of = (figures) => only({}, { CommercialPaper: 3, LongTermDebtCurrent: 5 }, rows, 'totalDebt', { figures });
+  assert.equal(of(parts), 58);
+  assert.equal(of([...parts, part(LONG[0], 'C', 7)]), 'printed-row-without-a-figure');
+  assert.equal(of(parts.slice(1)), 'printed-row-without-a-figure');
+  // One part of another axis is larger than the sum: the tag stands for a second row. A fair value says nothing.
+  assert.equal(of([...parts, [LONG[0], E20, 0, 'USD', 'RelatedParty=Other', 60]]), 'printed-row-without-a-figure');
+  assert.equal(of([...parts, [LONG[0], E20, 0, 'USD', 'FairValueByMeasurementBasis=Estimate', 60]]), 58);
+  // What is offset between the parts stands on an axis of its own; the equity of guarantors is in that of the parent.
+  assert.equal(of([...parts, [LONG[0], E20, 0, 'USD', 'ConsolidationItems=ConsolidationEliminations', -4]]), 'printed-row-without-a-figure');
+  assert.equal(of(parts.map(([t, e, f, u, p, v]) => [t, e, f, u, p.replace('=A', '=GuarantorSubsidiaries'), v])), 'printed-row-without-a-figure');
+  // The part of convertible notes that stands with the equity is no debt.
+  const notes = [TOP, BS(LONG[0], LONG[1], 40), BS('DebtInstrumentConvertibleCarryingAmountOfTheEquityComponent', 'Convertible senior notes', 45), END];
+  assert.equal(only({}, { [LONG[0]]: 50, LongTermDebtCurrent: 5, DebtInstrumentConvertibleCarryingAmountOfTheEquityComponent: 4 }, [...notes, BS(DUE[0], DUE[1], 21), CURRENT], 'totalDebt'), 55);
+});
+
+test('short-term investments: the printed name decides between cash and the total of current assets', () => {
+  const cashTag = 'CashAndCashEquivalentsAtCarryingValue', rows = (label, line = 5) => [BS(cashTag, 'Cash', 2), BS('Mine', label, line, 1), BS('AssetsCurrent', 'Total current assets', 9), TOP, END];
+  const of = (label, line, v = 7) => only({}, { [cashTag]: 5 }, rows(label, line), 'shortTermInvestments', { figures: [own('Mine', v)] });
+  assert.deepEqual(['Short-term investments', 'Investments', 'Marketable debt securities', 'Certificates of deposit'].map((l) => of(l)), [7, 7, 7, 7]);
+  assert.deepEqual(['Restricted investments', 'Investments held for customers', 'Receivable for securities sold'].map((l) => of(l)), Array(3).fill('not-on-the-statement'));
+  assert.equal(of('Short-term investments', 1), 'not-on-the-statement');
+  assert.equal(of('Short-term investments', 5, null), 0);
+  assert.equal(of('Cash and short-term investments'), 'only-together-with-cash');
+});
+
+const BEFORE = CF('NetCashProvidedByUsedInInvestingActivities', 'Net cash used in investing activities', 20);
+const spent = (list, field = 'capex') => only(Object.fromEntries(list.filter(([, , , , mine]) => !mine).map(([tag, , , v]) => [tag, v])), {}, [BEFORE, ...list.map(([tag, label, line, , mine]) => CF(tag, label, line, mine ? 1 : 0))], field, { figures: list.filter(([, , , , mine]) => mine).map(([tag, , , v]) => own(tag, v, 1)) });
+const PLANT = 'PaymentsToAcquirePropertyPlantAndEquipment';
+
+test('capex: a row that leaves something out counts with the row beside it, a kind of it with the other kinds', () => {
+  assert.equal(spent([[PLANT, 'Purchases of equipment, excluding rental equipment', 1, 5], ['Mine', 'Purchases of rental equipment', 2, 7, 1]]), 12);
+  assert.equal(spent([[PLANT, 'Purchases of equipment, excluding rental equipment', 1, 5]]), 'may-be-one-part-of-the-capital-expenditures');
+  assert.equal(spent([[PLANT, 'Purchases of equipment, excluding acquisitions of businesses', 1, 5], ['Mine', 'Purchases of rental equipment', 2, 7, 1]]), 5);
+  assert.equal(spent([['A', 'Capital maintenance expenditures', 1, 5, 1], [PLANT, 'Capital expansion expenditures', 2, 7]]), 12);
+  assert.equal(spent([[PLANT, 'Capital expenditures', 1, 5], ['B', 'Other capital expenditures', 2, 7, 1]]), 12);
+});
+
+test('capex: what stands below the total of the investing part is no payment, a tag for another payment no purchase', () => {
+  assert.equal(spent([[PLANT, 'Purchases of equipment', 1, 5], ['B', 'Other capital expenditures', 30, 7, 1]]), 5);
+  assert.equal(spent([['PaymentsToAcquireBusinessesNetOfCashAcquired', 'Capital expenditures', 1, 5]]), 'label-and-tag-disagree');
+});
+
+test('capex: improvements beside other rows of building work are a part', () => {
+  const some = ['PaymentsForCapitalImprovements', 'Building improvements', 1, 5];
+  assert.equal(spent([some]), 5);
+  assert.equal(spent([some, ['Mine', 'Development in process', 2, 7, 1]]), 'several-rows-of-investment');
+});
+
+/** Net interest of a made-up income statement: [tag, label, amount] in printed order. */
+const income = (list, field = 'interestExpenseNet') => only(Object.fromEntries(list.map(([tag, , v]) => [tag, v])), {}, list.map(([tag, label], i) => IS(tag, label, i + 1)), field);
+const P = 'IncomeLossFromContinuingOperationsBeforeIncomeTaxesExtraordinaryItemsNoncontrollingInterest', NET = 'InterestIncomeExpenseNet', OP = 'OperatingIncomeLoss';
+
+test('net interest: the way from the operating result to the income before taxes gives the sign, whatever sign the report uses', () => {
+  for (const v of [40, -40]) {
+    assert.equal(income([[OP, 'Operating income', 1000], [NET, 'Interest, net', v], [P, 'Income before taxes', 960]]), 40);
+    assert.equal(income([[OP, 'Operating income', 1000], [NET, 'Interest, net', v], [P, 'Income before taxes', 1040]]), -40);
+  }
+  assert.equal(income([[OP, 'Operating income', 1000], [NET, 'Interest, net', 40], ['OtherNonoperatingIncomeExpense', 'Other income', 300], [P, 'Income before taxes', 1260]]), 40);
+  assert.equal(income([[OP, 'Operating income', 1000], [NET, 'Interest, net', 40], [P, 'Income before taxes', 777]]), 'sign-of-the-net-interest-not-shown');
+  assert.equal(income([[NET, 'Interest, net', 40], [P, 'Income before taxes', 777]]), 'sign-of-the-net-interest-not-shown');
+});
+
+test('net interest: from the sales through every cost, or from expense less income', () => {
+  assert.equal(income([['Revenues', 'Sales', 900000], ['CostOfRevenue', 'Cost of sales', 500000], ['MarketingExpense', 'Marketing expense', 100000], [NET, 'Interest, net', -40000], [P, 'Income before taxes', 260000]]), 40000);
+  assert.equal(income([['InterestExpense', 'Interest expense', 50], ['InvestmentIncomeInterest', 'Interest income', 10], [NET, 'Interest expense, net', -40], [P, 'Income before taxes', 777]]), 40);
+});
+
+test('net interest and interest expense never take each other\'s place', () => {
+  const rows = [[OP, 'Operating income', 1000], ['InterestExpense', 'Interest expense, net', 40], [P, 'Income before taxes', 960]];
+  assert.deepEqual([income(rows), income(rows, 'interestExpense')], [40, 'only-net-of-interest-income']);
+  const both = [[OP, 'Operating income', 1000], ['InterestExpense', 'Interest expense', 50], ['InvestmentIncomeInterest', 'Interest income', 10], [NET, 'Interest expense, net', 40], [P, 'Income before taxes', 960]];
+  assert.deepEqual([income(both), income(both, 'interestExpense')], [40, 50]);
+  assert.equal(income([[OP, 'Operating income', 1000], ['InterestExpense', 'Interest expense', 40], [P, 'Income before taxes', 960]]), 'no-such-line-on-the-statement');
+  assert.equal(income([['InterestExpense', 'Interest on notes', 30], [OP, 'Operating income', 1000], [NET, 'Interest, net', 40], [P, 'Income before taxes', 960]], 'interestExpense'), 'only-parts-of-the-interest');
+  assert.equal(income([[NET, 'Interest expense, net', 40], ['InterestRevenueExpenseNet', 'Net interest', 40]]), 'several-rows-of-net-interest');
+});
+
+test('no revenue in a report of the parent company alone is no figure', () => {
+  const row = run([report(2020, { OperatingLeaseLeaseIncome: 80 }, {}, [IS('OperatingLeaseLeaseIncome', 'Leasing'), IS('RevenueFromRelatedParties', 'Fees', 2)]), report(2020, { Revenues: 0 }, {}, [IS('Revenues', 'Revenues')], { form: '10-K/A', filed: '2021-04-30' })]);
+  assert.equal(why(row, E20, 'revenue'), 'no-total-of-the-revenue-on-the-statement');
+});
+
+test('counts by class: the classes whose earnings give the net income', () => {
+  const part = (tag, cls, v, unit) => [tag, E20, 1, unit, 'ClassOfStock=' + cls, v], n = (cls, v) => part(D, cls, v, 'shares'), eps = (cls, v) => part(E, cls, v, 'USD/shares');
+  const of = (...figures) => only({ NetIncomeLoss: 2000 }, {}, [IS(D, 'Diluted shares'), IS(E, 'Diluted earnings per share', 2)], 'dilutedShares', { figures });
+  assert.equal(of(n('A', 1000), eps('A', 2), n('B', 100), eps('B', 3)), 1000);
+  assert.equal(of(n('A', 700), eps('A', 2), n('B', 200), eps('B', 3)), 900);
+  assert.equal(of(n('A', 700), eps('A', 2), n('B', 100), eps('B', 3)), 'only-by-class-of-shares');
+  assert.equal(of(n('A', 700), n('B', 100)), 'only-by-class-of-shares');
+});
+
+test('a count in millions is put right where two figures of the report show its unit', () => {
+  const s = { [D]: 500, [E]: 2 }, flows = { NetIncomeLoss: 1e9, IncomeLossFromContinuingOperationsBeforeIncomeTaxesExtraordinaryItemsNoncontrollingInterest: 1.2e9 };
+  assert.equal(only(flows, {}, [], 'dilutedShares', { shares: s }), 5e8);
+  assert.equal(only({ NetIncomeLoss: 1e9 }, {}, [], 'dilutedShares', { shares: s }), 'count-in-another-unit');
+});
+
+const ofGoodwill = (rows, instants, extra) => only({}, instants, [TOP, ...rows], 'goodwill', extra);
+test('an empty cell: what speaks against a nought, one by one', () => {
+  const row = BS('Goodwill', 'Goodwill', 5), before = { more: [['Goodwill', null, '2019-12-31', 8]] };
+  assert.equal(ofGoodwill([row], {}, { figures: [none('Goodwill')] }), 0);
+  assert.equal(ofGoodwill([row], {}, before), 0);
+  assert.equal(ofGoodwill([row], {}, { ...before, figures: [['Goodwill', E20, 0, 'USD', '~parts', null]] }), 'printed-row-without-a-figure');
+  assert.equal(ofGoodwill([row, BS('OtherGoodwill', 'Goodwill', 6, 1)], {}, { figures: [none('Goodwill'), own('OtherGoodwill', 9)] }), 'printed-row-without-a-figure');
+  // An amount of the same year for another span of days.
+  assert.equal(only({}, {}, [BEFORE, CF(PLANT, 'Purchases of equipment')], 'capex', { figures: [none(PLANT, 1)] }), 0);
+  assert.equal(only({}, {}, [BEFORE, CF(PLANT, 'Purchases of equipment')], 'capex', { figures: [none(PLANT, 1)], more: [[PLANT, '2020-10-01', E20, 5]] }), 'printed-row-without-a-figure');
+});
+
+test('an empty cell gives way to the amount another report prints for that day, also inside a total', () => {
+  const rows = [TOP, CURRENT, END, BS('CommercialPaper', 'Commercial paper', 18), BS(DUE[0], DUE[1], 21), BS(LONG[0], LONG[1], 40)], debts = { LongTermDebtCurrent: 5, LongTermDebtNoncurrent: 50 };
+  const next = report(2021, {}, { CommercialPaper: 9, ...debts }, rows, { more: [['Assets', null, E20, 1000], ['CommercialPaper', null, E20, 6], ['LongTermDebtCurrent', null, E20, 5], ['LongTermDebtNoncurrent', null, E20, 50]] });
+  const c = year(run([report(2020, {}, debts, rows, { figures: [none('CommercialPaper')] }), next]), E20).f.totalDebt;
+  assert.deepEqual([c.v, c.v1, c.filed1], [61, 61, '2022-02-15']);
+});
+
+test('a printed row without a figure and an empty row of revenue', () => {
+  const contract = 'RevenueFromContractWithCustomerExcludingAssessedTax';
+  assert.equal(only({}, {}, [IS(contract, 'Revenue')], 'revenue', { figures: [none(contract, 1)] }), 0);
+  assert.equal(only({}, {}, [IS(contract, 'Revenue')], 'revenue'), 'printed-row-without-a-figure');
+  assert.equal(only({}, {}, [BEFORE, CF(PLANT, 'Purchases of equipment')], 'capex'), 'printed-row-without-a-figure');
+  assert.equal(only({}, {}, [IS(NET, 'Interest, net')], 'interestExpenseNet'), 'printed-row-without-a-figure');
+  assert.equal(only({}, {}, [IS(NET, 'Interest, net')], 'interestExpenseNet', { figures: [none(NET, 1)] }), 0);
+  assert.equal(income([[NET, 'Interest, net', 0]]), 0);
+  assert.equal(only({}, { CashAndCashEquivalentsAtCarryingValue: 5 }, [BS('CashAndCashEquivalentsAtCarryingValue', 'Cash', 1), BS('ShortTermInvestments', 'Investments', 5), BS('AssetsCurrent', 'Current assets', 9), TOP], 'shortTermInvestments'), 'printed-row-without-a-figure');
+});
+
+test('rows that speak of debt without being one', () => {
+  assert.equal(sheetOf([DUE, LONG, ['Mine', 'Deferred income on loans', 41, 7, 1]]), 55);
+  assert.equal(sheetOf([DUE, LONG, ['Mine', 'Notes payable and accrued expenses', 41, 7, 1]]), 'printed-debt-row-not-counted');
+  assert.equal(sheetOf([DUE, LONG, ['TemporaryEquityRedeemable', 'Redeemable notes', 41, 7, 1]]), 55);
+  assert.equal(sheetOf([DUE, ['LongTermDebtNoncurrent', 'Total long-term obligations', 42, 50]], 'totalDebt', [BS('LeasesLater', 'Operating lease liabilities, net of current portion', 41, 1), BS('LeasesNow', 'Operating lease liabilities, current portion', 22, 1)]), 'printed-debt-row-not-counted');
+  assert.equal(sheetOf([['ShortTermBorrowings', 'Domestic loans', 20, 20], ['LinesOfCreditCurrent', 'Foreign loans', 21, 30], ['CommercialPaper', 'Loans, all', 22, 50]]), 50);
+});
+
+test('a sheet that prints equity and long-term debt first, and a net amount below the borrowing', () => {
+  const first = [TOP, BS('StockholdersEquity', 'Total equity', 11), BS('Bonds', 'First mortgage bonds', 12, 1), BS(LONG[0], LONG[1], 13), BS('AllLong', 'Total long-term debt', 14, 1), BS(DUE[0], DUE[1], 21), CURRENT, END];
+  const of = (field, total) => only({}, { StockholdersEquity: 100, LongTermDebtCurrent: 5, LongTermDebtNoncurrent: 50 }, first, field, { figures: [own('Bonds', 7), own('AllLong', total)] });
+  assert.deepEqual(['longTermDebt', 'currentDebt', 'totalDebt'].map((f) => of(f, 59)), [57, 5, 62]);
+  assert.equal(only({}, { LineOfCredit: 100, LongTermDebt: 98 }, [TOP, BS('LineOfCredit', 'Credit facility', 18), BS('LongTermDebt', 'Net long-term debt', 20), END], 'totalDebt'), 98);
+});
+
+test('rows of building work under a usual tag, and a purchase under a tag of the filer that no rule knows', () => {
+  assert.equal(spent([['PaymentsToDevelopRealEstateAssets', 'Development', 1, 5], ['PaymentsForCapitalImprovements', 'Improvements', 2, 7]]), 'several-rows-of-investment');
+  assert.equal(spent([['Mine', 'Additions to tooling', 1, 5, 1]]), 'own-tag-of-the-filer');
+  assert.equal(spent([['PaymentsToAcquireOtherPropertyPlantAndEquipment', 'Purchases of land use rights and other intangible assets', 1, 5]]), 'may-be-one-part-of-the-capital-expenditures');
+  assert.equal(spent([[PLANT, 'Purchases of property, equipment and intangible assets', 1, 5]]), 5);
+});
+
+test('net interest: a row turned against its tag, and several only where chance is excluded', () => {
+  const rows = (end) => [[OP, 'Operating income', 100123], [NET, 'Interest, net', 4321], ['OtherNonoperatingIncomeExpense', 'Other', 30456], ['ForeignCurrencyTransactionGainLossBeforeTax', 'Currency', 7089], [P, 'Income before taxes', end]];
+  assert.equal(income(rows(100123 - 4321 - 30456 + 7089)), 4321);
+  assert.equal(income(rows(100123 + 4321 - 30456 - 7089)), -4321);
+  assert.equal(income([[OP, 'Operating income', 100], [NET, 'Interest, net', 4], ['OtherNonoperatingIncomeExpense', 'Other', 3], ['ForeignCurrencyTransactionGainLossBeforeTax', 'Currency', 7], [P, 'Income before taxes', 94]]), 'sign-of-the-net-interest-not-shown');
+});
+
+test('an expense of one report that is smaller than the net expense of another is a part', () => {
+  const row = run([report(2020, { [OP]: 1000, [NET]: 40, [P]: 960 }, {}, [IS(OP), IS(NET, 'Interest, net', 2), IS(P, 'Income before taxes', 3)]), report(2021, { InterestExpense: 31 }, {}, [IS('InterestExpense', 'Interest on notes')], { more: [['InterestExpense', ...Y(2020), 30]] })]);
+  assert.deepEqual([year(row, E20).f.interestExpenseNet.v, why(row, E20, 'interestExpense')], [40, 'only-parts-of-the-interest']);
+});
+
+test('a report without rows in SEC\'s sets says so when it borrows those of the nearest one', () => {
+  const rows = [TOP, CURRENT, END, BS(DUE[0], DUE[1], 21), BS(LONG[0], LONG[1], 40)];
+  const row = run([report(2020, {}, { LongTermDebtCurrent: 5, LongTermDebtNoncurrent: 50 }, rows, { figures: [] }), report(2021, {}, { LongTermDebtNoncurrent: 50 }, [])]);
+  assert.equal(why(row, '2021-12-31', 'totalDebt'), 'printed-row-without-a-figure:of-the-nearest-report');
+});
+
+test('equity without the share of others, current liabilities of a sheet without current items', () => {
+  const all = 'StockholdersEquityIncludingPortionAttributableToNoncontrollingInterest';
+  assert.equal(only({}, { [all]: 100, MinorityInterest: 20 }, [], 'equity'), 80);
+  assert.equal(only({}, {}, [TOP, END], 'currentLiabilities'), 'balance-sheet-without-current-items');
+});
+
+test('goodwill that is no running balance (Urban Outfitters 10-K 0000950170-23-011597: "a carrying value after impairment of $48,970 primarily related to the right-of-use assets")', () => {
+  const G = 'Goodwill', at = (y) => [G, null, y + '-12-31', 50 + y - 2020], of = (y, days, extra = []) => report(y, {}, {}, [TOP, END, ...extra], { more: [['Assets', null, (y - 1) + '-12-31', 1000], ...days.map(at)] });
+  const goodwill = (reports) => { const row = run(reports); return row.years.map((x) => x.f.goodwill.v ?? why(row, x.end, 'goodwill')); };
+  const BROKEN = 'only-in-notes-and-not-for-every-balance-sheet';
+  assert.deepEqual(goodwill([of(2020, [2020, 2019]), of(2021, [2020, 2019]), of(2022, [2022])]).slice(0, 3), [BROKEN, BROKEN, BROKEN]);
+  // One of the two alone is a balance: written off and never bought again, bought in the year, or left out by one report only.
+  assert.deepEqual(goodwill([of(2020, [2020, 2019]), of(2021, [2020])]).slice(1, 2), [50]);
+  assert.deepEqual(goodwill([of(2020, [2020]), of(2021, [2021, 2020])]).slice(0, 2), [51, 50]);
+  assert.deepEqual(goodwill([of(2020, [2020, 2019]), of(2021, [2020]), of(2022, [2022, 2021])]).slice(0, 3), [52, 51, 50]);
+  // A balance sheet that names goodwill settles it.
+  assert.equal(goodwill([of(2020, [2020, 2019], [BS('Mine', 'Goodwill and other intangible assets', 20, 1)]), of(2021, [2020]), of(2022, [2022])])[0], 52);
+});
+
+test('rows a caller must keep', () => {
+  const keep = [['BS', 'Mine', true, 'Term loan'], ['BS', 'Mine', true, 'Marketable securities'], ['BS', 'Mine', true, 'Operating lease liabilities'], ['BS', 'Liabilities', false, 'Total liabilities'], ['CF', 'Mine', true, 'Capital expenditures'], ['CF', 'PaymentsForX', false, 'Development of land'], ['IS', 'Mine', true, 'Interest, net'], ['IS', 'Mine', true, 'Cost of fuel'], ['IS', 'IncomeLossFromContinuingOperations', false, 'Income from operations'], ['CI', 'Mine', true, 'Total operating income'],
+    ['BS', 'DebtandCapitalLeaseObligations', true, 'Total'], ['BS', 'Mine', true, 'Federal Reserve line of credit']];
+  const drop = [['BS', 'Mine', true, 'Inventories'], ['CF', 'ProceedsFromX', false, 'Development of land'], ['CF', 'Mine', true, 'Change in inventories'], ['IS', 'Mine', true, 'Earnings per share']];
+  assert.deepEqual([...keep, ...drop].map((x) => H.isUsefulRow(...x)), [...keep.map(() => true), ...drop.map(() => false)]);
+});
+
+test('a report whose rows are unknown: figures that are unmistakable count, the others say why not', () => {
+  assert.equal(only({ OperatingIncomeLoss: 9 }, {}, [], 'operatingIncome'), 'statement-rows-unknown');
+  assert.equal(only({ [NET]: 9 }, {}, [], 'interestExpenseNet'), 'statement-rows-unknown');
+  assert.equal(only({ Revenues: 0 }, {}, [], 'revenue'), 'statement-rows-unknown');
+  assert.equal(only({ Revenues: 90 }, {}, [], 'revenue'), 90);
+  assert.equal(only({ Revenues: 90, SalesRevenueNet: 70 }, {}, [], 'revenue'), 'revenue-tags-disagree');
+  assert.equal(only({ [PLANT]: 9 }, {}, [], 'capex'), 9);
+  assert.equal(only({}, { ShortTermInvestments: 9 }, [], 'shortTermInvestments'), 9);
+});
+
+test('depreciation: the printed total, or the printed parts together', () => {
+  const total = 'DepreciationDepletionAndAmortization', d = 'Depreciation', a = 'AmortizationOfIntangibleAssets';
+  assert.equal(only({ [total]: 9, [d]: 5 }, {}, [CF(total), CF(d, d, 2)], 'depreciation'), 9);
+  assert.equal(only({ [d]: 5, [a]: 3 }, {}, [CF(d), CF(a, a, 2)], 'depreciation'), 8);
+  assert.equal(only({ [d]: 5 }, {}, [CF('ShareBasedCompensation')], 'depreciation'), 'only-depreciation-in-notes');
+});
+
+test('two rows of revenue that differ: the one the costs confirm, or none', () => {
+  const a = 'RevenueFromContractWithCustomerExcludingAssessedTax', b = 'RevenueFromContractWithCustomerIncludingAssessedTax', rows = [IS(a, 'Sales'), IS(b, 'Net sales', 2)];
+  assert.equal(only({ [a]: 80, [b]: 75, GrossProfit: 35, CostOfRevenue: 40 }, {}, rows, 'revenue'), 75);
+  assert.equal(only({ [a]: 80, [b]: 75 }, {}, rows, 'revenue'), 'revenue-tags-disagree');
+});
+
+test('cash of the balance sheet, else of the cash flow statement', () => {
+  const cashTag = 'CashAndCashEquivalentsAtCarryingValue';
+  assert.equal(only({}, { [cashTag]: 5 }, [TOP, BS('CashCashEquivalentsAndShortTermInvestments', 'Cash and investments', 2)], 'cash'), 5);
+});
+
+const EPS = 'EarningsPerShareDiluted', SHEET = 'CommonStockSharesOutstanding';
+/** Two annual reports a year apart: earnings per share of 2018 and 2017 in both, no weighted counts. */
+const twice = ({ was, is, income: [n, m] = [5000, 5000], count, unchanged }) => {
+  const of = (list, more = []) => [...list.map(([y, v]) => [EPS, ...Y(y), v, 'USD/shares']), ...more];
+  return run([report(2018, { NetIncomeLoss: n }, {}, [], { more: of([...was, ...(unchanged ? [[2016, 7]] : [])], count ? [[SHEET, null, '2018-12-31', 1000, 'shares'], ['NetIncomeLoss', ...Y(2017), 4000]] : [['NetIncomeLoss', ...Y(2017), 4000]]) }),
+    report(2019, { NetIncomeLoss: 6000 }, {}, [], { more: of([...is, ...(unchanged ? [[2016, 7]] : [])], [['NetIncomeLoss', ...Y(2018), m], ['NetIncomeLoss', ...Y(2017), 4000], ...(count ? [[SHEET, null, '2018-12-31', count, 'shares']] : [])]) })]).splits.map((s) => s.factor);
+};
+test('a split without weighted counts of one period in two reports: earnings per share with a second sign', () => {
+  assert.deepEqual(twice({ was: [[2018, 100], [2017, 80]], is: [[2018, 5], [2017, 4]] }), [20]);
+  assert.deepEqual(twice({ was: [[2018, 5], [2017, 4]], is: [[2018, 50], [2017, 40]] }), [0.1]);
+  assert.deepEqual(twice({ was: [[2018, 100]], is: [[2018, 5]], count: 20000 }), [20]);
+  assert.deepEqual(twice({ was: [[2018, 1.004], [2017, 2.002]], is: [[2018, 2508], [2017, 5003]] }), [1 / 2500]);
+  assert.deepEqual(twice({ was: [[2018, 100]], is: [[2018, 5]], count: 1010 }), []);
+  assert.deepEqual(twice({ was: [[2018, 100]], is: [[2018, 5]] }), []);
+  // Another income, another factor, another unit, or a period that stayed as it was.
+  assert.deepEqual(twice({ was: [[2018, 100]], is: [[2018, 5]], income: [5000, 250], count: 20000 }), []);
+  assert.deepEqual(twice({ was: [[2018, 100], [2017, 80]], is: [[2018, 73], [2017, 58.4]] }), []);
+  assert.deepEqual(twice({ was: [[2018, 9000], [2017, 8000]], is: [[2018, 9], [2017, 8]] }), []);
+  assert.deepEqual(twice({ was: [[2018, 100], [2017, 80]], is: [[2018, 5], [2017, 4]], unchanged: true }), []);
+  // Cents too few to tell the factor.
+  assert.deepEqual(twice({ was: [[2018, 0.04], [2017, 0.06]], is: [[2018, 0.02], [2017, 0.03]] }), []);
+});
+
+// Part 3: counts derived from net income and earnings per share, and counts of one class
+
+const DERIVED = 'dilutedSharesDerived', SHARES_OF = 'CommonStockSharesOutstanding';
+const derivedOf = (row, end) => { const c = year(row, end).f[DERIVED]; return c?.v ?? why(row, end, DERIVED); };
+/** History of a fixture without its printed weighted counts. */
+const withoutCounts = (name) => {
+  const x = fixture(name), count = /^WeightedAverageNumber/, gaap = x.facts.facts['us-gaap'];
+  for (const t of Object.keys(gaap)) if (count.test(t)) delete gaap[t];
+  for (const a of Object.keys(x.figures || {})) x.figures[a] = x.figures[a].filter((f) => !count.test(f.tag));
+  return H.annualHistory(x.facts, { rows: x.rows, figures: x.figures });
+};
+
+/** Diluted counts of class A (with class B as converted) and class C in the note "Net Income Per Share", thousands, before the split of 2022; the last three figures are millions after it. */
+const ALPHABET = {
+  '2017-12-31': [345942 + 357642, '0001652044-18-000007'], '2018-12-31': [346101 + 357184, '0001652044-20-000008'], '2019-12-31': [346342 + 352214, '0001652044-20-000008'],
+  '2020-12-31': [346084 + 340944, '0001652044-22-000019'], '2021-12-31': [345755 + 331919, '0001652044-22-000019'],
+};
+test('derived count against the note of the same report (Alphabet 10-K 0001652044-18-000007, -20-000008, -22-000019; after the split -23-000016: 6,922 + 6,819 and -24-000022: 6,915 + 6,638)', () => {
+  const row = historyOf('alphabetshares');
+  for (const [end, [thousands]] of Object.entries(ALPHABET)) {
+    const c = year(row, end).f[DERIVED];
+    assert.equal(year(row, end).f.dilutedShares.v, null);
+    assert.ok(c.roundLow1 <= thousands * 1e3 && thousands * 1e3 <= c.roundHigh1, end + ' ' + JSON.stringify(c));
+  }
+  for (const [end, millions] of [['2020-12-31', 6922 + 6819], ['2021-12-31', 6915 + 6638]]) {
+    const c = year(row, end).f[DERIVED];
+    assert.ok(c.roundLow <= millions * M && millions * M <= c.roundHigh, end);
+  }
+});
+
+test('a derived count carries its inputs, their days and both bases (Alphabet: 40,269 / 58.61 filed 2022-02-02, 40,269 / 2.93 filed 2023-02-03)', () => {
+  const c = year(historyOf('alphabetshares'), '2020-12-31').f[DERIVED];
+  assert.deepEqual([c.netIncome1, c.eps1, c.filed1, c.v1], [40269 * M, 58.61, '2022-02-02', Math.round(40269 * M / 58.61)]);
+  assert.deepEqual([c.netIncome, c.eps, c.filed, c.v, c.tag], [40269 * M, 2.93, '2023-02-03', Math.round(40269 * M / 2.93), 'NetIncomeLoss/EarningsPerShareDiluted']);
+});
+
+test('the split of 20 for 1 goes into every derived count once (Alphabet, July 2022)', () => {
+  const row = historyOf('alphabetshares');
+  for (const [end, [thousands]] of Object.entries(ALPHABET)) assert.ok(Math.abs(year(row, end).f[DERIVED].adj / (thousands * 1e3 * 20) - 1) < 0.001, end + ' ' + year(row, end).f[DERIVED].adj);
+  // Only reports from before the split, and one later number of shares outstanding (12,849 million): the counts stay as derived, and none passes as today's.
+  const x = fixture('alphabetshares', ['0001652044-18-000007', '0001652044-20-000008']);
+  x.facts.facts['us-gaap'].CommonStockSharesOutstanding.units.shares.push({ end: '2022-12-31', val: 12849 * M, accn: '0001652044-23-000016', form: '10-Q', filed: '2023-02-03' });
+  const early = H.annualHistory(x.facts, { rows: x.rows, figures: x.figures });
+  for (const end of ['2019-12-31', '2018-12-31', '2017-12-31']) assert.deepEqual([Math.round(year(early, end).f[DERIVED].v / 1e8), year(early, end).f[DERIVED].adj, why(early, end, DERIVED + '.adj')], [7, null, 'basis-of-the-shares-not-shown']);
+});
+
+test('no derived count where the classes earned different amounts (Alphabet 2015: 22.84 and 24.34) or operations were discontinued (2014)', () => {
+  const row = historyOf('alphabetshares');
+  assert.equal(derivedOf(row, '2015-12-31'), 'earnings-per-share-differ-by-class');
+  assert.equal(derivedOf(row, '2014-12-31'), 'discontinued-operations-in-the-earnings-per-share');
+});
+
+test('a split shows in the classes the total is read from (Visa 10-K 0001384108-12-000011: 678, 707; 0001403161-15-000013: 4 for 1, 2,457)', () => {
+  const row = historyOf('visasplit');
+  assert.deepEqual(row.splits.map((s) => [s.factor, ...s.betweenFiled]), [[4, '2014-11-21', '2015-11-20']]);
+  for (const [end, v] of [['2012-09-30', 678], ['2011-09-30', 707]]) assert.deepEqual([year(row, end).f.dilutedShares.v, year(row, end).f.dilutedShares.adj], [v * M, 4 * v * M]);
+  assert.equal(year(row, '2015-09-30').f.dilutedShares.adj, 2457 * M);
+});
+
+test('one class is not the whole (Clearway 10-K 0001628280-26-010952: class A 35, class C 84; 0001567683-23-000011: 35 and 82)', () => {
+  const row = historyOf('clearway');
+  for (const end of ['2025-12-31', '2022-12-31']) assert.deepEqual([year(row, end).f.dilutedShares.v, why(row, end, 'dilutedShares')], [null, 'only-by-class-of-shares']);
+});
+
+test('no derived count: the figure of the continuing part (Westwater 0001558370-22-001060: 1.58 and 1.10), of the investment income (MSC Income Fund 0001535778-26-000026: 1.33 and 1.91), with interest added back (AirTran 0000948846-11-000013)', () => {
+  assert.equal(derivedOf(withoutCounts('westwater'), '2020-12-31'), 'discontinued-operations-in-the-earnings-per-share');
+  assert.equal(derivedOf(withoutCounts('mscincome'), '2025-12-31'), 'report-of-an-investment-company');
+  assert.equal(derivedOf(withoutCounts('airtran'), '2009-12-31'), 'convertible-debt-in-the-report');
+});
+
+const PROFIT = 5123457, B = 'EarningsPerShareBasic', WHOLE = Math.round(PROFIT / 5);
+/** One report without weighted counts: a profit of 5,123,457 and 5.00 a share on about 1,024,691 shares; `f` replaces or adds. */
+const plain = (y, { eps = 5, basic = 5.01, income = PROFIT, sheet = WHOLE, flows = {}, instants = {}, more = [], rows = [IS(E, 'Diluted')], figures, ...rest } = {}) => report(y, { ...(income !== null && { NetIncomeLoss: income }), ...flows }, instants, rows, {
+  shares: {}, more: [...(eps === null ? [] : [[E, ...Y(y), eps, 'USD/shares']]), ...(basic === null ? [] : [[B, ...Y(y), basic, 'USD/shares']]), ...(sheet ? [[SHARES_OF, null, Y(y)[1], sheet, 'shares']] : []), ...more], figures: figures || [['Assets', Y(y)[1], 0, 'USD', '', 1000]], ...rest });
+const one = (f) => derivedOf(run([plain(2020, f)]), '2020-12-31');
+const classes = (tag, ...values) => values.map((v, i) => [tag, E20, 1, 'USD/shares', 'ClassOfStock=' + 'ABCD'[i], v]);
+
+test('derived count: net income over diluted earnings per share, with what the rounding of the two allows', () => {
+  const c = run([plain(2020)]).years[0].f[DERIVED];
+  assert.deepEqual([c.v, c.roundLow, c.roundHigh, c.adj], [WHOLE, Math.floor((PROFIT - 0.5) / 5.005), Math.ceil((PROFIT + 0.5) / 4.995), WHOLE]);
+  assert.equal(one({ income: -PROFIT, eps: -5, basic: -5 }), WHOLE);
+  // Net income with cents.
+  assert.equal(run([plain(2020, { income: PROFIT + 0.25 })]).years[0].f[DERIVED].roundHigh, Math.ceil((PROFIT + 0.255) / 4.995));
+  // Net income in millions: half a million more or less.
+  assert.equal(run([plain(2020, { income: 500e6, sheet: 1e8 })]).years[0].f[DERIVED].roundHigh, Math.ceil(500.5e6 / 4.995));
+});
+
+test('a printed count keeps the derived one out, and a derived one never enters the printed column', () => {
+  const row = run([plain(2020, { more: [[D, ...Y(2020), WHOLE + 5, 'shares']] }), plain(2021, { more: [[E, ...Y(2020), 5, 'USD/shares']] })]);
+  assert.equal(DERIVED in year(row, '2020-12-31').f, false);
+  assert.deepEqual([year(row, '2021-12-31').f.dilutedShares.v, year(row, '2021-12-31').f.dilutedShares.adj, why(row, '2021-12-31', 'dilutedShares')], [null, null, 'not-reported']);
+  assert.equal(derivedOf(row, '2021-12-31'), WHOLE);
+  assert.equal(derivedOf(run([plain(2020, { more: [[D, ...Y(2020), 0.1, 'shares']] })]), '2020-12-31'), 'printed-count-in-doubt');
+});
+
+test('derived count: every class of the report must show the same earnings per share', () => {
+  const by = (list, f = {}) => one({ eps: null, basic: null, figures: list, ...f });
+  assert.equal(by(classes(E, 5, 5)), WHOLE);
+  assert.equal(by(classes(E, 5, 5), { sheet: 0 }), WHOLE);
+  assert.equal(by(classes(E, 5, 5.01)), 'earnings-per-share-differ-by-class');
+  assert.equal(by([...classes(E, 5, 5), ...classes(B, 5.1, 5.2)]), 'earnings-per-share-differ-by-class');
+  assert.equal(by(classes(E, 5, 4), { eps: 5 }), 'earnings-per-share-differ-by-class');
+  assert.equal(by(classes(E, 5)), 'earnings-per-share-of-one-class-only');
+});
+
+test('derived count: refusals, one by one', () => {
+  const flow = (tag, v = 100) => ({ flows: { [tag]: v } }), day = (tag, v = 100) => ({ instants: { [tag]: v } });
+  const want = [
+    ['statement-rows-unknown', { rows: [] }],
+    ['no-diluted-earnings-per-share', { eps: null }],
+    ['something-between-net-income-and-earnings-per-share', flow('NetIncomeLossAvailableToCommonStockholdersDiluted', PROFIT - 9)],
+    ['something-between-net-income-and-earnings-per-share', flow('UndistributedEarningsAllocatedToParticipatingSecurities')],
+    ['something-between-net-income-and-earnings-per-share', flow('PreferredStockDividendsIncomeStatementImpact')],
+    ['something-between-net-income-and-earnings-per-share', { eps: 5.02 }],
+    ['something-between-net-income-and-earnings-per-share', { income: -PROFIT, eps: -5, basic: -4.9 }],
+    ['preferred-shares-outstanding', day('PreferredStockValue')],
+    ['interests-of-others-that-can-be-redeemed', day('RedeemableNoncontrollingInterestEquityCarryingAmount')],
+    ['net-income-of-the-common-shares-not-shown', { income: null, flows: { ProfitLoss: PROFIT }, instants: { MinorityInterest: 1, StockholdersEquity: 1000 } }],
+    ['net-income-and-earnings-per-share-of-different-signs-or-nought', { income: -PROFIT }],
+    ['convertible-debt-in-the-report', day('ConvertibleNotesPayable')],
+    ['report-of-an-investment-company', flow('GrossInvestmentIncomeOperating')],
+    ['discontinued-operations-in-the-earnings-per-share', flow('IncomeLossFromDiscontinuedOperationsNetOfTax')],
+    ['earnings-per-share-too-small', { income: 990000, eps: 0.99, basic: 1, sheet: 1e6 }],
+    ['classes-of-shares-not-shown', { sheet: 0 }],
+    ['far-from-the-shares-on-the-balance-sheet', { sheet: WHOLE * 3 }],
+    ['far-from-the-shares-on-the-balance-sheet', { sheet: Math.round(WHOLE / 3) }],
+  ];
+  for (const [reason, f] of want) assert.equal(one(f), reason, JSON.stringify(f));
+  // Beside each: what does not stand in the way.
+  const fine = [flow('NetIncomeLossAvailableToCommonStockholdersDiluted', PROFIT), flow('UndistributedEarningsAllocatedToParticipatingSecurities', 0), day('PreferredStockValue', 0), { income: -PROFIT, eps: -5, basic: -5, instants: { ConvertibleNotesPayable: 100 } },
+    { ...flow('IncomeLossFromDiscontinuedOperationsNetOfTax'), more: [['IncomeLossFromContinuingOperationsPerDilutedShare', ...Y(2020), 4.9, 'USD/shares'], ['IncomeLossFromDiscontinuedOperationsNetOfTaxPerDilutedShare', ...Y(2020), 0.1, 'USD/shares']] }];
+  for (const f of fine) assert.equal(one(f), WHOLE, JSON.stringify(f));
+});
+
+test('derived count: the tags that show another income, other owners or convertible debt, and those that do not', () => {
+  const other = 'something-between-net-income-and-earnings-per-share', preferred = 'preferred-shares-outstanding', redeemable = 'interests-of-others-that-can-be-redeemed', owners = 'net-income-of-the-common-shares-not-shown', convertible = 'convertible-debt-in-the-report', investment = 'report-of-an-investment-company';
+  const flows = {
+    [other]: ['PreferredStockRedemptionPremium', 'PreferredStockRedemptionAmount', 'PreferredStockAccretion', 'PreferredStockDiscount', 'PreferredStockRedemptionDiscount', 'PreferredStockAccretionOfRedemptionDiscount', 'PreferredStockConvertibleInducedConversionExpense', 'PreferredStockDeemedDividend', 'DeemedDividendOnWarrants', 'DividendsPreferredStock', 'AccretionToRedemptionValue', 'InterestOnConvertibleDebtNetOfTax',
+      'NetIncomeLossAttributableToParentDiluted', 'DilutiveSecuritiesEffectOnBasicEarningsPerShare', 'NetIncomeLossAllocatedToGeneralPartners', 'NetIncomeLossAllocatedToLimitedPartners'],
+    [investment]: ['InvestmentCompanyDividendDistribution', 'InvestmentOwnedAtCostChange'], [convertible]: ['StockIssuedDuringPeriodValueConversionOfNotes', 'ConversionOfDebtAmount'],
+    'discontinued-operations-in-the-earnings-per-share': ['DiscontinuedOperationGainLossOnDisposalOfDiscontinuedOperationNetOfTax'],
+  };
+  const instants = { [preferred]: ['PreferredStockSharesOutstanding', 'PreferredStockSharesIssued', 'PreferredStockIncludingAdditionalPaidInCapital', 'ConvertiblePreferredStockValue', 'TemporaryEquityCarryingAmount', 'TemporaryEquitySharesOutstanding'],
+    [redeemable]: ['TemporaryEquityRedemptionValue', 'TemporaryEquityAccretionToDate', 'TemporaryEquityCarryingAmountIncludingPortionAttributableToNoncontrollingInterests'], [convertible]: ['ConvertibleDebtNoncurrent'] };
+  for (const [reason, tags] of Object.entries(flows)) for (const tag of tags) assert.equal(one({ flows: { [tag]: 100 } }), reason, tag);
+  for (const [reason, tags] of Object.entries(instants)) for (const tag of tags) assert.ok([reason, ...(reason === redeemable ? [preferred] : [])].includes(one({ instants: { [tag]: 100 } })), tag);
+  for (const flow of ['MinorityInterestDecreaseFromDistributions', 'NetIncomeLossAttributableToNoncontrollingInterest']) assert.equal(one({ income: null, flows: { ProfitLoss: PROFIT, [flow]: 100 } }), owners, flow);
+  // Words of these tags in the name of something else: numbers of shares, loans, cash, terms of a contract, results before other owners.
+  for (const tag of ['PreferredStockDividendsSharesIssued', 'PreferredStockDividendsPerShareDeclared', 'LoansParticipatingInsuranceLoans', 'ParticipatingPolicyDividends', 'ParticipatingPoliciesAmount', 'PaymentsOfDividendsPreferredStock', 'ProceedsFromParticipatingMortgages', 'ConvertiblePreferredDividendsPayableRights',
+    'DebtInstrumentConvertibleConversionRatio', 'DebtInstrumentConvertibleConversionPrice', 'DebtInstrumentConvertibleInterestRate', 'DebtInstrumentConvertiblePercentage', 'DebtInstrumentConvertibleTerm', 'DebtInstrumentConvertibleTradingDays', 'ConvertibleSharesAuthorized', 'ConvertiblePreferredStockConverted', 'ConvertibleDebtPerShareAmount']) assert.equal(one({ flows: { [tag]: 100 } }), WHOLE, tag);
+  for (const tag of ['IncomeLossFromContinuingOperationsBeforeIncomeTaxesMinorityInterestAndIncomeLossFromEquityMethodInvestments', 'ResultBeforeIncomeTaxesAndNoncontrollingInterest']) assert.equal(one({ income: null, flows: { ProfitLoss: PROFIT, [tag]: 100 } }), WHOLE, tag);
+});
+
+test('derived count: what one report refuses about a year holds for the later reports of it, shared earnings for the whole filer', () => {
+  const again = (more = []) => ({ more: [[E, ...Y(2019), 5, 'USD/shares'], [B, ...Y(2019), 5.01, 'USD/shares'], ['NetIncomeLoss', ...Y(2019), PROFIT], [SHARES_OF, null, '2019-12-31', WHOLE, 'shares'], ...more] });
+  const two = (f, more) => derivedOf(run([plain(2019, f), plain(2020, again(more))]), '2019-12-31'), e19 = (tag, ...values) => values.map((v, i) => [tag, '2019-12-31', 1, 'USD/shares', 'ClassOfStock=' + 'AB'[i], v]);
+  assert.equal(two({}), WHOLE);
+  const told = {
+    'convertible-debt-in-the-report': { instants: { ConvertibleNotesPayable: 100 } }, 'report-of-an-investment-company': { flows: { GrossInvestmentIncomeOperating: 100 } }, 'preferred-shares-outstanding': { instants: { PreferredStockValue: 100 } },
+    'interests-of-others-that-can-be-redeemed': { instants: { RedeemableNoncontrollingInterestEquityCarryingAmount: 100 } }, 'net-income-of-the-common-shares-not-shown': { income: null, flows: { ProfitLoss: PROFIT, IncomeLossAttributableToNoncontrollingInterest: 1 } },
+    'earnings-per-share-differ-by-class': { eps: null, figures: e19(E, 5, 5.1) }, 'earnings-per-share-of-one-class-only': { eps: null, figures: e19(E, 5) }, 'something-between-net-income-and-earnings-per-share': { flows: { PreferredStockDividendsIncomeStatementImpact: 100 } },
+  };
+  for (const [reason, f] of Object.entries(told)) assert.equal(two(f), reason);
+  // What only this report does not show is no word about the year.
+  assert.equal(two({ eps: null }), WHOLE);
+  assert.equal(two({}, [['UndistributedEarningsAllocatedToParticipatingSecurities', ...Y(2020), 100]]), 'something-between-net-income-and-earnings-per-share');
+});
+
+test('derived count: figures that contradict each other, a balance sheet that proves nothing, and the smallest figure per share', () => {
+  assert.equal(one({ more: [[E, ...Y(2020), 5.4, 'USD/shares']] }), 'two-values-in-one-filing');
+  assert.equal(one({ income: null }), 'net-income:not-reported');
+  assert.equal(one({ basic: null }), WHOLE);
+  assert.equal(derivedOf(run([plain(2019), plain(2020, { rows: [] })]), '2020-12-31'), 'statement-rows-unknown');
+  assert.equal(one({ income: 1100000, eps: 1, basic: 1, sheet: 1e6 }), 1100000);
+  // One class beside the figure for all: the same amount is no contradiction. By class the balance sheet may give one class only.
+  assert.equal(one({ figures: classes(E, 5) }), WHOLE);
+  assert.equal(one({ eps: null, basic: null, figures: classes(E, 5, 5), sheet: Math.round(WHOLE / 5) }), WHOLE);
+});
+
+test('derived count: two reports of one year that do not meet, and a basis no count shows', () => {
+  const pair = (f1, f2, more) => run([plain(2019, f1), plain(2020, { ...f2, more: [[E, ...Y(2019), 5, 'USD/shares'], ['NetIncomeLoss', ...Y(2019), PROFIT * (more || 1)]] })]);
+  assert.equal(derivedOf(pair({}, {}, 1.1), '2019-12-31'), 'derived-counts-of-two-reports-disagree');
+  // Within the rounding of the two figures they meet.
+  assert.ok(derivedOf(pair({}, {}, 1.001), '2019-12-31') > 0);
+  // A step of three between two years: a split nobody restated, or a real change. The older count keeps its value and gets no basis.
+  const step = run([plain(2019, { eps: 15, basic: 15, sheet: WHOLE / 3 }), plain(2020)]);
+  assert.deepEqual([derivedOf(step, '2019-12-31'), year(step, '2019-12-31').f[DERIVED].adj, why(step, '2019-12-31', DERIVED + '.adj')], [Math.round(PROFIT / 15), null, 'basis-of-the-shares-not-shown']);
+  assert.equal(year(step, '2020-12-31').f[DERIVED].adj, WHOLE);
+  // The same for the newest year against the shares outstanding of a later quarter.
+  const later = run([plain(2020), { form: '10-Q', filed: '2021-05-01', fy: 2021, facts: { [SHARES_OF]: { shares: [[null, '2021-03-31', WHOLE * 20]] } }, rows: [] }]);
+  assert.deepEqual([derivedOf(later, '2020-12-31'), year(later, '2020-12-31').f[DERIVED].adj], [WHOLE, null]);
+  const adj = (reports) => Object.fromEntries(run(reports).years.map((y) => [y.end.slice(0, 4), y.f[DERIVED]?.adj]));
+  const counted = (y, n) => plain(y, { sheet: n, eps: null, basic: null, more: [[D, ...Y(y), n, 'shares']] }), third = (y) => plain(y, { eps: 15, basic: 15, sheet: WHOLE / 3 });
+  // Behind the step nothing has a basis, until a printed count gives one again.
+  assert.deepEqual(adj([third(2018), third(2019), plain(2020)]), { 2018: null, 2019: null, 2020: WHOLE });
+  assert.deepEqual(adj([third(2017), counted(2018, WHOLE / 3), third(2019), plain(2020)]), { 2017: Math.round(PROFIT / 15), 2018: undefined, 2019: null, 2020: WHOLE });
+  assert.equal(adj([plain(2019), third(2020)])[2019], null);
+  // Four years without a count between two of them.
+  const none = (y) => plain(y, { eps: null, basic: null });
+  assert.equal(adj([plain(2017), none(2018), none(2019), plain(2020)])[2017], WHOLE);
+  assert.equal(adj([plain(2016), none(2017), none(2018), none(2019), plain(2020)])[2016], null);
+});
+
+test('a count without a class that repeats one of several classes', () => {
+  const part = (tag, cls, v, unit) => [tag, E20, 1, unit, 'ClassOfStock=' + cls, v], n = (cls, v) => part(D, cls, v, 'shares'), basic = (cls, v) => part('WeightedAverageNumberOfSharesOutstandingBasic', cls, v, 'shares'), eps = (cls, v) => part(E, cls, v, 'USD/shares');
+  const of = (v, income, ...figures) => only({ NetIncomeLoss: income }, {}, [IS(D, 'Diluted shares'), IS(E, 'Diluted earnings per share', 2)], 'dilutedShares', { shares: { [D]: v }, figures });
+  assert.equal(of(700, 1800, n('A', 700), n('B', 200), basic('A', 700), basic('B', 200), eps('A', 2), eps('B', 2)), 900);
+  assert.equal(of(700, 1800, n('A', 700), n('B', 200), basic('A', 700), basic('B', 200)), 'only-by-class-of-shares');
+  assert.equal(of(700, 1800, n('A', 700), n('B', 200), basic('A', 690), basic('B', 200)), 'only-by-class-of-shares');
+  // Class A as converted holds class B; a named sum of classes is the whole.
+  assert.equal(of(905, 1800, n('A', 905), n('B', 200), basic('A', 700), basic('B', 200)), 905);
+  assert.equal(of(900, 1800, n('A', 700), n('B', 200), n('AandB', 900), basic('A', 700), basic('B', 200), basic('AandB', 900)), 900);
+  assert.equal(of(500, 1800, n('A', 500), n('B', 500), basic('A', 500), basic('B', 500)), 'only-by-class-of-shares');
+  // Net income over earnings per share says that class B has no part in the earnings.
+  assert.equal(only({ NetIncomeLoss: 1400 }, {}, [IS(D, 'Diluted shares'), IS(E, 'Diluted earnings per share', 2)], 'dilutedShares', { shares: { [D]: 700, [E]: 2 }, figures: [n('A', 700), n('B', 200), basic('A', 700), basic('B', 200)] }), 700);
+  assert.equal(of(700, 1800, n('A', 700)), 700);
+  assert.equal(of(600, 1800, n('A', 700), n('B', 200), basic('A', 700), basic('B', 200)), 600);
+  assert.equal(only({}, {}, [IS(D, 'Diluted shares')], 'dilutedShares', { shares: { [D]: 0.1 } }), 'no-positive-count');
+});
+
+/** Two reports that give the same past years: `was` and `is` hold [year, diluted count, basic count, earnings per share]. Net income is the same in both. */
+const restated = (was, is, tail = []) => {
+  const put = (list) => list.flatMap(([y, n, b, eps]) => [[D, ...Y(y), n, 'shares'], ['WeightedAverageNumberOfSharesOutstandingBasic', ...Y(y), b, 'shares'], ...(eps === undefined ? [] : [[E, ...Y(y), eps, 'USD/shares']])]);
+  return run([report(2018, { NetIncomeLoss: 200 }, {}, [], { more: put(was) }), report(2019, { NetIncomeLoss: 220 }, {}, [], { more: put(is) }), ...tail]);
+};
+const factors = (row) => row.splits.map((s) => s.factor), many = (k, but = {}) => [2018, 2017, 2016, 2015, 2014].map((y, i) => [y, Math.round((100000 + i * 7000) * (but[y] || k)), Math.round((90000 + i * 7000) * k)]);
+
+test('a count with decimals is no count of shares (Stanley Black & Decker 0000093556-22-000006 gives 5.9 under the tag, 0000093556-22-000036 158,081,000)', () => {
+  assert.deepEqual(factors(restated([[2018, 5.9, 5.9, 5.8], [2017, 3.04, 3.04, 2.98]], [[2018, 158081000, 158081000, 5.8], [2017, 157490000, 157490000, 2.98]])), []);
+  assert.deepEqual(H.findSplits(fixture('stanleysplits').facts), []);
+  assert.deepEqual(factors(restated([[2018, 1580810, 1580810, 5.8], [2017, 1574900, 1574900, 2.98]], [[2018, 158081000, 158081000, 0.058], [2017, 157490000, 157490000, 0.0298]])), [100]);
+});
+
+test('restated counts that do not agree on a factor: none is given, and no count before it has a basis', () => {
+  const row = restated([[2018, 100000, 90000], [2017, 90000, 80000], [2016, 80000, 70000], [2015, 70000, 60000], [2014, 60000, 50000]], [[2018, 200000, 180000], [2017, 180000, 160000], [2016, 344000, 301000], [2015, 210000, 330000], [2014, 78000, 320000]]);
+  assert.deepEqual(factors(row), [null]);
+  assert.deepEqual([year(row, '2018-12-31').f.dilutedShares.adj, H.adjustForSplits(5, '2018-01-01', row.splits), H.adjustForSplits(5, '2020-02-15', row.splits)], [200000, null, 5]);
+  const old = run([report(2016, { NetIncomeLoss: 9 }, {}, [], { shares: { [D]: 7 } })]);
+  assert.equal(old.years[0].f.dilutedShares.adj, 7);
+});
+
+test('one period restated by a split-like ratio while the others stayed is no split (Capri 10-K 0001530721-19-000023: the quarters under the days of the year before)', () => {
+  assert.deepEqual(H.findSplits(fixture('caprisplits').facts), []);
+  const was = many(1).slice(0, 4), is = was.map((x, i) => (i === 0 ? [x[0], x[1] * 2, x[2] * 2, 1] : [...x, 3]));
+  assert.deepEqual(factors(restated(was.map((x, i) => [...x, i ? 3 : 2]), is)), []);
+});
+
+test('a factor a little under one: every restated period must agree (SL Green), else it was a correction (Town Sports)', () => {
+  assert.deepEqual(factors(restated(many(1), many(1 / 1.03))), [1 / 1.03]);
+  assert.deepEqual(factors(restated(many(1), many(1 / 1.03, { 2015: 0.98 }))), [null]);
+  assert.deepEqual(factors(restated(many(1).slice(0, 4), many(1 / 1.03).slice(0, 4))), [null]);
+  // A little over one is a stock dividend.
+  assert.deepEqual(factors(restated(many(1), many(1.03, { 2015: 1.036 }))), [1.03]);
+});
+
+test('a diluted count worked out anew beside a basic one that doubled (Herbalife 2011)', () => {
+  assert.deepEqual(factors(restated(many(1), many(2, { 2018: 2.03, 2017: 2.03, 2016: 2.03, 2015: 2.03 }))), [2]);
+});
+
+test('earnings per share in thousandths are no split of a thousand and five in a hundred (Landmark Bancorp 0001144204-14-066633)', () => {
+  const eps = (y, f) => report(y, { NetIncomeLoss: 200 }, {}, [], { more: f.flatMap(([p, v]) => [[E, ...Y(p), v, 'USD/shares'], ['NetIncomeLoss', ...Y(p), 200 + p]]) });
+  assert.deepEqual(factors(run([eps(2018, [[2017, 1850], [2016, 2100]]), eps(2019, [[2017, 1.76], [2016, 2]])])), []);
+  assert.deepEqual(factors(run([eps(2018, [[2017, 1850], [2016, 2100]]), eps(2019, [[2017, 18.5], [2016, 21]])])), [100]);
+});
+
+test('why a count has no figure on today’s basis: the days of the split, or restated counts that do not agree', () => {
+  const at = (filed, pairs) => { const row = run([{ ...report(2012, { NetIncomeLoss: 200 }, {}, [], { shares: { [D]: 50000 } }), filed }, ...pairs]); return [year(row, '2012-12-31').f.dilutedShares.adj, why(row, '2012-12-31', 'dilutedShares.adj')]; };
+  const two = (k) => [report(2018, { NetIncomeLoss: 9 }, {}, [], { more: many(1).flatMap(([y, n, b]) => [[D, ...Y(y), n, 'shares'], ['WeightedAverageNumberOfSharesOutstandingBasic', ...Y(y), b, 'shares']]) }), report(2019, { NetIncomeLoss: 9 }, {}, [], { more: many(k[0]).flatMap(([y, n, b], i) => [[D, ...Y(y), Math.round(n * (k[1 + i] || 1)), 'shares'], ['WeightedAverageNumberOfSharesOutstandingBasic', ...Y(y), Math.round(b * (k[1 + i] || 1)), 'shares']]) })];
+  assert.deepEqual(at('2018-02-15', two([2])), [100000, undefined]);
+  assert.deepEqual(at('2019-06-15', two([2])), [null, 'filed-while-the-split-took-effect']);
+  assert.deepEqual(at('2018-02-15', two([2, 1, 1, 1.7, 1.37, 2.6])), [null, 'restated-counts-disagree']);
+});
+
+console.log(passed + ' passed, ' + failed + ' failed');
+process.exit(failed ? 1 : 0);

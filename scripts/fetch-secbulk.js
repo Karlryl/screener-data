@@ -333,6 +333,6 @@ function veroeffentliche(tmpPfad, outPfad, geschrieben, kaputt) {
   fs.renameSync(tmpPfad, outPfad);
 }
 
-module.exports = { holeMitWiederholung, istTransient, baueBloecke, cikKarte, usTicker, veroeffentliche, parseLimit, BULK_URL, schreibeZeile, beendeStrom };
+module.exports = { hole, groesse, holeMitWiederholung, istTransient, baueBloecke, cikKarte, usTicker, veroeffentliche, parseLimit, BULK_URL, schreibeZeile, beendeStrom };
 
 if (require.main === module) run().catch((e) => { console.error('::error::' + e.message); process.exit(1); });
