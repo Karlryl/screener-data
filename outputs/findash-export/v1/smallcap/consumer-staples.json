@@ -1,18 +1,18 @@
 {
   "schema": "findash-export/v1",
-  "generated_at": "2027-01-01T16:48:38.105Z",
+  "generated_at": "2027-01-02T10:44:39.057Z",
   "branch": "consumer-staples",
   "boardStatus": "diagnostic",
   "coverage": {
     "status": "ok",
     "degraded": false,
     "blocked": false,
-    "coverage_pct": 91.7,
-    "generated_at": "2027-01-01T16:24:54.951Z",
-    "honest_coverage_pct": 98,
-    "n_addressable": 16230,
-    "n_ok": 15902,
-    "n_total": 17343,
+    "coverage_pct": 92.2,
+    "generated_at": "2027-01-02T10:24:48.491Z",
+    "honest_coverage_pct": 98.1,
+    "n_addressable": 16229,
+    "n_ok": 15914,
+    "n_total": 17267,
     "n_failed": 80,
     "reporting_ccy_held": [
       {
@@ -597,12 +597,13 @@
       "rankGrund": null,
       "rankGrundShadow": null,
       "ticker": "NGVC",
-      "score": 58.7,
-      "scoreCycleLegacy": 58.7,
+      "score": 60.2,
+      "scoreCycleLegacy": 60.2,
       "track": "profitable",
       "lamps": [
         "peakMargin",
-        "lowRoic"
+        "lowRoic",
+        "opIncYahooAdjusted"
       ],
       "overview": {
         "kind": "gp",
@@ -624,8 +625,8 @@
       "coverageWeight": 1,
       "cohortN": 16,
       "cohortFallback": false,
-      "scoreBase": 59.8,
-      "scoreShrunk": 58.7,
+      "scoreBase": 61.5,
+      "scoreShrunk": 60.2,
       "factors": {
         "burn": 1,
         "growth": 1,
@@ -660,7 +661,7 @@
         },
         {
           "key": "capitalEfficiency",
-          "pct": 83.3,
+          "pct": 93.3,
           "weight": 2
         },
         {

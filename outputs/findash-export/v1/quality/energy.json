@@ -1,18 +1,18 @@
 {
   "schema": "findash-export/v1",
-  "generated_at": "2027-01-01T16:48:37.186Z",
+  "generated_at": "2027-01-02T10:44:38.186Z",
   "branch": "energy",
   "boardStatus": "diagnostic",
   "coverage": {
     "status": "ok",
     "degraded": false,
     "blocked": false,
-    "coverage_pct": 91.7,
-    "generated_at": "2027-01-01T16:24:54.951Z",
-    "honest_coverage_pct": 98,
-    "n_addressable": 16230,
-    "n_ok": 15902,
-    "n_total": 17343,
+    "coverage_pct": 92.2,
+    "generated_at": "2027-01-02T10:24:48.491Z",
+    "honest_coverage_pct": 98.1,
+    "n_addressable": 16229,
+    "n_ok": 15914,
+    "n_total": 17267,
     "n_failed": 80,
     "reporting_ccy_held": [
       {
@@ -48,7 +48,7 @@
       "country": "France",
       "region": "Europe",
       "sector": "Energy",
-      "marketCap": 8149373772.750693,
+      "marketCap": 8143358202.579252,
       "phase": "established",
       "mcapBand": "large",
       "mcapKlasse": "mid",
@@ -85,12 +85,12 @@
         },
         {
           "key": "dilution",
-          "pct": 64.4,
+          "pct": 64.6,
           "weight": 1.2
         },
         {
           "key": "revGrowthLevel",
-          "pct": 53.4,
+          "pct": 53.1,
           "weight": 0.8
         },
         {
@@ -124,7 +124,7 @@
       "qPunkte": 4,
       "qSpanTage": 273,
       "marketCapCurrency": "USD",
-      "tradingFxRateApplied": 1.0551863,
+      "tradingFxRateApplied": 1.0544074,
       "revGrowthBasis": "year",
       "revGrowthPeriodEnd": "2025-12-31",
       "revGrowthPriorPeriodEnd": "2024-12-31",
@@ -180,8 +180,8 @@
       "rankGrund": null,
       "rankGrundShadow": null,
       "ticker": "LB",
-      "score": 81.6,
-      "scoreCycleLegacy": 81.6,
+      "score": 81.5,
+      "scoreCycleLegacy": 81.5,
       "track": "profitable",
       "lamps": [
         "highDilution",
@@ -209,8 +209,8 @@
       "coverageWeight": 1,
       "cohortN": 335,
       "cohortFallback": false,
-      "scoreBase": 81.8,
-      "scoreShrunk": 81.6,
+      "scoreBase": 81.7,
+      "scoreShrunk": 81.5,
       "factors": {
         "burn": 1,
         "growth": 1,
@@ -240,7 +240,7 @@
         },
         {
           "key": "revGrowthLevel",
-          "pct": 71.8,
+          "pct": 71.5,
           "weight": 0.8
         },
         {
@@ -330,8 +330,8 @@
       "rankGrund": null,
       "rankGrundShadow": null,
       "ticker": "HESM",
-      "score": 80.4,
-      "scoreCycleLegacy": 80.4,
+      "score": 80.3,
+      "scoreCycleLegacy": 80.3,
       "track": "profitable",
       "lamps": [
         "opIncYahooAdjusted"
@@ -356,8 +356,8 @@
       "coverageWeight": 1,
       "cohortN": 335,
       "cohortFallback": false,
-      "scoreBase": 80.6,
-      "scoreShrunk": 80.4,
+      "scoreBase": 80.5,
+      "scoreShrunk": 80.3,
       "factors": {
         "burn": 1,
         "growth": 1,
@@ -377,17 +377,17 @@
         },
         {
           "key": "gpGrowth",
-          "pct": 62.9,
+          "pct": 62.6,
           "weight": 1.5
         },
         {
           "key": "dilution",
-          "pct": 80.9,
+          "pct": 81.1,
           "weight": 1.2
         },
         {
           "key": "revGrowthLevel",
-          "pct": 15.8,
+          "pct": 15.5,
           "weight": 0.8
         },
         {
@@ -472,8 +472,8 @@
       "rankGrund": null,
       "rankGrundShadow": null,
       "ticker": "VG",
-      "score": 80.1,
-      "scoreCycleLegacy": 80.1,
+      "score": 80.2,
+      "scoreCycleLegacy": 80.2,
       "track": "profitable",
       "lamps": [
         "burning",
@@ -502,8 +502,8 @@
       "coverageWeight": 1,
       "cohortN": 335,
       "cohortFallback": false,
-      "scoreBase": 80.3,
-      "scoreShrunk": 80.1,
+      "scoreBase": 80.4,
+      "scoreShrunk": 80.2,
       "factors": {
         "burn": 1,
         "growth": 1,
@@ -518,7 +518,7 @@
         },
         {
           "key": "marginLevel",
-          "pct": 82.3,
+          "pct": 82.6,
           "weight": 2.2
         },
         {
@@ -528,12 +528,12 @@
         },
         {
           "key": "dilution",
-          "pct": 69.4,
+          "pct": 69.6,
           "weight": 1.2
         },
         {
           "key": "revGrowthLevel",
-          "pct": 76.2,
+          "pct": 75.8,
           "weight": 0.8
         },
         {
@@ -645,7 +645,7 @@
       "coverageWeight": 1,
       "cohortN": 335,
       "cohortFallback": false,
-      "scoreBase": 80.1,
+      "scoreBase": 80.2,
       "scoreShrunk": 80,
       "factors": {
         "burn": 1,
@@ -661,7 +661,7 @@
         },
         {
           "key": "marginLevel",
-          "pct": 79.5,
+          "pct": 79.8,
           "weight": 2.2
         },
         {
@@ -671,12 +671,12 @@
         },
         {
           "key": "dilution",
-          "pct": 42.1,
+          "pct": 41.8,
           "weight": 1.2
         },
         {
           "key": "revGrowthLevel",
-          "pct": 70.3,
+          "pct": 70,
           "weight": 0.8
         },
         {
@@ -776,7 +776,7 @@
       "country": "India",
       "region": "Asia",
       "sector": "Energy",
-      "marketCap": 2011019913.4844682,
+      "marketCap": 2011127530.123985,
       "phase": "established",
       "mcapBand": "small",
       "mcapKlasse": "mid",
@@ -787,7 +787,7 @@
       "coverageWeight": 1,
       "cohortN": 335,
       "cohortFallback": false,
-      "scoreBase": 79.6,
+      "scoreBase": 79.7,
       "scoreShrunk": 79.5,
       "factors": {
         "burn": 1,
@@ -803,22 +803,22 @@
         },
         {
           "key": "marginLevel",
-          "pct": 75.7,
+          "pct": 76,
           "weight": 2.2
         },
         {
           "key": "gpGrowth",
-          "pct": 59.8,
+          "pct": 59.5,
           "weight": 1.5
         },
         {
           "key": "dilution",
-          "pct": 88.8,
+          "pct": 88.9,
           "weight": 1.2
         },
         {
           "key": "revGrowthLevel",
-          "pct": 53.1,
+          "pct": 52.8,
           "weight": 0.8
         },
         {
@@ -850,7 +850,7 @@
       "qPunkte": 5,
       "qSpanTage": 457,
       "marketCapCurrency": "USD",
-      "tradingFxRateApplied": 0.010688899,
+      "tradingFxRateApplied": 0.010689471,
       "revGrowthBasis": "quarter",
       "revGrowthPeriodEnd": "2026-06-30",
       "revGrowthPriorPeriodEnd": "2025-06-30",
@@ -906,8 +906,8 @@
       "rankGrund": null,
       "rankGrundShadow": null,
       "ticker": "HBR.L",
-      "score": 78.7,
-      "scoreCycleLegacy": 78.7,
+      "score": 78.8,
+      "scoreCycleLegacy": 78.8,
       "track": "profitable",
       "lamps": [
         "opIncYahooAdjusted"
@@ -921,7 +921,7 @@
       "country": "United Kingdom",
       "region": "Europe",
       "sector": "Energy",
-      "marketCap": 5081649522.983014,
+      "marketCap": 5085708219.668531,
       "phase": "established",
       "mcapBand": "large",
       "mcapKlasse": "mid",
@@ -932,8 +932,8 @@
       "coverageWeight": 1,
       "cohortN": 335,
       "cohortFallback": false,
-      "scoreBase": 78.9,
-      "scoreShrunk": 78.7,
+      "scoreBase": 79,
+      "scoreShrunk": 78.8,
       "factors": {
         "burn": 1,
         "growth": 1,
@@ -948,7 +948,7 @@
         },
         {
           "key": "marginLevel",
-          "pct": 76,
+          "pct": 76.3,
           "weight": 2.2
         },
         {
@@ -958,7 +958,7 @@
         },
         {
           "key": "dilution",
-          "pct": 55.8,
+          "pct": 56.1,
           "weight": 1.2
         },
         {
@@ -997,7 +997,7 @@
       "qPunkte": 0,
       "qSpanTage": null,
       "marketCapCurrency": "USD",
-      "tradingFxRateApplied": 0.012666885999999999,
+      "tradingFxRateApplied": 0.012677003,
       "revGrowthBasis": "year",
       "revGrowthPeriodEnd": "2025-12-31",
       "revGrowthPriorPeriodEnd": "2024-12-31",
@@ -1053,8 +1053,8 @@
       "rankGrund": null,
       "rankGrundShadow": null,
       "ticker": "SOMA.OL",
-      "score": 75.9,
-      "scoreCycleLegacy": 75.9,
+      "score": 76,
+      "scoreCycleLegacy": 76,
       "track": "profitable",
       "lamps": [
         "opIncYahooAdjusted"
@@ -1079,8 +1079,8 @@
       "coverageWeight": 0.86,
       "cohortN": 335,
       "cohortFallback": false,
-      "scoreBase": 80.3,
-      "scoreShrunk": 75.9,
+      "scoreBase": 80.4,
+      "scoreShrunk": 76,
       "factors": {
         "burn": 1,
         "growth": 1,
@@ -1095,7 +1095,7 @@
         },
         {
           "key": "marginLevel",
-          "pct": 92.9,
+          "pct": 93.3,
           "weight": 2.2
         },
         {
@@ -1110,7 +1110,7 @@
         },
         {
           "key": "revGrowthLevel",
-          "pct": 24.5,
+          "pct": 24.2,
           "weight": 0.8
         },
         {
@@ -1200,8 +1200,8 @@
       "rankGrund": null,
       "rankGrundShadow": null,
       "ticker": "MAHACOAL.BO",
-      "score": 75.9,
-      "scoreCycleLegacy": 75.9,
+      "score": 75.8,
+      "scoreCycleLegacy": 75.8,
       "track": "profitable",
       "lamps": [
         "arDivergence",
@@ -1216,7 +1216,7 @@
       "country": "India",
       "region": "Asia",
       "sector": "Energy",
-      "marketCap": 9285020611.58223,
+      "marketCap": 9285517485.188187,
       "phase": "established",
       "mcapBand": "large",
       "mcapKlasse": "mid",
@@ -1227,8 +1227,8 @@
       "coverageWeight": 0.86,
       "cohortN": 335,
       "cohortFallback": false,
-      "scoreBase": 80.2,
-      "scoreShrunk": 75.9,
+      "scoreBase": 80.1,
+      "scoreShrunk": 75.8,
       "factors": {
         "burn": 1,
         "growth": 1,
@@ -1248,7 +1248,7 @@
         },
         {
           "key": "gpGrowth",
-          "pct": 46,
+          "pct": 45.7,
           "weight": 1.5
         },
         {
@@ -1258,7 +1258,7 @@
         },
         {
           "key": "revGrowthLevel",
-          "pct": 40.5,
+          "pct": 40.2,
           "weight": 0.8
         },
         {
@@ -1282,7 +1282,7 @@
       "qPunkte": 4,
       "qSpanTage": 457,
       "marketCapCurrency": "USD",
-      "tradingFxRateApplied": 0.010688899,
+      "tradingFxRateApplied": 0.010689471,
       "revGrowthBasis": "quarter",
       "revGrowthPeriodEnd": "2026-09-30",
       "revGrowthPriorPeriodEnd": "2025-09-30",
@@ -1342,7 +1342,7 @@
       "country": "United Kingdom",
       "region": "Europe",
       "sector": "Energy",
-      "marketCap": 5297175149.314765,
+      "marketCap": 5301405985.60599,
       "phase": "established",
       "mcapBand": "large",
       "mcapKlasse": "mid",
@@ -1353,7 +1353,7 @@
       "coverageWeight": 1,
       "cohortN": 335,
       "cohortFallback": false,
-      "scoreBase": 75.5,
+      "scoreBase": 75.6,
       "scoreShrunk": 75.4,
       "factors": {
         "burn": 1,
@@ -1369,7 +1369,7 @@
         },
         {
           "key": "marginLevel",
-          "pct": 71.9,
+          "pct": 72.3,
           "weight": 2.2
         },
         {
@@ -1379,12 +1379,12 @@
         },
         {
           "key": "dilution",
-          "pct": 86,
+          "pct": 86.1,
           "weight": 1.2
         },
         {
           "key": "revGrowthLevel",
-          "pct": 30,
+          "pct": 29.7,
           "weight": 0.8
         },
         {
@@ -1418,7 +1418,7 @@
       "qPunkte": 5,
       "qSpanTage": 456,
       "marketCapCurrency": "USD",
-      "tradingFxRateApplied": 0.012666885999999999,
+      "tradingFxRateApplied": 0.012677003,
       "revGrowthBasis": "quarter",
       "revGrowthPeriodEnd": "2026-06-30",
       "revGrowthPriorPeriodEnd": "2025-06-30",
@@ -1474,8 +1474,8 @@
       "rankGrund": null,
       "rankGrundShadow": null,
       "ticker": "FTK",
-      "score": 75.2,
-      "scoreCycleLegacy": 75.2,
+      "score": 75.3,
+      "scoreCycleLegacy": 75.3,
       "track": "profitable",
       "lamps": [
         "lowRoic",
@@ -1501,8 +1501,8 @@
       "coverageWeight": 1,
       "cohortN": 335,
       "cohortFallback": false,
-      "scoreBase": 75.3,
-      "scoreShrunk": 75.2,
+      "scoreBase": 75.4,
+      "scoreShrunk": 75.3,
       "factors": {
         "burn": 1,
         "growth": 1,
@@ -1517,7 +1517,7 @@
         },
         {
           "key": "marginLevel",
-          "pct": 41.5,
+          "pct": 41.8,
           "weight": 2.2
         },
         {
@@ -1527,7 +1527,7 @@
         },
         {
           "key": "dilution",
-          "pct": 90.3,
+          "pct": 90.4,
           "weight": 1.2
         },
         {
@@ -1615,8 +1615,8 @@
       "rankGrund": null,
       "rankGrundShadow": null,
       "ticker": "DNO.OL",
-      "score": 74.7,
-      "scoreCycleLegacy": 74.7,
+      "score": 74.8,
+      "scoreCycleLegacy": 74.8,
       "track": "profitable",
       "lamps": [
         "burning",
@@ -1630,7 +1630,7 @@
       "overview": {
         "kind": "gp",
         "value": 1.304,
-        "companion": 356.4
+        "companion": 356.3
       },
       "name": "DNO ASA",
       "country": "Norway",
@@ -1647,8 +1647,8 @@
       "coverageWeight": 0.86,
       "cohortN": 335,
       "cohortFallback": false,
-      "scoreBase": 78.8,
-      "scoreShrunk": 74.7,
+      "scoreBase": 78.9,
+      "scoreShrunk": 74.8,
       "factors": {
         "burn": 1,
         "growth": 1,
@@ -1663,7 +1663,7 @@
         },
         {
           "key": "marginLevel",
-          "pct": 70.7,
+          "pct": 71,
           "weight": 2.2
         },
         {
@@ -1792,7 +1792,7 @@
       "coverageWeight": 0.86,
       "cohortN": 335,
       "cohortFallback": false,
-      "scoreBase": 78.7,
+      "scoreBase": 78.8,
       "scoreShrunk": 74.6,
       "factors": {
         "burn": 1,
@@ -1808,7 +1808,7 @@
         },
         {
           "key": "marginLevel",
-          "pct": 76.3,
+          "pct": 76.6,
           "weight": 2.2
         },
         {
@@ -1823,7 +1823,7 @@
         },
         {
           "key": "revGrowthLevel",
-          "pct": 28.5,
+          "pct": 28.2,
           "weight": 0.8
         },
         {
@@ -1934,7 +1934,7 @@
       "coverageWeight": 1,
       "cohortN": 335,
       "cohortFallback": false,
-      "scoreBase": 74.5,
+      "scoreBase": 74.6,
       "scoreShrunk": 74.4,
       "factors": {
         "burn": 1,
@@ -1950,7 +1950,7 @@
         },
         {
           "key": "marginLevel",
-          "pct": 85.4,
+          "pct": 85.7,
           "weight": 2.2
         },
         {
@@ -1960,7 +1960,7 @@
         },
         {
           "key": "dilution",
-          "pct": 9.7,
+          "pct": 9.6,
           "weight": 1.2
         },
         {
@@ -2076,7 +2076,7 @@
       "coverageWeight": 0.86,
       "cohortN": 335,
       "cohortFallback": false,
-      "scoreBase": 78.1,
+      "scoreBase": 78.2,
       "scoreShrunk": 74.1,
       "factors": {
         "burn": 1,
@@ -2092,7 +2092,7 @@
         },
         {
           "key": "marginLevel",
-          "pct": 90.8,
+          "pct": 91.1,
           "weight": 2.2
         },
         {
@@ -2107,7 +2107,7 @@
         },
         {
           "key": "revGrowthLevel",
-          "pct": 17.1,
+          "pct": 16.8,
           "weight": 0.8
         },
         {
@@ -2184,8 +2184,8 @@
       "rankGrund": null,
       "rankGrundShadow": null,
       "ticker": "TPL",
-      "score": 72.9,
-      "scoreCycleLegacy": 72.9,
+      "score": 72.8,
+      "scoreCycleLegacy": 72.8,
       "track": "profitable",
       "lamps": [
         "arDivergence",
@@ -2211,8 +2211,8 @@
       "coverageWeight": 1,
       "cohortN": 335,
       "cohortFallback": false,
-      "scoreBase": 73,
-      "scoreShrunk": 72.9,
+      "scoreBase": 72.9,
+      "scoreShrunk": 72.8,
       "factors": {
         "burn": 1,
         "growth": 1,
@@ -2232,17 +2232,17 @@
         },
         {
           "key": "gpGrowth",
-          "pct": 46.6,
+          "pct": 46.3,
           "weight": 1.5
         },
         {
           "key": "dilution",
-          "pct": 14.7,
+          "pct": 14.6,
           "weight": 1.2
         },
         {
           "key": "revGrowthLevel",
-          "pct": 63.8,
+          "pct": 63.5,
           "weight": 0.8
         },
         {
@@ -2353,7 +2353,7 @@
       "coverageWeight": 1,
       "cohortN": 335,
       "cohortFallback": false,
-      "scoreBase": 72.4,
+      "scoreBase": 72.5,
       "scoreShrunk": 72.3,
       "factors": {
         "burn": 1,
@@ -2369,7 +2369,7 @@
         },
         {
           "key": "marginLevel",
-          "pct": 66.6,
+          "pct": 66.9,
           "weight": 2.2
         },
         {
@@ -2379,12 +2379,12 @@
         },
         {
           "key": "dilution",
-          "pct": 35.6,
+          "pct": 35.4,
           "weight": 1.2
         },
         {
           "key": "revGrowthLevel",
-          "pct": 45.1,
+          "pct": 44.8,
           "weight": 0.8
         },
         {
@@ -2511,12 +2511,12 @@
         },
         {
           "key": "marginLevel",
-          "pct": 68.5,
+          "pct": 68.8,
           "weight": 2.2
         },
         {
           "key": "gpGrowth",
-          "pct": 60.8,
+          "pct": 60.5,
           "weight": 1.5
         },
         {
@@ -2526,7 +2526,7 @@
         },
         {
           "key": "revGrowthLevel",
-          "pct": 75.8,
+          "pct": 75.5,
           "weight": 0.8
         },
         {
@@ -2611,8 +2611,8 @@
       "rankGrund": null,
       "rankGrundShadow": null,
       "ticker": "SDE.TO",
-      "score": 70.6,
-      "scoreCycleLegacy": 70.6,
+      "score": 70.7,
+      "scoreCycleLegacy": 70.7,
       "track": "profitable",
       "lamps": [
         "burning",
@@ -2642,7 +2642,7 @@
       "cohortN": 335,
       "cohortFallback": false,
       "scoreBase": 70.8,
-      "scoreShrunk": 70.6,
+      "scoreShrunk": 70.7,
       "factors": {
         "burn": 1,
         "growth": 1,
@@ -2657,17 +2657,17 @@
         },
         {
           "key": "marginLevel",
-          "pct": 80.7,
+          "pct": 81,
           "weight": 2.2
         },
         {
           "key": "gpGrowth",
-          "pct": 51.5,
+          "pct": 51.2,
           "weight": 1.5
         },
         {
           "key": "dilution",
-          "pct": 4.7,
+          "pct": 4.6,
           "weight": 1.2
         },
         {
@@ -2763,8 +2763,8 @@
       "rankGrund": null,
       "rankGrundShadow": null,
       "ticker": "COALINDIA.NS",
-      "score": 70.4,
-      "scoreCycleLegacy": 70.4,
+      "score": 70.3,
+      "scoreCycleLegacy": 70.3,
       "track": "profitable",
       "lamps": [
         "opIncYahooAdjusted"
@@ -2778,7 +2778,7 @@
       "country": "India",
       "region": "Asia",
       "sector": "Energy",
-      "marketCap": 25690385210.33346,
+      "marketCap": 25691759991.809116,
       "phase": "established",
       "mcapBand": "mega",
       "mcapKlasse": "large",
@@ -2789,8 +2789,8 @@
       "coverageWeight": 0.86,
       "cohortN": 335,
       "cohortFallback": false,
-      "scoreBase": 73.8,
-      "scoreShrunk": 70.4,
+      "scoreBase": 73.7,
+      "scoreShrunk": 70.3,
       "factors": {
         "burn": 1,
         "growth": 1,
@@ -2810,7 +2810,7 @@
         },
         {
           "key": "gpGrowth",
-          "pct": 55.2,
+          "pct": 54.9,
           "weight": 1.5
         },
         {
@@ -2820,7 +2820,7 @@
         },
         {
           "key": "revGrowthLevel",
-          "pct": 47.2,
+          "pct": 46.9,
           "weight": 0.8
         },
         {
@@ -2854,7 +2854,7 @@
       "qPunkte": 5,
       "qSpanTage": 365,
       "marketCapCurrency": "USD",
-      "tradingFxRateApplied": 0.010688899,
+      "tradingFxRateApplied": 0.010689471,
       "revGrowthBasis": "quarter",
       "revGrowthPeriodEnd": "2026-09-30",
       "revGrowthPriorPeriodEnd": "2025-09-30",
@@ -2899,8 +2899,8 @@
       "rankGrund": null,
       "rankGrundShadow": null,
       "ticker": "PEY.TO",
-      "score": 69.7,
-      "scoreCycleLegacy": 69.7,
+      "score": 69.8,
+      "scoreCycleLegacy": 69.8,
       "track": "profitable",
       "lamps": [
         "opIncYahooAdjusted"
@@ -2926,7 +2926,7 @@
       "cohortN": 335,
       "cohortFallback": false,
       "scoreBase": 69.9,
-      "scoreShrunk": 69.7,
+      "scoreShrunk": 69.8,
       "factors": {
         "burn": 1,
         "growth": 1,
@@ -2941,7 +2941,7 @@
         },
         {
           "key": "marginLevel",
-          "pct": 87.6,
+          "pct": 87.9,
           "weight": 2.2
         },
         {
@@ -2951,12 +2951,12 @@
         },
         {
           "key": "dilution",
-          "pct": 20.5,
+          "pct": 20.4,
           "weight": 1.2
         },
         {
           "key": "revGrowthLevel",
-          "pct": 70,
+          "pct": 69.7,
           "weight": 0.8
         },
         {
@@ -3035,8 +3035,8 @@
       "rankGrund": null,
       "rankGrundShadow": null,
       "ticker": "SEPL.L",
-      "score": 69.1,
-      "scoreCycleLegacy": 69.1,
+      "score": 69.2,
+      "scoreCycleLegacy": 69.2,
       "track": "profitable",
       "lamps": [
         "inflationSuspect",
@@ -3051,7 +3051,7 @@
       "country": "Nigeria",
       "region": "Africa",
       "sector": "Energy",
-      "marketCap": 5448790600.210534,
+      "marketCap": 5453142531.261491,
       "phase": "established",
       "mcapBand": "large",
       "mcapKlasse": "mid",
@@ -3063,7 +3063,7 @@
       "cohortN": 335,
       "cohortFallback": false,
       "scoreBase": 69.3,
-      "scoreShrunk": 69.1,
+      "scoreShrunk": 69.2,
       "factors": {
         "burn": 1,
         "growth": 1,
@@ -3078,7 +3078,7 @@
         },
         {
           "key": "marginLevel",
-          "pct": 57.5,
+          "pct": 57.8,
           "weight": 2.2
         },
         {
@@ -3088,7 +3088,7 @@
         },
         {
           "key": "dilution",
-          "pct": 39.9,
+          "pct": 39.6,
           "weight": 1.2
         },
         {
@@ -3127,7 +3127,7 @@
       "qPunkte": 5,
       "qSpanTage": 457,
       "marketCapCurrency": "USD",
-      "tradingFxRateApplied": 0.012666885999999999,
+      "tradingFxRateApplied": 0.012677003,
       "revGrowthBasis": "quarter",
       "revGrowthPeriodEnd": "2026-06-30",
       "revGrowthPriorPeriodEnd": "2025-06-30",
@@ -3230,17 +3230,17 @@
         },
         {
           "key": "gpGrowth",
-          "pct": 37.7,
+          "pct": 37.4,
           "weight": 1.5
         },
         {
           "key": "dilution",
-          "pct": 65.8,
+          "pct": 66.1,
           "weight": 1.2
         },
         {
           "key": "revGrowthLevel",
-          "pct": 24.8,
+          "pct": 24.5,
           "weight": 0.8
         },
         {
@@ -3410,7 +3410,7 @@
         },
         {
           "key": "marginLevel",
-          "pct": 88.2,
+          "pct": 88.6,
           "weight": 2.2
         },
         {
@@ -3420,12 +3420,12 @@
         },
         {
           "key": "dilution",
-          "pct": 26.3,
+          "pct": 26.1,
           "weight": 1.2
         },
         {
           "key": "revGrowthLevel",
-          "pct": 78,
+          "pct": 77.7,
           "weight": 0.8
         },
         {
@@ -3504,8 +3504,8 @@
       "rankGrund": null,
       "rankGrundShadow": null,
       "ticker": "2222.SR",
-      "score": 68.8,
-      "scoreCycleLegacy": 68.8,
+      "score": 68.9,
+      "scoreCycleLegacy": 68.9,
       "track": "profitable",
       "lamps": [
         "opIncYahooAdjusted"
@@ -3530,8 +3530,8 @@
       "coverageWeight": 0.86,
       "cohortN": 335,
       "cohortFallback": false,
-      "scoreBase": 71.9,
-      "scoreShrunk": 68.8,
+      "scoreBase": 72,
+      "scoreShrunk": 68.9,
       "factors": {
         "burn": 1,
         "growth": 1,
@@ -3546,7 +3546,7 @@
         },
         {
           "key": "marginLevel",
-          "pct": 81.7,
+          "pct": 82,
           "weight": 2.2
         },
         {
@@ -3561,7 +3561,7 @@
         },
         {
           "key": "revGrowthLevel",
-          "pct": 57.4,
+          "pct": 57.1,
           "weight": 0.8
         },
         {
@@ -3650,8 +3650,8 @@
       "rankGrund": null,
       "rankGrundShadow": null,
       "ticker": "BSM",
-      "score": 68.3,
-      "scoreCycleLegacy": 68.3,
+      "score": 68.2,
+      "scoreCycleLegacy": 68.2,
       "track": "profitable",
       "lamps": [
         "opIncYahooAdjusted"
@@ -3676,8 +3676,8 @@
       "coverageWeight": 1,
       "cohortN": 335,
       "cohortFallback": false,
-      "scoreBase": 68.4,
-      "scoreShrunk": 68.3,
+      "scoreBase": 68.3,
+      "scoreShrunk": 68.2,
       "factors": {
         "burn": 1,
         "growth": 1,
@@ -3697,17 +3697,17 @@
         },
         {
           "key": "gpGrowth",
-          "pct": 44.5,
+          "pct": 44.2,
           "weight": 1.5
         },
         {
           "key": "dilution",
-          "pct": 15.5,
+          "pct": 15.4,
           "weight": 1.2
         },
         {
           "key": "revGrowthLevel",
-          "pct": 50.6,
+          "pct": 50.3,
           "weight": 0.8
         },
         {
@@ -3792,8 +3792,8 @@
       "rankGrund": null,
       "rankGrundShadow": null,
       "ticker": "PDS",
-      "score": 68.2,
-      "scoreCycleLegacy": 68.2,
+      "score": 68.1,
+      "scoreCycleLegacy": 68.1,
       "track": "profitable",
       "lamps": [
         "lowRoic",
@@ -3819,8 +3819,8 @@
       "coverageWeight": 1,
       "cohortN": 335,
       "cohortFallback": false,
-      "scoreBase": 68.3,
-      "scoreShrunk": 68.2,
+      "scoreBase": 68.2,
+      "scoreShrunk": 68.1,
       "factors": {
         "burn": 1,
         "growth": 1,
@@ -3840,7 +3840,7 @@
         },
         {
           "key": "gpGrowth",
-          "pct": 43.5,
+          "pct": 43.2,
           "weight": 1.5
         },
         {
@@ -3850,7 +3850,7 @@
         },
         {
           "key": "revGrowthLevel",
-          "pct": 40.8,
+          "pct": 40.5,
           "weight": 0.8
         },
         {
@@ -3929,8 +3929,8 @@
       "rankGrund": null,
       "rankGrundShadow": null,
       "ticker": "PSK.TO",
-      "score": 68,
-      "scoreCycleLegacy": 68,
+      "score": 68.1,
+      "scoreCycleLegacy": 68.1,
       "track": "profitable",
       "lamps": [
         "opIncYahooAdjusted"
@@ -3955,8 +3955,8 @@
       "coverageWeight": 1,
       "cohortN": 335,
       "cohortFallback": false,
-      "scoreBase": 68.1,
-      "scoreShrunk": 68,
+      "scoreBase": 68.2,
+      "scoreShrunk": 68.1,
       "factors": {
         "burn": 1,
         "growth": 1,
@@ -3971,7 +3971,7 @@
         },
         {
           "key": "marginLevel",
-          "pct": 92.6,
+          "pct": 92.9,
           "weight": 2.2
         },
         {
@@ -3986,7 +3986,7 @@
         },
         {
           "key": "revGrowthLevel",
-          "pct": 77.7,
+          "pct": 77.4,
           "weight": 0.8
         },
         {
@@ -4118,7 +4118,7 @@
         },
         {
           "key": "marginLevel",
-          "pct": 78.2,
+          "pct": 78.5,
           "weight": 2.2
         },
         {
@@ -4128,12 +4128,12 @@
         },
         {
           "key": "dilution",
-          "pct": 25.5,
+          "pct": 25.4,
           "weight": 1.2
         },
         {
           "key": "revGrowthLevel",
-          "pct": 10.6,
+          "pct": 10.3,
           "weight": 0.8
         },
         {
@@ -4260,12 +4260,12 @@
         },
         {
           "key": "marginLevel",
-          "pct": 71.6,
+          "pct": 71.9,
           "weight": 2.2
         },
         {
           "key": "gpGrowth",
-          "pct": 43.2,
+          "pct": 42.9,
           "weight": 1.5
         },
         {
@@ -4353,145 +4353,9 @@
       "rank": 31,
       "rankGrund": null,
       "rankGrundShadow": null,
-      "ticker": "SOIL.TO",
-      "score": 67.6,
-      "scoreCycleLegacy": 67.6,
-      "track": "profitable",
-      "lamps": [
-        "opIncYahooAdjusted"
-      ],
-      "overview": {
-        "kind": "gp",
-        "value": 0.671,
-        "companion": 124.2
-      },
-      "name": "Saturn Oil & Gas Inc.",
-      "country": "Canada",
-      "region": "North America",
-      "sector": "Energy",
-      "marketCap": 954592857.5178624,
-      "phase": "established",
-      "mcapBand": "micro",
-      "mcapKlasse": "small",
-      "ipoRecency": "seasoned",
-      "profitTier": "langfristig-profitabel",
-      "ipoYear": 2004,
-      "coverageAxes": "5/5",
-      "coverageWeight": 1,
-      "cohortN": 335,
-      "cohortFallback": false,
-      "scoreBase": 67.7,
-      "scoreShrunk": 67.6,
-      "factors": {
-        "burn": 1,
-        "growth": 1,
-        "cycle": 1,
-        "cycleLegacy": 1
-      },
-      "axisBreakdown": [
-        {
-          "key": "capitalEfficiency",
-          "pct": 89.5,
-          "weight": 2.6
-        },
-        {
-          "key": "marginLevel",
-          "pct": 86.7,
-          "weight": 2.2
-        },
-        {
-          "key": "gpGrowth",
-          "pct": 30,
-          "weight": 1.5
-        },
-        {
-          "key": "dilution",
-          "pct": 24.1,
-          "weight": 1.2
-        },
-        {
-          "key": "revGrowthLevel",
-          "pct": 80.8,
-          "weight": 0.8
-        },
-        {
-          "key": "roicStability",
-          "pct": null,
-          "weight": 0
-        }
-      ],
-      "revGrowthYoYPct": 47.105145898314696,
-      "profitStreak": null,
-      "einmalertragPrognose": null,
-      "einmalertragBewertbarkeit": null,
-      "shareDilution": null,
-      "ath": {
-        "distancePct": -50.7,
-        "athDate": "2008-06-23",
-        "monthsAgo": 222,
-        "lastDate": "2026-12-31"
-      },
-      "price12m": {
-        "fromDate": "2025-12-31",
-        "fromClose": 2.43,
-        "toDate": "2026-12-31",
-        "toClose": 7.79,
-        "changePct": 220.6,
-        "source": "yahoo-price-store"
-      },
-      "fcfMarginPct": 15.8,
-      "fcfMarginSource": "yahoo-fts-ttm",
-      "fcfMarginPeriodEnd": "2026-09-30",
-      "qPunkte": 5,
-      "qSpanTage": 365,
-      "marketCapCurrency": "USD",
-      "tradingFxRateApplied": 0.6913717,
-      "revGrowthBasis": "quarter",
-      "revGrowthPeriodEnd": "2026-09-30",
-      "revGrowthPriorPeriodEnd": "2025-09-30",
-      "revGrowthSourcePeriodEnd": "2026-09-30",
-      "revGrowthSourcePriorPeriodEnd": "2025-09-30",
-      "revAccelerationBasis": {
-        "basis": "year",
-        "quarterComparisons": 1,
-        "newestQuarterStale": false
-      },
-      "overviewPeriod": {
-        "basis": "quarter",
-        "periodEnd": "2026-09-30",
-        "priorPeriodEnd": "2025-09-30",
-        "reason": null
-      },
-      "revGrowthYoYPctLegacy": null,
-      "revGrowthBasisLegacy": null,
-      "revGrowthPeriodEndLegacy": null,
-      "revGrowthPriorPeriodEndLegacy": null,
-      "overviewValueLegacy": null,
-      "overviewPeriodLegacy": null,
-      "g31Hinweis": null,
-      "g31Shadow": {
-        "v1": {
-          "pct": 47.105145898314696,
-          "basis": "quarter",
-          "periodEnd": "2026-09-30"
-        }
-      },
-      "g31OverviewShadow": {
-        "value": 0.671095280758109,
-        "period": {
-          "basis": "quarter",
-          "periodEnd": "2026-09-30"
-        }
-      },
-      "newerPeriod": null
-    },
-    {
-      "rank": 32,
-      "rankGrund": null,
-      "rankGrundShadow": null,
       "ticker": "PBR-A",
-      "score": 67.6,
-      "scoreCycleLegacy": 67.6,
+      "score": 67.7,
+      "scoreCycleLegacy": 67.7,
       "track": "profitable",
       "lamps": [
         "arDivergence",
@@ -4517,8 +4381,8 @@
       "coverageWeight": 0.86,
       "cohortN": 335,
       "cohortFallback": false,
-      "scoreBase": 70.5,
-      "scoreShrunk": 67.6,
+      "scoreBase": 70.6,
+      "scoreShrunk": 67.7,
       "factors": {
         "burn": 1,
         "growth": 1,
@@ -4533,7 +4397,7 @@
         },
         {
           "key": "marginLevel",
-          "pct": 79.2,
+          "pct": 79.5,
           "weight": 2.2
         },
         {
@@ -4628,12 +4492,148 @@
       }
     },
     {
+      "rank": 32,
+      "rankGrund": null,
+      "rankGrundShadow": null,
+      "ticker": "SOIL.TO",
+      "score": 67.7,
+      "scoreCycleLegacy": 67.7,
+      "track": "profitable",
+      "lamps": [
+        "opIncYahooAdjusted"
+      ],
+      "overview": {
+        "kind": "gp",
+        "value": 0.671,
+        "companion": 124.2
+      },
+      "name": "Saturn Oil & Gas Inc.",
+      "country": "Canada",
+      "region": "North America",
+      "sector": "Energy",
+      "marketCap": 954592857.5178624,
+      "phase": "established",
+      "mcapBand": "micro",
+      "mcapKlasse": "small",
+      "ipoRecency": "seasoned",
+      "profitTier": "langfristig-profitabel",
+      "ipoYear": 2004,
+      "coverageAxes": "5/5",
+      "coverageWeight": 1,
+      "cohortN": 335,
+      "cohortFallback": false,
+      "scoreBase": 67.8,
+      "scoreShrunk": 67.7,
+      "factors": {
+        "burn": 1,
+        "growth": 1,
+        "cycle": 1,
+        "cycleLegacy": 1
+      },
+      "axisBreakdown": [
+        {
+          "key": "capitalEfficiency",
+          "pct": 89.5,
+          "weight": 2.6
+        },
+        {
+          "key": "marginLevel",
+          "pct": 87,
+          "weight": 2.2
+        },
+        {
+          "key": "gpGrowth",
+          "pct": 30,
+          "weight": 1.5
+        },
+        {
+          "key": "dilution",
+          "pct": 23.9,
+          "weight": 1.2
+        },
+        {
+          "key": "revGrowthLevel",
+          "pct": 80.8,
+          "weight": 0.8
+        },
+        {
+          "key": "roicStability",
+          "pct": null,
+          "weight": 0
+        }
+      ],
+      "revGrowthYoYPct": 47.105145898314696,
+      "profitStreak": null,
+      "einmalertragPrognose": null,
+      "einmalertragBewertbarkeit": null,
+      "shareDilution": null,
+      "ath": {
+        "distancePct": -50.7,
+        "athDate": "2008-06-23",
+        "monthsAgo": 222,
+        "lastDate": "2026-12-31"
+      },
+      "price12m": {
+        "fromDate": "2025-12-31",
+        "fromClose": 2.43,
+        "toDate": "2026-12-31",
+        "toClose": 7.79,
+        "changePct": 220.6,
+        "source": "yahoo-price-store"
+      },
+      "fcfMarginPct": 15.8,
+      "fcfMarginSource": "yahoo-fts-ttm",
+      "fcfMarginPeriodEnd": "2026-09-30",
+      "qPunkte": 5,
+      "qSpanTage": 365,
+      "marketCapCurrency": "USD",
+      "tradingFxRateApplied": 0.6913717,
+      "revGrowthBasis": "quarter",
+      "revGrowthPeriodEnd": "2026-09-30",
+      "revGrowthPriorPeriodEnd": "2025-09-30",
+      "revGrowthSourcePeriodEnd": "2026-09-30",
+      "revGrowthSourcePriorPeriodEnd": "2025-09-30",
+      "revAccelerationBasis": {
+        "basis": "year",
+        "quarterComparisons": 1,
+        "newestQuarterStale": false
+      },
+      "overviewPeriod": {
+        "basis": "quarter",
+        "periodEnd": "2026-09-30",
+        "priorPeriodEnd": "2025-09-30",
+        "reason": null
+      },
+      "revGrowthYoYPctLegacy": null,
+      "revGrowthBasisLegacy": null,
+      "revGrowthPeriodEndLegacy": null,
+      "revGrowthPriorPeriodEndLegacy": null,
+      "overviewValueLegacy": null,
+      "overviewPeriodLegacy": null,
+      "g31Hinweis": null,
+      "g31Shadow": {
+        "v1": {
+          "pct": 47.105145898314696,
+          "basis": "quarter",
+          "periodEnd": "2026-09-30"
+        }
+      },
+      "g31OverviewShadow": {
+        "value": 0.671095280758109,
+        "period": {
+          "basis": "quarter",
+          "periodEnd": "2026-09-30"
+        }
+      },
+      "newerPeriod": null
+    },
+    {
       "rank": 33,
       "rankGrund": null,
       "rankGrundShadow": null,
       "ticker": "SBMO.AS",
-      "score": 67.5,
-      "scoreCycleLegacy": 67.5,
+      "score": 67.6,
+      "scoreCycleLegacy": 67.6,
       "track": "profitable",
       "lamps": [
         "peakMargin",
@@ -4649,7 +4649,7 @@
       "country": "Netherlands",
       "region": "Europe",
       "sector": "Energy",
-      "marketCap": 6917908083.238655,
+      "marketCap": 6912801536.076288,
       "phase": "established",
       "mcapBand": "large",
       "mcapKlasse": "mid",
@@ -4660,8 +4660,8 @@
       "coverageWeight": 1,
       "cohortN": 335,
       "cohortFallback": false,
-      "scoreBase": 67.6,
-      "scoreShrunk": 67.5,
+      "scoreBase": 67.7,
+      "scoreShrunk": 67.6,
       "factors": {
         "burn": 1,
         "growth": 1,
@@ -4676,7 +4676,7 @@
         },
         {
           "key": "marginLevel",
-          "pct": 60.3,
+          "pct": 60.7,
           "weight": 2.2
         },
         {
@@ -4686,12 +4686,12 @@
         },
         {
           "key": "dilution",
-          "pct": 61.5,
+          "pct": 61.8,
           "weight": 1.2
         },
         {
           "key": "revGrowthLevel",
-          "pct": 50.3,
+          "pct": 50,
           "weight": 0.8
         },
         {
@@ -4725,7 +4725,7 @@
       "qPunkte": 4,
       "qSpanTage": 548,
       "marketCapCurrency": "USD",
-      "tradingFxRateApplied": 1.0551863,
+      "tradingFxRateApplied": 1.0544074,
       "revGrowthBasis": "year",
       "revGrowthPeriodEnd": "2025-12-31",
       "revGrowthPriorPeriodEnd": "2024-12-31",
@@ -4824,7 +4824,7 @@
         },
         {
           "key": "marginLevel",
-          "pct": 90.1,
+          "pct": 90.4,
           "weight": 2.2
         },
         {
@@ -4834,12 +4834,12 @@
         },
         {
           "key": "dilution",
-          "pct": 43.5,
+          "pct": 43.2,
           "weight": 1.2
         },
         {
           "key": "revGrowthLevel",
-          "pct": 33.4,
+          "pct": 33.1,
           "weight": 0.8
         },
         {
@@ -4922,8 +4922,8 @@
       "rankGrund": null,
       "rankGrundShadow": null,
       "ticker": "MTDR",
-      "score": 66.9,
-      "scoreCycleLegacy": 66.9,
+      "score": 67.1,
+      "scoreCycleLegacy": 67.1,
       "track": "profitable",
       "lamps": [
         "opIncYahooAdjusted"
@@ -4948,8 +4948,8 @@
       "coverageWeight": 1,
       "cohortN": 335,
       "cohortFallback": false,
-      "scoreBase": 67,
-      "scoreShrunk": 66.9,
+      "scoreBase": 67.2,
+      "scoreShrunk": 67.1,
       "factors": {
         "burn": 1,
         "growth": 1,
@@ -4964,7 +4964,7 @@
         },
         {
           "key": "marginLevel",
-          "pct": 76.6,
+          "pct": 77,
           "weight": 2.2
         },
         {
@@ -4974,7 +4974,7 @@
         },
         {
           "key": "dilution",
-          "pct": 57.2,
+          "pct": 57.5,
           "weight": 1.2
         },
         {
@@ -5061,140 +5061,6 @@
       "rank": 36,
       "rankGrund": null,
       "rankGrundShadow": null,
-      "ticker": "VET",
-      "score": 66.8,
-      "scoreCycleLegacy": 66.8,
-      "track": "profitable",
-      "lamps": [
-        "opIncYahooAdjusted"
-      ],
-      "overview": {
-        "kind": "gp",
-        "value": 0.619,
-        "companion": 71.7
-      },
-      "name": "Vermilion Energy Inc.",
-      "country": "Canada",
-      "region": "North America",
-      "sector": "Energy",
-      "marketCap": 1583644032,
-      "phase": "established",
-      "mcapBand": "small",
-      "mcapKlasse": "small",
-      "ipoRecency": "veteran",
-      "profitTier": "langfristig-profitabel",
-      "ipoYear": 1996,
-      "coverageAxes": "5/5",
-      "coverageWeight": 1,
-      "cohortN": 335,
-      "cohortFallback": false,
-      "scoreBase": 66.9,
-      "scoreShrunk": 66.8,
-      "factors": {
-        "burn": 1,
-        "growth": 1,
-        "cycle": 1,
-        "cycleLegacy": 1
-      },
-      "axisBreakdown": [
-        {
-          "key": "capitalEfficiency",
-          "pct": 75.6,
-          "weight": 2.6
-        },
-        {
-          "key": "marginLevel",
-          "pct": 84.5,
-          "weight": 2.2
-        },
-        {
-          "key": "gpGrowth",
-          "pct": 44.8,
-          "weight": 1.5
-        },
-        {
-          "key": "dilution",
-          "pct": 47.8,
-          "weight": 1.2
-        },
-        {
-          "key": "revGrowthLevel",
-          "pct": 60.8,
-          "weight": 0.8
-        },
-        {
-          "key": "roicStability",
-          "pct": null,
-          "weight": 0
-        }
-      ],
-      "revGrowthYoYPct": 31.159991217080176,
-      "profitStreak": null,
-      "einmalertragPrognose": null,
-      "einmalertragBewertbarkeit": null,
-      "shareDilution": null,
-      "ath": {
-        "distancePct": -75.1,
-        "athDate": "2014-06-20",
-        "monthsAgo": 150,
-        "lastDate": "2026-12-31"
-      },
-      "price12m": {
-        "fromDate": "2025-12-31",
-        "fromClose": 8.06104,
-        "toDate": "2026-12-31",
-        "toClose": 10.46,
-        "changePct": 29.8,
-        "source": "yahoo-price-store"
-      },
-      "fcfMarginReason": "implausible",
-      "qPunkte": 5,
-      "qSpanTage": 365,
-      "marketCapCurrency": "USD",
-      "tradingFxRateApplied": 1,
-      "revGrowthBasis": "quarter",
-      "revGrowthPeriodEnd": "2026-09-30",
-      "revGrowthPriorPeriodEnd": "2025-09-30",
-      "revGrowthSourcePeriodEnd": "2026-09-30",
-      "revGrowthSourcePriorPeriodEnd": "2025-09-30",
-      "revAccelerationBasis": {
-        "basis": "year",
-        "quarterComparisons": 1,
-        "newestQuarterStale": false
-      },
-      "overviewPeriod": {
-        "basis": "quarter",
-        "periodEnd": "2026-09-30",
-        "priorPeriodEnd": "2025-09-30",
-        "reason": null
-      },
-      "revGrowthYoYPctLegacy": null,
-      "revGrowthBasisLegacy": null,
-      "revGrowthPeriodEndLegacy": null,
-      "revGrowthPriorPeriodEndLegacy": null,
-      "overviewValueLegacy": null,
-      "overviewPeriodLegacy": null,
-      "g31Hinweis": null,
-      "g31Shadow": {
-        "v1": {
-          "pct": 31.159991217080176,
-          "basis": "quarter",
-          "periodEnd": "2026-09-30"
-        }
-      },
-      "g31OverviewShadow": {
-        "value": 0.6191257447374574,
-        "period": {
-          "basis": "quarter",
-          "periodEnd": "2026-09-30"
-        }
-      },
-      "newerPeriod": null
-    },
-    {
-      "rank": 37,
-      "rankGrund": null,
-      "rankGrundShadow": null,
       "ticker": "INR",
       "score": 66.8,
       "scoreCycleLegacy": 66.8,
@@ -5243,7 +5109,7 @@
         },
         {
           "key": "marginLevel",
-          "pct": 85.1,
+          "pct": 85.4,
           "weight": 2.2
         },
         {
@@ -5339,12 +5205,146 @@
       "newerPeriod": null
     },
     {
+      "rank": 37,
+      "rankGrund": null,
+      "rankGrundShadow": null,
+      "ticker": "VET",
+      "score": 66.8,
+      "scoreCycleLegacy": 66.8,
+      "track": "profitable",
+      "lamps": [
+        "opIncYahooAdjusted"
+      ],
+      "overview": {
+        "kind": "gp",
+        "value": 0.619,
+        "companion": 71.7
+      },
+      "name": "Vermilion Energy Inc.",
+      "country": "Canada",
+      "region": "North America",
+      "sector": "Energy",
+      "marketCap": 1583644032,
+      "phase": "established",
+      "mcapBand": "small",
+      "mcapKlasse": "small",
+      "ipoRecency": "veteran",
+      "profitTier": "langfristig-profitabel",
+      "ipoYear": 1996,
+      "coverageAxes": "5/5",
+      "coverageWeight": 1,
+      "cohortN": 335,
+      "cohortFallback": false,
+      "scoreBase": 66.9,
+      "scoreShrunk": 66.8,
+      "factors": {
+        "burn": 1,
+        "growth": 1,
+        "cycle": 1,
+        "cycleLegacy": 1
+      },
+      "axisBreakdown": [
+        {
+          "key": "capitalEfficiency",
+          "pct": 75.6,
+          "weight": 2.6
+        },
+        {
+          "key": "marginLevel",
+          "pct": 84.8,
+          "weight": 2.2
+        },
+        {
+          "key": "gpGrowth",
+          "pct": 44.5,
+          "weight": 1.5
+        },
+        {
+          "key": "dilution",
+          "pct": 47.5,
+          "weight": 1.2
+        },
+        {
+          "key": "revGrowthLevel",
+          "pct": 60.5,
+          "weight": 0.8
+        },
+        {
+          "key": "roicStability",
+          "pct": null,
+          "weight": 0
+        }
+      ],
+      "revGrowthYoYPct": 31.159991217080176,
+      "profitStreak": null,
+      "einmalertragPrognose": null,
+      "einmalertragBewertbarkeit": null,
+      "shareDilution": null,
+      "ath": {
+        "distancePct": -75.1,
+        "athDate": "2014-06-20",
+        "monthsAgo": 150,
+        "lastDate": "2026-12-31"
+      },
+      "price12m": {
+        "fromDate": "2025-12-31",
+        "fromClose": 8.06104,
+        "toDate": "2026-12-31",
+        "toClose": 10.46,
+        "changePct": 29.8,
+        "source": "yahoo-price-store"
+      },
+      "fcfMarginReason": "implausible",
+      "qPunkte": 5,
+      "qSpanTage": 365,
+      "marketCapCurrency": "USD",
+      "tradingFxRateApplied": 1,
+      "revGrowthBasis": "quarter",
+      "revGrowthPeriodEnd": "2026-09-30",
+      "revGrowthPriorPeriodEnd": "2025-09-30",
+      "revGrowthSourcePeriodEnd": "2026-09-30",
+      "revGrowthSourcePriorPeriodEnd": "2025-09-30",
+      "revAccelerationBasis": {
+        "basis": "year",
+        "quarterComparisons": 1,
+        "newestQuarterStale": false
+      },
+      "overviewPeriod": {
+        "basis": "quarter",
+        "periodEnd": "2026-09-30",
+        "priorPeriodEnd": "2025-09-30",
+        "reason": null
+      },
+      "revGrowthYoYPctLegacy": null,
+      "revGrowthBasisLegacy": null,
+      "revGrowthPeriodEndLegacy": null,
+      "revGrowthPriorPeriodEndLegacy": null,
+      "overviewValueLegacy": null,
+      "overviewPeriodLegacy": null,
+      "g31Hinweis": null,
+      "g31Shadow": {
+        "v1": {
+          "pct": 31.159991217080176,
+          "basis": "quarter",
+          "periodEnd": "2026-09-30"
+        }
+      },
+      "g31OverviewShadow": {
+        "value": 0.6191257447374574,
+        "period": {
+          "basis": "quarter",
+          "periodEnd": "2026-09-30"
+        }
+      },
+      "newerPeriod": null
+    },
+    {
       "rank": 38,
       "rankGrund": null,
       "rankGrundShadow": null,
       "ticker": "DMLP",
-      "score": 66.4,
-      "scoreCycleLegacy": 66.4,
+      "score": 66.5,
+      "scoreCycleLegacy": 66.5,
       "track": "profitable",
       "lamps": [
         "opIncYahooAdjusted"
@@ -5369,8 +5369,8 @@
       "coverageWeight": 0.86,
       "cohortN": 335,
       "cohortFallback": false,
-      "scoreBase": 69.1,
-      "scoreShrunk": 66.4,
+      "scoreBase": 69.2,
+      "scoreShrunk": 66.5,
       "factors": {
         "burn": 1,
         "growth": 1,
@@ -5385,7 +5385,7 @@
         },
         {
           "key": "marginLevel",
-          "pct": 77.6,
+          "pct": 77.9,
           "weight": 2.2
         },
         {
@@ -5400,7 +5400,7 @@
         },
         {
           "key": "revGrowthLevel",
-          "pct": 78.6,
+          "pct": 78.3,
           "weight": 0.8
         },
         {
@@ -5485,8 +5485,8 @@
       "rankGrund": null,
       "rankGrundShadow": null,
       "ticker": "VAR.OL",
-      "score": 66.3,
-      "scoreCycleLegacy": 66.3,
+      "score": 66.4,
+      "scoreCycleLegacy": 66.4,
       "track": "profitable",
       "lamps": [
         "opIncYahooAdjusted"
@@ -5511,8 +5511,8 @@
       "coverageWeight": 0.86,
       "cohortN": 335,
       "cohortFallback": false,
-      "scoreBase": 69,
-      "scoreShrunk": 66.3,
+      "scoreBase": 69.1,
+      "scoreShrunk": 66.4,
       "factors": {
         "burn": 1,
         "growth": 1,
@@ -5527,7 +5527,7 @@
         },
         {
           "key": "marginLevel",
-          "pct": 81,
+          "pct": 81.3,
           "weight": 2.2
         },
         {
@@ -5632,8 +5632,8 @@
       "rankGrund": null,
       "rankGrundShadow": null,
       "ticker": "FRO",
-      "score": 66.1,
-      "scoreCycleLegacy": 66.1,
+      "score": 66.2,
+      "scoreCycleLegacy": 66.2,
       "track": "profitable",
       "lamps": [
         "opIncYahooAdjusted"
@@ -5658,8 +5658,8 @@
       "coverageWeight": 1,
       "cohortN": 335,
       "cohortFallback": false,
-      "scoreBase": 66.2,
-      "scoreShrunk": 66.1,
+      "scoreBase": 66.3,
+      "scoreShrunk": 66.2,
       "factors": {
         "burn": 1,
         "growth": 1,
@@ -5674,7 +5674,7 @@
         },
         {
           "key": "marginLevel",
-          "pct": 56.6,
+          "pct": 56.9,
           "weight": 2.2
         },
         {
@@ -5684,7 +5684,7 @@
         },
         {
           "key": "dilution",
-          "pct": 70.9,
+          "pct": 71.1,
           "weight": 1.2
         },
         {
@@ -5816,7 +5816,7 @@
         },
         {
           "key": "marginLevel",
-          "pct": 89.5,
+          "pct": 89.8,
           "weight": 2.2
         },
         {
@@ -5826,12 +5826,12 @@
         },
         {
           "key": "dilution",
-          "pct": 16.9,
+          "pct": 16.8,
           "weight": 1.2
         },
         {
           "key": "revGrowthLevel",
-          "pct": 64.5,
+          "pct": 64.2,
           "weight": 0.8
         },
         {
@@ -5954,7 +5954,7 @@
         },
         {
           "key": "marginLevel",
-          "pct": 74.5,
+          "pct": 74.8,
           "weight": 2.2
         },
         {
@@ -5969,7 +5969,7 @@
         },
         {
           "key": "revGrowthLevel",
-          "pct": 52.8,
+          "pct": 52.5,
           "weight": 0.8
         },
         {
@@ -6101,7 +6101,7 @@
         },
         {
           "key": "dilution",
-          "pct": 68,
+          "pct": 68.2,
           "weight": 1.2
         },
         {
@@ -6190,149 +6190,9 @@
       "rank": 44,
       "rankGrund": null,
       "rankGrundShadow": null,
-      "ticker": "BNOR.OL",
-      "score": 65.1,
-      "scoreCycleLegacy": 65.1,
-      "track": "profitable",
-      "lamps": [
-        "arDivergence",
-        "opIncYahooAdjusted"
-      ],
-      "overview": {
-        "kind": "gp",
-        "value": 0.245,
-        "companion": 135.9
-      },
-      "name": "BlueNord ASA",
-      "country": "Norway",
-      "region": "Europe",
-      "sector": "Energy",
-      "marketCap": 1324553860.4350464,
-      "phase": "established",
-      "mcapBand": "small",
-      "mcapKlasse": "small",
-      "ipoRecency": "seasoned",
-      "profitTier": "langfristig-profitabel",
-      "ipoYear": 2007,
-      "coverageAxes": "5/5",
-      "coverageWeight": 1,
-      "cohortN": 335,
-      "cohortFallback": false,
-      "scoreBase": 65.2,
-      "scoreShrunk": 65.1,
-      "factors": {
-        "burn": 1,
-        "growth": 1,
-        "cycle": 1,
-        "cycleLegacy": 1
-      },
-      "axisBreakdown": [
-        {
-          "key": "capitalEfficiency",
-          "pct": 75,
-          "weight": 2.6
-        },
-        {
-          "key": "marginLevel",
-          "pct": 52.2,
-          "weight": 2.2
-        },
-        {
-          "key": "gpGrowth",
-          "pct": 52.5,
-          "weight": 1.5
-        },
-        {
-          "key": "dilution",
-          "pct": 81.7,
-          "weight": 1.2
-        },
-        {
-          "key": "revGrowthLevel",
-          "pct": 68.5,
-          "weight": 0.8
-        },
-        {
-          "key": "roicStability",
-          "pct": null,
-          "weight": 0
-        }
-      ],
-      "revGrowthYoYPct": 37.66905330151153,
-      "profitStreak": null,
-      "einmalertragPrognose": null,
-      "einmalertragBewertbarkeit": null,
-      "shareDilution": null,
-      "ath": null,
-      "athReason": "not-seeded",
-      "price12m": {
-        "fromDate": "2025-12-30",
-        "fromClose": 338.923,
-        "toDate": "2026-12-30",
-        "toClose": 520,
-        "changePct": 53.4,
-        "source": "yahoo-price-store"
-      },
-      "fcfMarginPct": 49.2,
-      "fcfMarginSource": "yahoo-fts-ttm",
-      "fcfMarginPeriodEnd": "2026-09-30",
-      "qPunkte": 6,
-      "qSpanTage": 457,
-      "marketCapCurrency": "USD",
-      "tradingFxRateApplied": 0.09962838,
-      "revGrowthBasis": "quarter",
-      "revGrowthPeriodEnd": "2026-09-30",
-      "revGrowthPriorPeriodEnd": "2025-09-30",
-      "revGrowthSourcePeriodEnd": "2026-09-30",
-      "revGrowthSourcePriorPeriodEnd": "2025-09-30",
-      "revAccelerationBasis": {
-        "basis": "quarter",
-        "quarterComparisons": 2,
-        "newestQuarterStale": false
-      },
-      "overviewPeriod": {
-        "basis": "year",
-        "periodEnd": "2025-12-31",
-        "priorPeriodEnd": "2024-12-31",
-        "reason": null
-      },
-      "revGrowthYoYPctLegacy": null,
-      "revGrowthBasisLegacy": null,
-      "revGrowthPeriodEndLegacy": null,
-      "revGrowthPriorPeriodEndLegacy": null,
-      "overviewValueLegacy": null,
-      "overviewPeriodLegacy": null,
-      "g31Hinweis": null,
-      "g31Shadow": {
-        "v1": {
-          "pct": 37.66905330151153,
-          "basis": "quarter",
-          "periodEnd": "2026-09-30"
-        }
-      },
-      "g31OverviewShadow": {
-        "value": 0.245224171539961,
-        "period": {
-          "basis": "year",
-          "periodEnd": "2025-12-31"
-        }
-      },
-      "newerPeriod": {
-        "end": "2026-09-30",
-        "evidence": "quarter",
-        "fields": {
-          "grossProfit": "vorjahr-fehlt"
-        },
-        "hint": "Neuerer Zeitraum veröffentlicht (bis 30.09.2026), hier noch nicht verwendet: Bruttogewinn-Wachstum, weil das Vorjahresquartal in den Anbieterdaten fehlt."
-      }
-    },
-    {
-      "rank": 45,
-      "rankGrund": null,
-      "rankGrundShadow": null,
       "ticker": "APA",
-      "score": 65.1,
-      "scoreCycleLegacy": 65.1,
+      "score": 65.2,
+      "scoreCycleLegacy": 65.2,
       "track": "profitable",
       "lamps": [
         "opIncYahooAdjusted"
@@ -6358,7 +6218,7 @@
       "cohortN": 335,
       "cohortFallback": false,
       "scoreBase": 67.6,
-      "scoreShrunk": 65.1,
+      "scoreShrunk": 65.2,
       "factors": {
         "burn": 1,
         "growth": 1,
@@ -6373,7 +6233,7 @@
         },
         {
           "key": "marginLevel",
-          "pct": 70.4,
+          "pct": 70.7,
           "weight": 2.2
         },
         {
@@ -6388,7 +6248,7 @@
         },
         {
           "key": "revGrowthLevel",
-          "pct": 59.5,
+          "pct": 59.2,
           "weight": 0.8
         },
         {
@@ -6469,12 +6329,152 @@
       "newerPeriod": null
     },
     {
+      "rank": 45,
+      "rankGrund": null,
+      "rankGrundShadow": null,
+      "ticker": "BNOR.OL",
+      "score": 65.1,
+      "scoreCycleLegacy": 65.1,
+      "track": "profitable",
+      "lamps": [
+        "arDivergence",
+        "opIncYahooAdjusted"
+      ],
+      "overview": {
+        "kind": "gp",
+        "value": 0.245,
+        "companion": 135.9
+      },
+      "name": "BlueNord ASA",
+      "country": "Norway",
+      "region": "Europe",
+      "sector": "Energy",
+      "marketCap": 1324553860.4350464,
+      "phase": "established",
+      "mcapBand": "small",
+      "mcapKlasse": "small",
+      "ipoRecency": "seasoned",
+      "profitTier": "langfristig-profitabel",
+      "ipoYear": 2007,
+      "coverageAxes": "5/5",
+      "coverageWeight": 1,
+      "cohortN": 335,
+      "cohortFallback": false,
+      "scoreBase": 65.2,
+      "scoreShrunk": 65.1,
+      "factors": {
+        "burn": 1,
+        "growth": 1,
+        "cycle": 1,
+        "cycleLegacy": 1
+      },
+      "axisBreakdown": [
+        {
+          "key": "capitalEfficiency",
+          "pct": 75,
+          "weight": 2.6
+        },
+        {
+          "key": "marginLevel",
+          "pct": 52.5,
+          "weight": 2.2
+        },
+        {
+          "key": "gpGrowth",
+          "pct": 52.2,
+          "weight": 1.5
+        },
+        {
+          "key": "dilution",
+          "pct": 81.8,
+          "weight": 1.2
+        },
+        {
+          "key": "revGrowthLevel",
+          "pct": 68.2,
+          "weight": 0.8
+        },
+        {
+          "key": "roicStability",
+          "pct": null,
+          "weight": 0
+        }
+      ],
+      "revGrowthYoYPct": 37.66905330151153,
+      "profitStreak": null,
+      "einmalertragPrognose": null,
+      "einmalertragBewertbarkeit": null,
+      "shareDilution": null,
+      "ath": null,
+      "athReason": "not-seeded",
+      "price12m": {
+        "fromDate": "2025-12-30",
+        "fromClose": 338.923,
+        "toDate": "2026-12-30",
+        "toClose": 520,
+        "changePct": 53.4,
+        "source": "yahoo-price-store"
+      },
+      "fcfMarginPct": 49.2,
+      "fcfMarginSource": "yahoo-fts-ttm",
+      "fcfMarginPeriodEnd": "2026-09-30",
+      "qPunkte": 6,
+      "qSpanTage": 457,
+      "marketCapCurrency": "USD",
+      "tradingFxRateApplied": 0.09962838,
+      "revGrowthBasis": "quarter",
+      "revGrowthPeriodEnd": "2026-09-30",
+      "revGrowthPriorPeriodEnd": "2025-09-30",
+      "revGrowthSourcePeriodEnd": "2026-09-30",
+      "revGrowthSourcePriorPeriodEnd": "2025-09-30",
+      "revAccelerationBasis": {
+        "basis": "quarter",
+        "quarterComparisons": 2,
+        "newestQuarterStale": false
+      },
+      "overviewPeriod": {
+        "basis": "year",
+        "periodEnd": "2025-12-31",
+        "priorPeriodEnd": "2024-12-31",
+        "reason": null
+      },
+      "revGrowthYoYPctLegacy": null,
+      "revGrowthBasisLegacy": null,
+      "revGrowthPeriodEndLegacy": null,
+      "revGrowthPriorPeriodEndLegacy": null,
+      "overviewValueLegacy": null,
+      "overviewPeriodLegacy": null,
+      "g31Hinweis": null,
+      "g31Shadow": {
+        "v1": {
+          "pct": 37.66905330151153,
+          "basis": "quarter",
+          "periodEnd": "2026-09-30"
+        }
+      },
+      "g31OverviewShadow": {
+        "value": 0.245224171539961,
+        "period": {
+          "basis": "year",
+          "periodEnd": "2025-12-31"
+        }
+      },
+      "newerPeriod": {
+        "end": "2026-09-30",
+        "evidence": "quarter",
+        "fields": {
+          "grossProfit": "vorjahr-fehlt"
+        },
+        "hint": "Neuerer Zeitraum veröffentlicht (bis 30.09.2026), hier noch nicht verwendet: Bruttogewinn-Wachstum, weil das Vorjahresquartal in den Anbieterdaten fehlt."
+      }
+    },
+    {
       "rank": 46,
       "rankGrund": null,
       "rankGrundShadow": null,
       "ticker": "CRC",
-      "score": 64.5,
-      "scoreCycleLegacy": 64.5,
+      "score": 64.6,
+      "scoreCycleLegacy": 64.6,
       "track": "profitable",
       "lamps": [
         "opIncYahooAdjusted"
@@ -6499,8 +6499,8 @@
       "coverageWeight": 0.86,
       "cohortN": 335,
       "cohortFallback": false,
-      "scoreBase": 66.9,
-      "scoreShrunk": 64.5,
+      "scoreBase": 67,
+      "scoreShrunk": 64.6,
       "factors": {
         "burn": 1,
         "growth": 1,
@@ -6515,7 +6515,7 @@
         },
         {
           "key": "marginLevel",
-          "pct": 73.5,
+          "pct": 73.8,
           "weight": 2.2
         },
         {
@@ -6530,7 +6530,7 @@
         },
         {
           "key": "revGrowthLevel",
-          "pct": 52.5,
+          "pct": 52.2,
           "weight": 0.8
         },
         {
@@ -6641,7 +6641,7 @@
       "coverageWeight": 0.86,
       "cohortN": 335,
       "cohortFallback": false,
-      "scoreBase": 66.8,
+      "scoreBase": 66.9,
       "scoreShrunk": 64.5,
       "factors": {
         "burn": 1,
@@ -6657,7 +6657,7 @@
         },
         {
           "key": "marginLevel",
-          "pct": 89.8,
+          "pct": 90.1,
           "weight": 2.2
         },
         {
@@ -6672,7 +6672,7 @@
         },
         {
           "key": "revGrowthLevel",
-          "pct": 65.1,
+          "pct": 64.8,
           "weight": 0.8
         },
         {
@@ -6761,149 +6761,6 @@
       "rank": 48,
       "rankGrund": null,
       "rankGrundShadow": null,
-      "ticker": "AROC",
-      "score": 64.5,
-      "scoreCycleLegacy": 64.5,
-      "track": "profitable",
-      "lamps": [
-        "peakMargin",
-        "opIncYahooAdjusted"
-      ],
-      "overview": {
-        "kind": "gp",
-        "value": -0.052,
-        "companion": 13.3
-      },
-      "name": "Archrock, Inc.",
-      "country": "United States",
-      "region": "North America",
-      "sector": "Energy",
-      "marketCap": 4860814336,
-      "phase": "established",
-      "mcapBand": "large",
-      "mcapKlasse": "mid",
-      "ipoRecency": "seasoned",
-      "profitTier": "langfristig-profitabel",
-      "ipoYear": 2007,
-      "coverageAxes": "5/5",
-      "coverageWeight": 1,
-      "cohortN": 335,
-      "cohortFallback": false,
-      "scoreBase": 64.6,
-      "scoreShrunk": 64.5,
-      "factors": {
-        "burn": 1,
-        "growth": 1,
-        "cycle": 1,
-        "cycleLegacy": 1
-      },
-      "axisBreakdown": [
-        {
-          "key": "capitalEfficiency",
-          "pct": 65.3,
-          "weight": 2.6
-        },
-        {
-          "key": "marginLevel",
-          "pct": 80.1,
-          "weight": 2.2
-        },
-        {
-          "key": "gpGrowth",
-          "pct": 88.8,
-          "weight": 1.5
-        },
-        {
-          "key": "dilution",
-          "pct": 37.1,
-          "weight": 1.2
-        },
-        {
-          "key": "revGrowthLevel",
-          "pct": 15.2,
-          "weight": 0.8
-        },
-        {
-          "key": "roicStability",
-          "pct": null,
-          "weight": 0
-        }
-      ],
-      "revGrowthYoYPct": -3.0382030698428486,
-      "profitStreak": {
-        "jahre": 5,
-        "basis": "netIncome",
-        "tiefe": 16,
-        "mindestens": false,
-        "letzterVerlust": 2020
-      },
-      "einmalertragPrognose": null,
-      "einmalertragBewertbarkeit": null,
-      "shareDilution": null,
-      "ath": {
-        "distancePct": -41.5,
-        "athDate": "2007-10-11",
-        "monthsAgo": 231,
-        "lastDate": "2026-12-31"
-      },
-      "price12m": {
-        "fromDate": "2025-12-31",
-        "fromClose": 25.3265,
-        "toDate": "2026-12-31",
-        "toClose": 27.72,
-        "changePct": 9.5,
-        "source": "yahoo-price-store"
-      },
-      "fcfMarginPct": 20.3,
-      "fcfMarginSource": "sec-ttm",
-      "fcfMarginPeriodEnd": "2026-09-30",
-      "qPunkte": 5,
-      "qSpanTage": 365,
-      "marketCapCurrency": "USD",
-      "tradingFxRateApplied": 1,
-      "revGrowthBasis": "quarter",
-      "revGrowthPeriodEnd": "2026-09-30",
-      "revGrowthPriorPeriodEnd": "2025-09-30",
-      "revGrowthSourcePeriodEnd": "2026-09-30",
-      "revGrowthSourcePriorPeriodEnd": "2025-09-30",
-      "revAccelerationBasis": {
-        "basis": "year",
-        "quarterComparisons": 1,
-        "newestQuarterStale": false
-      },
-      "overviewPeriod": {
-        "basis": "quarter",
-        "periodEnd": "2026-09-30",
-        "priorPeriodEnd": "2025-09-30",
-        "reason": null
-      },
-      "revGrowthYoYPctLegacy": null,
-      "revGrowthBasisLegacy": null,
-      "revGrowthPeriodEndLegacy": null,
-      "revGrowthPriorPeriodEndLegacy": null,
-      "overviewValueLegacy": null,
-      "overviewPeriodLegacy": null,
-      "g31Hinweis": null,
-      "g31Shadow": {
-        "v1": {
-          "pct": -3.0382030698428486,
-          "basis": "quarter",
-          "periodEnd": "2026-09-30"
-        }
-      },
-      "g31OverviewShadow": {
-        "value": -0.051893786224558536,
-        "period": {
-          "basis": "quarter",
-          "periodEnd": "2026-09-30"
-        }
-      },
-      "newerPeriod": null
-    },
-    {
-      "rank": 49,
-      "rankGrund": null,
-      "rankGrundShadow": null,
       "ticker": "FLOC",
       "score": 64.5,
       "scoreCycleLegacy": 64.5,
@@ -6947,7 +6804,7 @@
         },
         {
           "key": "marginLevel",
-          "pct": 63.8,
+          "pct": 64.1,
           "weight": 2.2
         },
         {
@@ -6957,12 +6814,12 @@
         },
         {
           "key": "dilution",
-          "pct": 14,
+          "pct": 13.9,
           "weight": 1.2
         },
         {
           "key": "revGrowthLevel",
-          "pct": 79.8,
+          "pct": 79.5,
           "weight": 0.8
         },
         {
@@ -7043,6 +6900,149 @@
       "newerPeriod": null
     },
     {
+      "rank": 49,
+      "rankGrund": null,
+      "rankGrundShadow": null,
+      "ticker": "AROC",
+      "score": 64.5,
+      "scoreCycleLegacy": 64.5,
+      "track": "profitable",
+      "lamps": [
+        "peakMargin",
+        "opIncYahooAdjusted"
+      ],
+      "overview": {
+        "kind": "gp",
+        "value": -0.052,
+        "companion": 13.3
+      },
+      "name": "Archrock, Inc.",
+      "country": "United States",
+      "region": "North America",
+      "sector": "Energy",
+      "marketCap": 4860814336,
+      "phase": "established",
+      "mcapBand": "large",
+      "mcapKlasse": "mid",
+      "ipoRecency": "seasoned",
+      "profitTier": "langfristig-profitabel",
+      "ipoYear": 2007,
+      "coverageAxes": "5/5",
+      "coverageWeight": 1,
+      "cohortN": 335,
+      "cohortFallback": false,
+      "scoreBase": 64.6,
+      "scoreShrunk": 64.5,
+      "factors": {
+        "burn": 1,
+        "growth": 1,
+        "cycle": 1,
+        "cycleLegacy": 1
+      },
+      "axisBreakdown": [
+        {
+          "key": "capitalEfficiency",
+          "pct": 65.3,
+          "weight": 2.6
+        },
+        {
+          "key": "marginLevel",
+          "pct": 80.4,
+          "weight": 2.2
+        },
+        {
+          "key": "gpGrowth",
+          "pct": 88.8,
+          "weight": 1.5
+        },
+        {
+          "key": "dilution",
+          "pct": 36.8,
+          "weight": 1.2
+        },
+        {
+          "key": "revGrowthLevel",
+          "pct": 14.9,
+          "weight": 0.8
+        },
+        {
+          "key": "roicStability",
+          "pct": null,
+          "weight": 0
+        }
+      ],
+      "revGrowthYoYPct": -3.0382030698428486,
+      "profitStreak": {
+        "jahre": 5,
+        "basis": "netIncome",
+        "tiefe": 16,
+        "mindestens": false,
+        "letzterVerlust": 2020
+      },
+      "einmalertragPrognose": null,
+      "einmalertragBewertbarkeit": null,
+      "shareDilution": null,
+      "ath": {
+        "distancePct": -41.5,
+        "athDate": "2007-10-11",
+        "monthsAgo": 231,
+        "lastDate": "2026-12-31"
+      },
+      "price12m": {
+        "fromDate": "2025-12-31",
+        "fromClose": 25.3265,
+        "toDate": "2026-12-31",
+        "toClose": 27.72,
+        "changePct": 9.5,
+        "source": "yahoo-price-store"
+      },
+      "fcfMarginPct": 20.3,
+      "fcfMarginSource": "sec-ttm",
+      "fcfMarginPeriodEnd": "2026-09-30",
+      "qPunkte": 5,
+      "qSpanTage": 365,
+      "marketCapCurrency": "USD",
+      "tradingFxRateApplied": 1,
+      "revGrowthBasis": "quarter",
+      "revGrowthPeriodEnd": "2026-09-30",
+      "revGrowthPriorPeriodEnd": "2025-09-30",
+      "revGrowthSourcePeriodEnd": "2026-09-30",
+      "revGrowthSourcePriorPeriodEnd": "2025-09-30",
+      "revAccelerationBasis": {
+        "basis": "year",
+        "quarterComparisons": 1,
+        "newestQuarterStale": false
+      },
+      "overviewPeriod": {
+        "basis": "quarter",
+        "periodEnd": "2026-09-30",
+        "priorPeriodEnd": "2025-09-30",
+        "reason": null
+      },
+      "revGrowthYoYPctLegacy": null,
+      "revGrowthBasisLegacy": null,
+      "revGrowthPeriodEndLegacy": null,
+      "revGrowthPriorPeriodEndLegacy": null,
+      "overviewValueLegacy": null,
+      "overviewPeriodLegacy": null,
+      "g31Hinweis": null,
+      "g31Shadow": {
+        "v1": {
+          "pct": -3.0382030698428486,
+          "basis": "quarter",
+          "periodEnd": "2026-09-30"
+        }
+      },
+      "g31OverviewShadow": {
+        "value": -0.051893786224558536,
+        "period": {
+          "basis": "quarter",
+          "periodEnd": "2026-09-30"
+        }
+      },
+      "newerPeriod": null
+    },
+    {
       "rank": 50,
       "rankGrund": null,
       "rankGrundShadow": null,
@@ -7089,7 +7089,7 @@
         },
         {
           "key": "marginLevel",
-          "pct": 91.7,
+          "pct": 92,
           "weight": 2.2
         },
         {
@@ -7104,7 +7104,7 @@
         },
         {
           "key": "revGrowthLevel",
-          "pct": 36.5,
+          "pct": 36.2,
           "weight": 0.8
         },
         {
@@ -7231,7 +7231,7 @@
         },
         {
           "key": "marginLevel",
-          "pct": 54.1,
+          "pct": 54.4,
           "weight": 2.2
         },
         {
@@ -7246,7 +7246,7 @@
         },
         {
           "key": "revGrowthLevel",
-          "pct": 49.7,
+          "pct": 49.4,
           "weight": 0.8
         },
         {
@@ -7332,190 +7332,6 @@
       "rank": 52,
       "rankGrund": null,
       "rankGrundShadow": null,
-      "ticker": "0883.HK",
-      "score": 64,
-      "scoreCycleLegacy": 64,
-      "track": "profitable",
-      "lamps": [
-        "opIncYahooAdjusted"
-      ],
-      "overview": {
-        "kind": "gp",
-        "value": -0.065,
-        "companion": 17.5
-      },
-      "name": "CNOOC Limited",
-      "country": "Hong Kong",
-      "region": "Asia",
-      "sector": "Energy",
-      "marketCap": 140832369624.129,
-      "phase": "established",
-      "mcapBand": "mega",
-      "mcapKlasse": "large",
-      "ipoRecency": "seasoned",
-      "profitTier": "langfristig-profitabel",
-      "ipoYear": 2004,
-      "coverageAxes": "4/5",
-      "coverageWeight": 0.86,
-      "cohortN": 335,
-      "cohortFallback": false,
-      "scoreBase": 66.2,
-      "scoreShrunk": 64,
-      "factors": {
-        "burn": 1,
-        "growth": 1,
-        "cycle": 1,
-        "cycleLegacy": 1
-      },
-      "axisBreakdown": [
-        {
-          "key": "capitalEfficiency",
-          "pct": 72.6,
-          "weight": 2.6
-        },
-        {
-          "key": "marginLevel",
-          "pct": 92.3,
-          "weight": 2.2
-        },
-        {
-          "key": "gpGrowth",
-          "pct": 45.7,
-          "weight": 1.5
-        },
-        {
-          "key": "dilution",
-          "pct": null,
-          "weight": 1.2
-        },
-        {
-          "key": "revGrowthLevel",
-          "pct": 12.5,
-          "weight": 0.8
-        },
-        {
-          "key": "roicStability",
-          "pct": null,
-          "weight": 0
-        }
-      ],
-      "revGrowthYoYPct": -5.299805472454611,
-      "profitStreak": null,
-      "einmalertragPrognose": null,
-      "einmalertragBewertbarkeit": null,
-      "shareDilution": null,
-      "ath": {
-        "distancePct": -25.3,
-        "athDate": "2026-03-23",
-        "monthsAgo": 9,
-        "lastDate": "2026-12-31"
-      },
-      "price12m": {
-        "fromDate": "2025-12-31",
-        "fromClose": 20.0641,
-        "toDate": "2026-12-31",
-        "toClose": 22.3,
-        "changePct": 11.1,
-        "source": "yahoo-price-store"
-      },
-      "fcfMarginPct": 29.7,
-      "fcfMarginSource": "yahoo-fts-ttm",
-      "fcfMarginPeriodEnd": "2026-06-30",
-      "qPunkte": 4,
-      "qSpanTage": 273,
-      "financialDataReasons": [
-        "Börsenwert als Summe der Aktienklassen, jede zu ihrem eigenen Schlusskurs vom 31.12.2026 und zum Devisenkurs desselben Tages: 2.990 Mio. A-Aktien zu 31,78 CNY plus 44.540 Mio. H-Aktien zu 22,3 HKD (Aktienzahlen ohne eigene Aktien laut Firma vom 30.09.2026)."
-      ],
-      "marketCapCurrency": "USD",
-      "tradingFxRateApplied": 0.12750061,
-      "revGrowthBasis": "year",
-      "revGrowthPeriodEnd": "2025-12-31",
-      "revGrowthPriorPeriodEnd": "2024-12-31",
-      "revGrowthSourcePeriodEnd": "2025-12-31",
-      "revGrowthSourcePriorPeriodEnd": "2024-12-31",
-      "revAccelerationBasis": {
-        "basis": "year",
-        "quarterComparisons": 0,
-        "newestQuarterStale": false
-      },
-      "marketCapClassesShadow": {
-        "value": 140554992046.5841,
-        "status": "ok",
-        "reason": null,
-        "classes": [
-          {
-            "ticker": "600938.SS",
-            "class": "Festland",
-            "shares": 2990000000,
-            "sharesField": "meta.sharesOutstanding",
-            "sharesAsOf": "2026-12-05T15:59:07.758Z",
-            "price": 31.779999999999998,
-            "currency": "CNY",
-            "priceAsOf": "2027-01-01T15:59:17.877Z",
-            "usdPerUnit": 0.15003751,
-            "fxSource": "fx-rates.json @ 2027-01-01T15:39:32.554Z",
-            "valueUsd": 14256894282.722002
-          },
-          {
-            "ticker": "0883.HK",
-            "class": "Hongkong Ordinary",
-            "shares": 44539953984,
-            "sharesField": "meta.sharesOutstanding",
-            "sharesAsOf": "2027-01-01T10:29:53.616Z",
-            "price": 22.24,
-            "currency": "HKD",
-            "priceAsOf": "2027-01-01T16:00:37.826Z",
-            "usdPerUnit": 0.12750061,
-            "fxSource": "fx-rates.json @ 2027-01-01T15:39:32.554Z",
-            "valueUsd": 126298097763.8621
-          }
-        ]
-      },
-      "marketCapClassesDeviationPct": 0.19734452224433596,
-      "overviewPeriod": {
-        "basis": "year",
-        "periodEnd": "2025-12-31",
-        "priorPeriodEnd": "2024-12-31",
-        "reason": null
-      },
-      "revGrowthYoYPctLegacy": null,
-      "revGrowthBasisLegacy": null,
-      "revGrowthPeriodEndLegacy": null,
-      "revGrowthPriorPeriodEndLegacy": null,
-      "overviewValueLegacy": null,
-      "overviewPeriodLegacy": null,
-      "g31Hinweis": {
-        "code": "neuerer-bericht",
-        "reason": "Die Firma hat laut Yahoo schon Zahlen bis 30.09.2026 veröffentlicht. Für diesen Zeitraum fehlt in den Daten ein geprüfter Vorjahresvergleich des Umsatzes, deshalb zeigt das Board weiter das Geschäftsjahr bis 31.12.2025."
-      },
-      "g31Shadow": {
-        "v1": {
-          "pct": -5.299805472454611,
-          "basis": "year",
-          "periodEnd": "2025-12-31"
-        }
-      },
-      "g31OverviewShadow": {
-        "value": -0.06540713848550594,
-        "period": {
-          "basis": "year",
-          "periodEnd": "2025-12-31"
-        }
-      },
-      "newerPeriod": {
-        "end": "2026-09-30",
-        "evidence": "quarter",
-        "fields": {
-          "revGrowth": "vorjahr-fehlt",
-          "grossProfit": "vorjahr-fehlt"
-        },
-        "hint": "Neuerer Zeitraum veröffentlicht (bis 30.09.2026), hier noch nicht verwendet: Umsatzwachstum und Bruttogewinn-Wachstum, weil das Vorjahresquartal in den Anbieterdaten fehlt."
-      }
-    },
-    {
-      "rank": 53,
-      "rankGrund": null,
-      "rankGrundShadow": null,
       "ticker": "TNZ.TO",
       "score": 64,
       "scoreCycleLegacy": 64,
@@ -7532,7 +7348,7 @@
       "overview": {
         "kind": "gp",
         "value": 2.536,
-        "companion": 292
+        "companion": 291.9
       },
       "name": "Tenaz Energy Corp.",
       "country": "Canada",
@@ -7549,7 +7365,7 @@
       "coverageWeight": 1,
       "cohortN": 335,
       "cohortFallback": false,
-      "scoreBase": 64,
+      "scoreBase": 64.1,
       "scoreShrunk": 64,
       "factors": {
         "burn": 1,
@@ -7565,7 +7381,7 @@
         },
         {
           "key": "marginLevel",
-          "pct": 88.6,
+          "pct": 88.9,
           "weight": 2.2
         },
         {
@@ -7575,7 +7391,7 @@
         },
         {
           "key": "dilution",
-          "pct": 91.7,
+          "pct": 91.8,
           "weight": 1.2
         },
         {
@@ -7655,6 +7471,190 @@
       "newerPeriod": null
     },
     {
+      "rank": 53,
+      "rankGrund": null,
+      "rankGrundShadow": null,
+      "ticker": "0883.HK",
+      "score": 64,
+      "scoreCycleLegacy": 64,
+      "track": "profitable",
+      "lamps": [
+        "opIncYahooAdjusted"
+      ],
+      "overview": {
+        "kind": "gp",
+        "value": -0.065,
+        "companion": 17.5
+      },
+      "name": "CNOOC Limited",
+      "country": "Hong Kong",
+      "region": "Asia",
+      "sector": "Energy",
+      "marketCap": 140832369624.129,
+      "phase": "established",
+      "mcapBand": "mega",
+      "mcapKlasse": "large",
+      "ipoRecency": "seasoned",
+      "profitTier": "langfristig-profitabel",
+      "ipoYear": 2004,
+      "coverageAxes": "4/5",
+      "coverageWeight": 0.86,
+      "cohortN": 335,
+      "cohortFallback": false,
+      "scoreBase": 66.2,
+      "scoreShrunk": 64,
+      "factors": {
+        "burn": 1,
+        "growth": 1,
+        "cycle": 1,
+        "cycleLegacy": 1
+      },
+      "axisBreakdown": [
+        {
+          "key": "capitalEfficiency",
+          "pct": 72.6,
+          "weight": 2.6
+        },
+        {
+          "key": "marginLevel",
+          "pct": 92.6,
+          "weight": 2.2
+        },
+        {
+          "key": "gpGrowth",
+          "pct": 45.4,
+          "weight": 1.5
+        },
+        {
+          "key": "dilution",
+          "pct": null,
+          "weight": 1.2
+        },
+        {
+          "key": "revGrowthLevel",
+          "pct": 12.2,
+          "weight": 0.8
+        },
+        {
+          "key": "roicStability",
+          "pct": null,
+          "weight": 0
+        }
+      ],
+      "revGrowthYoYPct": -5.299805472454611,
+      "profitStreak": null,
+      "einmalertragPrognose": null,
+      "einmalertragBewertbarkeit": null,
+      "shareDilution": null,
+      "ath": {
+        "distancePct": -25.3,
+        "athDate": "2026-03-23",
+        "monthsAgo": 9,
+        "lastDate": "2026-12-31"
+      },
+      "price12m": {
+        "fromDate": "2025-12-31",
+        "fromClose": 20.0641,
+        "toDate": "2026-12-31",
+        "toClose": 22.3,
+        "changePct": 11.1,
+        "source": "yahoo-price-store"
+      },
+      "fcfMarginPct": 29.7,
+      "fcfMarginSource": "yahoo-fts-ttm",
+      "fcfMarginPeriodEnd": "2026-06-30",
+      "qPunkte": 4,
+      "qSpanTage": 273,
+      "financialDataReasons": [
+        "Börsenwert als Summe der Aktienklassen, jede zu ihrem eigenen Schlusskurs vom 31.12.2026 und zum Devisenkurs desselben Tages: 2.990 Mio. A-Aktien zu 31,78 CNY plus 44.540 Mio. H-Aktien zu 22,3 HKD (Aktienzahlen ohne eigene Aktien laut Firma vom 30.09.2026)."
+      ],
+      "marketCapCurrency": "USD",
+      "tradingFxRateApplied": 0.12750061,
+      "revGrowthBasis": "year",
+      "revGrowthPeriodEnd": "2025-12-31",
+      "revGrowthPriorPeriodEnd": "2024-12-31",
+      "revGrowthSourcePeriodEnd": "2025-12-31",
+      "revGrowthSourcePriorPeriodEnd": "2024-12-31",
+      "revAccelerationBasis": {
+        "basis": "year",
+        "quarterComparisons": 0,
+        "newestQuarterStale": false
+      },
+      "marketCapClassesShadow": {
+        "value": 140554992046.5841,
+        "status": "ok",
+        "reason": null,
+        "classes": [
+          {
+            "ticker": "600938.SS",
+            "class": "Festland",
+            "shares": 2990000000,
+            "sharesField": "meta.sharesOutstanding",
+            "sharesAsOf": "2026-12-05T15:59:07.758Z",
+            "price": 31.779999999999998,
+            "currency": "CNY",
+            "priceAsOf": "2027-01-02T09:58:26.784Z",
+            "usdPerUnit": 0.15003751,
+            "fxSource": "fx-rates.json @ 2027-01-02T09:34:00.494Z",
+            "valueUsd": 14256894282.722002
+          },
+          {
+            "ticker": "0883.HK",
+            "class": "Hongkong Ordinary",
+            "shares": 44539953984,
+            "sharesField": "meta.sharesOutstanding",
+            "sharesAsOf": "2027-01-01T10:29:53.616Z",
+            "price": 22.24,
+            "currency": "HKD",
+            "priceAsOf": "2027-01-02T09:58:04.019Z",
+            "usdPerUnit": 0.12750061,
+            "fxSource": "fx-rates.json @ 2027-01-02T09:34:00.494Z",
+            "valueUsd": 126298097763.8621
+          }
+        ]
+      },
+      "marketCapClassesDeviationPct": 0.19734452224433596,
+      "overviewPeriod": {
+        "basis": "year",
+        "periodEnd": "2025-12-31",
+        "priorPeriodEnd": "2024-12-31",
+        "reason": null
+      },
+      "revGrowthYoYPctLegacy": null,
+      "revGrowthBasisLegacy": null,
+      "revGrowthPeriodEndLegacy": null,
+      "revGrowthPriorPeriodEndLegacy": null,
+      "overviewValueLegacy": null,
+      "overviewPeriodLegacy": null,
+      "g31Hinweis": {
+        "code": "neuerer-bericht",
+        "reason": "Die Firma hat laut Yahoo schon Zahlen bis 30.09.2026 veröffentlicht. Für diesen Zeitraum fehlt in den Daten ein geprüfter Vorjahresvergleich des Umsatzes, deshalb zeigt das Board weiter das Geschäftsjahr bis 31.12.2025."
+      },
+      "g31Shadow": {
+        "v1": {
+          "pct": -5.299805472454611,
+          "basis": "year",
+          "periodEnd": "2025-12-31"
+        }
+      },
+      "g31OverviewShadow": {
+        "value": -0.06540713848550594,
+        "period": {
+          "basis": "year",
+          "periodEnd": "2025-12-31"
+        }
+      },
+      "newerPeriod": {
+        "end": "2026-09-30",
+        "evidence": "quarter",
+        "fields": {
+          "revGrowth": "vorjahr-fehlt",
+          "grossProfit": "vorjahr-fehlt"
+        },
+        "hint": "Neuerer Zeitraum veröffentlicht (bis 30.09.2026), hier noch nicht verwendet: Umsatzwachstum und Bruttogewinn-Wachstum, weil das Vorjahresquartal in den Anbieterdaten fehlt."
+      }
+    },
+    {
       "rank": 54,
       "rankGrund": null,
       "rankGrundShadow": null,
@@ -7687,7 +7687,7 @@
       "coverageWeight": 1,
       "cohortN": 335,
       "cohortFallback": false,
-      "scoreBase": 63.9,
+      "scoreBase": 64,
       "scoreShrunk": 63.9,
       "factors": {
         "burn": 1,
@@ -7703,7 +7703,7 @@
         },
         {
           "key": "marginLevel",
-          "pct": 77,
+          "pct": 77.3,
           "weight": 2.2
         },
         {
@@ -7713,12 +7713,12 @@
         },
         {
           "key": "dilution",
-          "pct": 39.2,
+          "pct": 38.9,
           "weight": 1.2
         },
         {
           "key": "revGrowthLevel",
-          "pct": 9.4,
+          "pct": 9.1,
           "weight": 0.8
         },
         {
@@ -7818,7 +7818,7 @@
       "country": "South Africa",
       "region": "Africa",
       "sector": "Energy",
-      "marketCap": 2674941518.132789,
+      "marketCap": 2672821023.974449,
       "phase": "established",
       "mcapBand": "mid",
       "mcapKlasse": "mid",
@@ -7850,17 +7850,17 @@
         },
         {
           "key": "gpGrowth",
-          "pct": 66,
+          "pct": 65.7,
           "weight": 1.5
         },
         {
           "key": "dilution",
-          "pct": 60.8,
+          "pct": 61.1,
           "weight": 1.2
         },
         {
           "key": "revGrowthLevel",
-          "pct": 21.7,
+          "pct": 21.4,
           "weight": 0.8
         },
         {
@@ -7894,7 +7894,7 @@
       "qPunkte": 0,
       "qSpanTage": null,
       "marketCapCurrency": "USD",
-      "tradingFxRateApplied": 0.0005547696399999999,
+      "tradingFxRateApplied": 0.0005543298599999999,
       "revGrowthBasis": "year",
       "revGrowthPeriodEnd": "2025-12-31",
       "revGrowthPriorPeriodEnd": "2024-12-31",
@@ -7950,8 +7950,8 @@
       "rankGrund": null,
       "rankGrundShadow": null,
       "ticker": "LIPIGAS.SN",
-      "score": 63.6,
-      "scoreCycleLegacy": 63.6,
+      "score": 63.7,
+      "scoreCycleLegacy": 63.7,
       "track": "profitable",
       "lamps": [
         "peakMargin",
@@ -7977,8 +7977,8 @@
       "coverageWeight": 0.86,
       "cohortN": 335,
       "cohortFallback": false,
-      "scoreBase": 65.8,
-      "scoreShrunk": 63.6,
+      "scoreBase": 65.9,
+      "scoreShrunk": 63.7,
       "factors": {
         "burn": 1,
         "growth": 1,
@@ -7993,7 +7993,7 @@
         },
         {
           "key": "marginLevel",
-          "pct": 59.7,
+          "pct": 60,
           "weight": 2.2
         },
         {
@@ -8008,7 +8008,7 @@
         },
         {
           "key": "revGrowthLevel",
-          "pct": 25.1,
+          "pct": 24.8,
           "weight": 0.8
         },
         {
@@ -8023,8 +8023,8 @@
       "einmalertragBewertbarkeit": null,
       "shareDilution": null,
       "ath": {
-        "distancePct": -1.1,
-        "athDate": "2026-12-22",
+        "distancePct": -2.3,
+        "athDate": "2026-12-24",
         "monthsAgo": 0,
         "lastDate": "2026-12-30"
       },
@@ -8032,8 +8032,8 @@
         "fromDate": "2025-12-30",
         "fromClose": 7769.3,
         "toDate": "2026-12-30",
-        "toClose": 10300,
-        "changePct": 32.6,
+        "toClose": 10355,
+        "changePct": 33.3,
         "source": "yahoo-price-store"
       },
       "fcfMarginReason": "none",
@@ -8096,8 +8096,8 @@
       "rankGrund": null,
       "rankGrundShadow": null,
       "ticker": "GEMS.JK",
-      "score": 63.6,
-      "scoreCycleLegacy": 63.6,
+      "score": 63.7,
+      "scoreCycleLegacy": 63.7,
       "track": "profitable",
       "lamps": [
         "arDivergence",
@@ -8123,8 +8123,8 @@
       "coverageWeight": 0.86,
       "cohortN": 335,
       "cohortFallback": false,
-      "scoreBase": 65.8,
-      "scoreShrunk": 63.6,
+      "scoreBase": 65.9,
+      "scoreShrunk": 63.7,
       "factors": {
         "burn": 1,
         "growth": 1,
@@ -8139,7 +8139,7 @@
         },
         {
           "key": "marginLevel",
-          "pct": 54.4,
+          "pct": 54.7,
           "weight": 2.2
         },
         {
@@ -8258,7 +8258,7 @@
       "country": "India",
       "region": "Asia",
       "sector": "Energy",
-      "marketCap": 1823609239.7605355,
+      "marketCap": 1823706827.4059184,
       "phase": "established",
       "mcapBand": "small",
       "mcapKlasse": "small",
@@ -8269,7 +8269,7 @@
       "coverageWeight": 0.41,
       "cohortN": 335,
       "cohortFallback": false,
-      "scoreBase": 81.6,
+      "scoreBase": 81.5,
       "scoreShrunk": 63.6,
       "factors": {
         "burn": 1,
@@ -8300,7 +8300,7 @@
         },
         {
           "key": "revGrowthLevel",
-          "pct": 33.1,
+          "pct": 32.8,
           "weight": 0.8
         },
         {
@@ -8349,7 +8349,7 @@
         "Jahresbruttogewinn fehlt: Chennai Petroleum druckt keine Bruttogewinnzeile. Der Anbieterwert für das Geschäftsjahr bis 31.03.2026 (6.366,20 Crore INR) steht auf der Umsatzbasis ohne Verbrauchsteuer (Excise duty), der gezeigte Umsatz ist die gemeldete Zeile mit Verbrauchsteuer; eine Bruttomarge aus beiden wäre falsch. Geprüft am 07.11.2026."
       ],
       "marketCapCurrency": "USD",
-      "tradingFxRateApplied": 0.010688899,
+      "tradingFxRateApplied": 0.010689471,
       "revGrowthBasis": "quarter",
       "revGrowthPeriodEnd": "2026-09-30",
       "revGrowthPriorPeriodEnd": "2025-09-30",
@@ -8539,145 +8539,9 @@
       "rank": 60,
       "rankGrund": null,
       "rankGrundShadow": null,
-      "ticker": "CEU.TO",
+      "ticker": "EQNR.OL",
       "score": 63.3,
       "scoreCycleLegacy": 63.3,
-      "track": "profitable",
-      "lamps": [
-        "opIncYahooAdjusted"
-      ],
-      "overview": {
-        "kind": "gp",
-        "value": 0.3,
-        "companion": 65
-      },
-      "name": "CES Energy Solutions Corp.",
-      "country": "Canada",
-      "region": "North America",
-      "sector": "Energy",
-      "marketCap": 2823674766.1658626,
-      "phase": "established",
-      "mcapBand": "mid",
-      "mcapKlasse": "mid",
-      "ipoRecency": "seasoned",
-      "profitTier": "langfristig-profitabel",
-      "ipoYear": 2006,
-      "coverageAxes": "5/5",
-      "coverageWeight": 1,
-      "cohortN": 335,
-      "cohortFallback": false,
-      "scoreBase": 63.4,
-      "scoreShrunk": 63.3,
-      "factors": {
-        "burn": 1,
-        "growth": 1,
-        "cycle": 1,
-        "cycleLegacy": 1
-      },
-      "axisBreakdown": [
-        {
-          "key": "capitalEfficiency",
-          "pct": 90.8,
-          "weight": 2.6
-        },
-        {
-          "key": "marginLevel",
-          "pct": 40,
-          "weight": 2.2
-        },
-        {
-          "key": "gpGrowth",
-          "pct": 55.5,
-          "weight": 1.5
-        },
-        {
-          "key": "dilution",
-          "pct": 62.2,
-          "weight": 1.2
-        },
-        {
-          "key": "revGrowthLevel",
-          "pct": 54.9,
-          "weight": 0.8
-        },
-        {
-          "key": "roicStability",
-          "pct": null,
-          "weight": 0
-        }
-      ],
-      "revGrowthYoYPct": 25.92996705823456,
-      "profitStreak": null,
-      "einmalertragPrognose": null,
-      "einmalertragBewertbarkeit": null,
-      "shareDilution": null,
-      "ath": {
-        "distancePct": -8.6,
-        "athDate": "2026-11-13",
-        "monthsAgo": 2,
-        "lastDate": "2026-12-31"
-      },
-      "price12m": {
-        "fromDate": "2025-12-31",
-        "fromClose": 12.1219,
-        "toDate": "2026-12-31",
-        "toClose": 19.68,
-        "changePct": 62.4,
-        "source": "yahoo-price-store"
-      },
-      "fcfMarginPct": 5.4,
-      "fcfMarginSource": "yahoo-fts-ttm",
-      "fcfMarginPeriodEnd": "2026-09-30",
-      "qPunkte": 5,
-      "qSpanTage": 365,
-      "marketCapCurrency": "USD",
-      "tradingFxRateApplied": 0.6913717,
-      "revGrowthBasis": "quarter",
-      "revGrowthPeriodEnd": "2026-09-30",
-      "revGrowthPriorPeriodEnd": "2025-09-30",
-      "revGrowthSourcePeriodEnd": "2026-09-30",
-      "revGrowthSourcePriorPeriodEnd": "2025-09-30",
-      "revAccelerationBasis": {
-        "basis": "year",
-        "quarterComparisons": 1,
-        "newestQuarterStale": false
-      },
-      "overviewPeriod": {
-        "basis": "quarter",
-        "periodEnd": "2026-09-30",
-        "priorPeriodEnd": "2025-09-30",
-        "reason": null
-      },
-      "revGrowthYoYPctLegacy": null,
-      "revGrowthBasisLegacy": null,
-      "revGrowthPeriodEndLegacy": null,
-      "revGrowthPriorPeriodEndLegacy": null,
-      "overviewValueLegacy": null,
-      "overviewPeriodLegacy": null,
-      "g31Hinweis": null,
-      "g31Shadow": {
-        "v1": {
-          "pct": 25.92996705823456,
-          "basis": "quarter",
-          "periodEnd": "2026-09-30"
-        }
-      },
-      "g31OverviewShadow": {
-        "value": 0.30022658610271913,
-        "period": {
-          "basis": "quarter",
-          "periodEnd": "2026-09-30"
-        }
-      },
-      "newerPeriod": null
-    },
-    {
-      "rank": 61,
-      "rankGrund": null,
-      "rankGrundShadow": null,
-      "ticker": "EQNR.OL",
-      "score": 63.2,
-      "scoreCycleLegacy": 63.2,
       "track": "profitable",
       "lamps": [
         "opIncYahooAdjusted"
@@ -8703,7 +8567,7 @@
       "cohortN": 335,
       "cohortFallback": false,
       "scoreBase": 65.4,
-      "scoreShrunk": 63.2,
+      "scoreShrunk": 63.3,
       "factors": {
         "burn": 1,
         "growth": 1,
@@ -8718,7 +8582,7 @@
         },
         {
           "key": "marginLevel",
-          "pct": 64.7,
+          "pct": 65,
           "weight": 2.2
         },
         {
@@ -8733,7 +8597,7 @@
         },
         {
           "key": "revGrowthLevel",
-          "pct": 56.2,
+          "pct": 55.8,
           "weight": 0.8
         },
         {
@@ -8808,12 +8672,148 @@
       "newerPeriod": null
     },
     {
+      "rank": 61,
+      "rankGrund": null,
+      "rankGrundShadow": null,
+      "ticker": "CEU.TO",
+      "score": 63.3,
+      "scoreCycleLegacy": 63.3,
+      "track": "profitable",
+      "lamps": [
+        "opIncYahooAdjusted"
+      ],
+      "overview": {
+        "kind": "gp",
+        "value": 0.3,
+        "companion": 65
+      },
+      "name": "CES Energy Solutions Corp.",
+      "country": "Canada",
+      "region": "North America",
+      "sector": "Energy",
+      "marketCap": 2823674766.1658626,
+      "phase": "established",
+      "mcapBand": "mid",
+      "mcapKlasse": "mid",
+      "ipoRecency": "seasoned",
+      "profitTier": "langfristig-profitabel",
+      "ipoYear": 2006,
+      "coverageAxes": "5/5",
+      "coverageWeight": 1,
+      "cohortN": 335,
+      "cohortFallback": false,
+      "scoreBase": 63.4,
+      "scoreShrunk": 63.3,
+      "factors": {
+        "burn": 1,
+        "growth": 1,
+        "cycle": 1,
+        "cycleLegacy": 1
+      },
+      "axisBreakdown": [
+        {
+          "key": "capitalEfficiency",
+          "pct": 90.8,
+          "weight": 2.6
+        },
+        {
+          "key": "marginLevel",
+          "pct": 40.3,
+          "weight": 2.2
+        },
+        {
+          "key": "gpGrowth",
+          "pct": 55.2,
+          "weight": 1.5
+        },
+        {
+          "key": "dilution",
+          "pct": 62.5,
+          "weight": 1.2
+        },
+        {
+          "key": "revGrowthLevel",
+          "pct": 54.6,
+          "weight": 0.8
+        },
+        {
+          "key": "roicStability",
+          "pct": null,
+          "weight": 0
+        }
+      ],
+      "revGrowthYoYPct": 25.92996705823456,
+      "profitStreak": null,
+      "einmalertragPrognose": null,
+      "einmalertragBewertbarkeit": null,
+      "shareDilution": null,
+      "ath": {
+        "distancePct": -8.6,
+        "athDate": "2026-11-13",
+        "monthsAgo": 2,
+        "lastDate": "2026-12-31"
+      },
+      "price12m": {
+        "fromDate": "2025-12-31",
+        "fromClose": 12.1219,
+        "toDate": "2026-12-31",
+        "toClose": 19.68,
+        "changePct": 62.4,
+        "source": "yahoo-price-store"
+      },
+      "fcfMarginPct": 5.4,
+      "fcfMarginSource": "yahoo-fts-ttm",
+      "fcfMarginPeriodEnd": "2026-09-30",
+      "qPunkte": 5,
+      "qSpanTage": 365,
+      "marketCapCurrency": "USD",
+      "tradingFxRateApplied": 0.6913717,
+      "revGrowthBasis": "quarter",
+      "revGrowthPeriodEnd": "2026-09-30",
+      "revGrowthPriorPeriodEnd": "2025-09-30",
+      "revGrowthSourcePeriodEnd": "2026-09-30",
+      "revGrowthSourcePriorPeriodEnd": "2025-09-30",
+      "revAccelerationBasis": {
+        "basis": "year",
+        "quarterComparisons": 1,
+        "newestQuarterStale": false
+      },
+      "overviewPeriod": {
+        "basis": "quarter",
+        "periodEnd": "2026-09-30",
+        "priorPeriodEnd": "2025-09-30",
+        "reason": null
+      },
+      "revGrowthYoYPctLegacy": null,
+      "revGrowthBasisLegacy": null,
+      "revGrowthPeriodEndLegacy": null,
+      "revGrowthPriorPeriodEndLegacy": null,
+      "overviewValueLegacy": null,
+      "overviewPeriodLegacy": null,
+      "g31Hinweis": null,
+      "g31Shadow": {
+        "v1": {
+          "pct": 25.92996705823456,
+          "basis": "quarter",
+          "periodEnd": "2026-09-30"
+        }
+      },
+      "g31OverviewShadow": {
+        "value": 0.30022658610271913,
+        "period": {
+          "basis": "quarter",
+          "periodEnd": "2026-09-30"
+        }
+      },
+      "newerPeriod": null
+    },
+    {
       "rank": 62,
       "rankGrund": null,
       "rankGrundShadow": null,
       "ticker": "CVI",
-      "score": 63.1,
-      "scoreCycleLegacy": 63.1,
+      "score": 63.2,
+      "scoreCycleLegacy": 63.2,
       "track": "profitable",
       "lamps": [
         "burning",
@@ -8844,7 +8844,7 @@
       "cohortN": 335,
       "cohortFallback": false,
       "scoreBase": 63.2,
-      "scoreShrunk": 63.1,
+      "scoreShrunk": 63.2,
       "factors": {
         "burn": 1,
         "growth": 1,
@@ -8869,7 +8869,7 @@
         },
         {
           "key": "dilution",
-          "pct": 57.9,
+          "pct": 58.2,
           "weight": 1.2
         },
         {
@@ -8957,8 +8957,8 @@
       "rankGrund": null,
       "rankGrundShadow": null,
       "ticker": "WES",
-      "score": 63.1,
-      "scoreCycleLegacy": 63.1,
+      "score": 63,
+      "scoreCycleLegacy": 63,
       "track": "profitable",
       "lamps": [
         "opIncYahooAdjusted"
@@ -8984,7 +8984,7 @@
       "cohortN": 335,
       "cohortFallback": false,
       "scoreBase": 63.1,
-      "scoreShrunk": 63.1,
+      "scoreShrunk": 63,
       "factors": {
         "burn": 1,
         "growth": 1,
@@ -9009,12 +9009,12 @@
         },
         {
           "key": "dilution",
-          "pct": 24.8,
+          "pct": 24.6,
           "weight": 1.2
         },
         {
           "key": "revGrowthLevel",
-          "pct": 54,
+          "pct": 53.7,
           "weight": 0.8
         },
         {
@@ -9115,7 +9115,7 @@
       "country": "India",
       "region": "Asia",
       "sector": "Energy",
-      "marketCap": 21871276155.100464,
+      "marketCap": 21872446562.825405,
       "phase": "established",
       "mcapBand": "mega",
       "mcapKlasse": "large",
@@ -9157,7 +9157,7 @@
         },
         {
           "key": "revGrowthLevel",
-          "pct": 69.7,
+          "pct": 69.4,
           "weight": 0.8
         },
         {
@@ -9191,7 +9191,7 @@
       "qPunkte": 5,
       "qSpanTage": 457,
       "marketCapCurrency": "USD",
-      "tradingFxRateApplied": 0.010688899,
+      "tradingFxRateApplied": 0.010689471,
       "revGrowthBasis": "quarter",
       "revGrowthPeriodEnd": "2026-06-30",
       "revGrowthPriorPeriodEnd": "2025-06-30",
@@ -9247,8 +9247,8 @@
       "rankGrund": null,
       "rankGrundShadow": null,
       "ticker": "OKE",
-      "score": 62.7,
-      "scoreCycleLegacy": 62.7,
+      "score": 62.8,
+      "scoreCycleLegacy": 62.8,
       "track": "profitable",
       "lamps": [
         "opIncYahooAdjusted"
@@ -9274,7 +9274,7 @@
       "cohortN": 335,
       "cohortFallback": false,
       "scoreBase": 64.8,
-      "scoreShrunk": 62.7,
+      "scoreShrunk": 62.8,
       "factors": {
         "burn": 1,
         "growth": 1,
@@ -9289,7 +9289,7 @@
         },
         {
           "key": "marginLevel",
-          "pct": 43.7,
+          "pct": 44,
           "weight": 2.2
         },
         {
@@ -9304,7 +9304,7 @@
         },
         {
           "key": "revGrowthLevel",
-          "pct": 78.3,
+          "pct": 78,
           "weight": 0.8
         },
         {
@@ -9415,7 +9415,7 @@
       "coverageWeight": 1,
       "cohortN": 335,
       "cohortFallback": false,
-      "scoreBase": 62.7,
+      "scoreBase": 62.8,
       "scoreShrunk": 62.7,
       "factors": {
         "burn": 1,
@@ -9431,7 +9431,7 @@
         },
         {
           "key": "marginLevel",
-          "pct": 78.5,
+          "pct": 78.8,
           "weight": 2.2
         },
         {
@@ -9574,7 +9574,7 @@
         },
         {
           "key": "marginLevel",
-          "pct": 84.2,
+          "pct": 84.5,
           "weight": 2.2
         },
         {
@@ -9589,7 +9589,7 @@
         },
         {
           "key": "revGrowthLevel",
-          "pct": 31.2,
+          "pct": 30.9,
           "weight": 0.8
         },
         {
@@ -9673,147 +9673,9 @@
       "rank": 68,
       "rankGrund": null,
       "rankGrundShadow": null,
-      "ticker": "OVV",
+      "ticker": "ESENTIA/II.MX",
       "score": 62,
       "scoreCycleLegacy": 62,
-      "track": "profitable",
-      "lamps": [
-        "opIncYahooAdjusted"
-      ],
-      "overview": {
-        "kind": "gp",
-        "value": 0.418,
-        "companion": 84
-      },
-      "name": "Ovintiv Inc.",
-      "country": "United States",
-      "region": "North America",
-      "sector": "Energy",
-      "marketCap": 15657619456,
-      "phase": "established",
-      "mcapBand": "mega",
-      "mcapKlasse": "large",
-      "ipoRecency": "mature",
-      "profitTier": "langfristig-profitabel",
-      "ipoYear": 2001,
-      "coverageAxes": "3/5",
-      "coverageWeight": 0.59,
-      "cohortN": 335,
-      "cohortFallback": false,
-      "scoreBase": 69.5,
-      "scoreShrunk": 62,
-      "factors": {
-        "burn": 1,
-        "growth": 1,
-        "cycle": 1,
-        "cycleLegacy": 1
-      },
-      "axisBreakdown": [
-        {
-          "key": "capitalEfficiency",
-          "pct": 85.9,
-          "weight": 2.6
-        },
-        {
-          "key": "marginLevel",
-          "pct": null,
-          "weight": 2.2
-        },
-        {
-          "key": "gpGrowth",
-          "pct": 48.8,
-          "weight": 1.5
-        },
-        {
-          "key": "dilution",
-          "pct": null,
-          "weight": 1.2
-        },
-        {
-          "key": "revGrowthLevel",
-          "pct": 55.2,
-          "weight": 0.8
-        },
-        {
-          "key": "roicStability",
-          "pct": null,
-          "weight": 0
-        }
-      ],
-      "revGrowthYoYPct": 25.94385285575993,
-      "profitStreak": {
-        "jahre": 5,
-        "basis": "opInc",
-        "tiefe": 7,
-        "mindestens": false,
-        "letzterVerlust": 2020
-      },
-      "einmalertragPrognose": null,
-      "einmalertragBewertbarkeit": null,
-      "shareDilution": null,
-      "ath": null,
-      "athReason": "not-seeded",
-      "price12m": {
-        "fromDate": "2025-12-31",
-        "fromClose": 38.3825,
-        "toDate": "2026-12-31",
-        "toClose": 58.27,
-        "changePct": 51.8,
-        "source": "yahoo-price-store"
-      },
-      "fcfMarginPct": 24.3,
-      "fcfMarginSource": "sec-ttm",
-      "fcfMarginPeriodEnd": "2026-09-30",
-      "qPunkte": 5,
-      "qSpanTage": 365,
-      "marketCapCurrency": "USD",
-      "tradingFxRateApplied": 1,
-      "revGrowthBasis": "quarter",
-      "revGrowthPeriodEnd": "2026-09-30",
-      "revGrowthPriorPeriodEnd": "2025-09-30",
-      "revGrowthSourcePeriodEnd": "2026-09-30",
-      "revGrowthSourcePriorPeriodEnd": "2025-09-30",
-      "revAccelerationBasis": {
-        "basis": "none",
-        "quarterComparisons": 1,
-        "newestQuarterStale": false
-      },
-      "overviewPeriod": {
-        "basis": "quarter",
-        "periodEnd": "2026-09-30",
-        "priorPeriodEnd": "2025-09-30",
-        "reason": null
-      },
-      "revGrowthYoYPctLegacy": null,
-      "revGrowthBasisLegacy": null,
-      "revGrowthPeriodEndLegacy": null,
-      "revGrowthPriorPeriodEndLegacy": null,
-      "overviewValueLegacy": null,
-      "overviewPeriodLegacy": null,
-      "g31Hinweis": null,
-      "g31Shadow": {
-        "v1": {
-          "pct": 25.94385285575993,
-          "basis": "quarter",
-          "periodEnd": "2026-09-30"
-        }
-      },
-      "g31OverviewShadow": {
-        "value": 0.4175918018787361,
-        "period": {
-          "basis": "quarter",
-          "periodEnd": "2026-09-30"
-        }
-      },
-      "newerPeriod": null
-    },
-    {
-      "rank": 69,
-      "rankGrund": null,
-      "rankGrundShadow": null,
-      "ticker": "ESENTIA/II.MX",
-      "score": 61.9,
-      "scoreCycleLegacy": 61.9,
       "track": "profitable",
       "lamps": [
         "lowRoic",
@@ -9839,8 +9701,8 @@
       "coverageWeight": 0.86,
       "cohortN": 335,
       "cohortFallback": false,
-      "scoreBase": 63.8,
-      "scoreShrunk": 61.9,
+      "scoreBase": 63.9,
+      "scoreShrunk": 62,
       "factors": {
         "burn": 1,
         "growth": 1,
@@ -9855,7 +9717,7 @@
         },
         {
           "key": "marginLevel",
-          "pct": 87.9,
+          "pct": 88.2,
           "weight": 2.2
         },
         {
@@ -9944,6 +9806,144 @@
         },
         "hint": "Neuerer Zeitraum laut Yahoo veröffentlicht (bis 30.09.2026), hier noch nicht verwendet: Umsatzwachstum und Bruttogewinn-Wachstum, weil die Quartalswerte des Anbieters noch nicht so weit reichen."
       }
+    },
+    {
+      "rank": 69,
+      "rankGrund": null,
+      "rankGrundShadow": null,
+      "ticker": "OVV",
+      "score": 61.9,
+      "scoreCycleLegacy": 61.9,
+      "track": "profitable",
+      "lamps": [
+        "opIncYahooAdjusted"
+      ],
+      "overview": {
+        "kind": "gp",
+        "value": 0.418,
+        "companion": 84
+      },
+      "name": "Ovintiv Inc.",
+      "country": "United States",
+      "region": "North America",
+      "sector": "Energy",
+      "marketCap": 15657619456,
+      "phase": "established",
+      "mcapBand": "mega",
+      "mcapKlasse": "large",
+      "ipoRecency": "mature",
+      "profitTier": "langfristig-profitabel",
+      "ipoYear": 2001,
+      "coverageAxes": "3/5",
+      "coverageWeight": 0.59,
+      "cohortN": 335,
+      "cohortFallback": false,
+      "scoreBase": 69.4,
+      "scoreShrunk": 61.9,
+      "factors": {
+        "burn": 1,
+        "growth": 1,
+        "cycle": 1,
+        "cycleLegacy": 1
+      },
+      "axisBreakdown": [
+        {
+          "key": "capitalEfficiency",
+          "pct": 85.9,
+          "weight": 2.6
+        },
+        {
+          "key": "marginLevel",
+          "pct": null,
+          "weight": 2.2
+        },
+        {
+          "key": "gpGrowth",
+          "pct": 48.5,
+          "weight": 1.5
+        },
+        {
+          "key": "dilution",
+          "pct": null,
+          "weight": 1.2
+        },
+        {
+          "key": "revGrowthLevel",
+          "pct": 54.9,
+          "weight": 0.8
+        },
+        {
+          "key": "roicStability",
+          "pct": null,
+          "weight": 0
+        }
+      ],
+      "revGrowthYoYPct": 25.94385285575993,
+      "profitStreak": {
+        "jahre": 5,
+        "basis": "opInc",
+        "tiefe": 7,
+        "mindestens": false,
+        "letzterVerlust": 2020
+      },
+      "einmalertragPrognose": null,
+      "einmalertragBewertbarkeit": null,
+      "shareDilution": null,
+      "ath": null,
+      "athReason": "not-seeded",
+      "price12m": {
+        "fromDate": "2025-12-31",
+        "fromClose": 38.3825,
+        "toDate": "2026-12-31",
+        "toClose": 58.27,
+        "changePct": 51.8,
+        "source": "yahoo-price-store"
+      },
+      "fcfMarginPct": 24.3,
+      "fcfMarginSource": "sec-ttm",
+      "fcfMarginPeriodEnd": "2026-09-30",
+      "qPunkte": 5,
+      "qSpanTage": 365,
+      "marketCapCurrency": "USD",
+      "tradingFxRateApplied": 1,
+      "revGrowthBasis": "quarter",
+      "revGrowthPeriodEnd": "2026-09-30",
+      "revGrowthPriorPeriodEnd": "2025-09-30",
+      "revGrowthSourcePeriodEnd": "2026-09-30",
+      "revGrowthSourcePriorPeriodEnd": "2025-09-30",
+      "revAccelerationBasis": {
+        "basis": "none",
+        "quarterComparisons": 1,
+        "newestQuarterStale": false
+      },
+      "overviewPeriod": {
+        "basis": "quarter",
+        "periodEnd": "2026-09-30",
+        "priorPeriodEnd": "2025-09-30",
+        "reason": null
+      },
+      "revGrowthYoYPctLegacy": null,
+      "revGrowthBasisLegacy": null,
+      "revGrowthPeriodEndLegacy": null,
+      "revGrowthPriorPeriodEndLegacy": null,
+      "overviewValueLegacy": null,
+      "overviewPeriodLegacy": null,
+      "g31Hinweis": null,
+      "g31Shadow": {
+        "v1": {
+          "pct": 25.94385285575993,
+          "basis": "quarter",
+          "periodEnd": "2026-09-30"
+        }
+      },
+      "g31OverviewShadow": {
+        "value": 0.4175918018787361,
+        "period": {
+          "basis": "quarter",
+          "periodEnd": "2026-09-30"
+        }
+      },
+      "newerPeriod": null
     },
     {
       "rank": 70,
@@ -10085,8 +10085,8 @@
       "rankGrund": null,
       "rankGrundShadow": null,
       "ticker": "FLNG",
-      "score": 61.6,
-      "scoreCycleLegacy": 61.6,
+      "score": 61.7,
+      "scoreCycleLegacy": 61.7,
       "track": "profitable",
       "lamps": [
         "lowRoic",
@@ -10112,8 +10112,8 @@
       "coverageWeight": 1,
       "cohortN": 335,
       "cohortFallback": false,
-      "scoreBase": 61.7,
-      "scoreShrunk": 61.6,
+      "scoreBase": 61.8,
+      "scoreShrunk": 61.7,
       "factors": {
         "burn": 1,
         "growth": 1,
@@ -10128,7 +10128,7 @@
         },
         {
           "key": "marginLevel",
-          "pct": 83.9,
+          "pct": 84.2,
           "weight": 2.2
         },
         {
@@ -10138,12 +10138,12 @@
         },
         {
           "key": "dilution",
-          "pct": 86.7,
+          "pct": 86.8,
           "weight": 1.2
         },
         {
           "key": "revGrowthLevel",
-          "pct": 38.6,
+          "pct": 38.3,
           "weight": 0.8
         },
         {
@@ -10225,153 +10225,6 @@
     },
     {
       "rank": 72,
-      "rankGrund": null,
-      "rankGrundShadow": null,
-      "ticker": "TVE.TO",
-      "score": 61.6,
-      "scoreCycleLegacy": 61.6,
-      "track": "profitable",
-      "lamps": [
-        "opIncYahooAdjusted"
-      ],
-      "overview": {
-        "kind": "gp",
-        "value": 0.012,
-        "companion": 130
-      },
-      "name": "Tamarack Valley Energy Ltd.",
-      "country": "Canada",
-      "region": "North America",
-      "sector": "Energy",
-      "marketCap": 6085019632.591872,
-      "phase": "established",
-      "mcapBand": "large",
-      "mcapKlasse": "mid",
-      "ipoRecency": "seasoned",
-      "profitTier": "langfristig-profitabel",
-      "ipoYear": 2008,
-      "coverageAxes": "5/5",
-      "coverageWeight": 1,
-      "cohortN": 335,
-      "cohortFallback": false,
-      "scoreBase": 61.7,
-      "scoreShrunk": 61.6,
-      "factors": {
-        "burn": 1,
-        "growth": 1,
-        "cycle": 1,
-        "cycleLegacy": 1
-      },
-      "axisBreakdown": [
-        {
-          "key": "capitalEfficiency",
-          "pct": 77.4,
-          "weight": 2.6
-        },
-        {
-          "key": "marginLevel",
-          "pct": 64.4,
-          "weight": 2.2
-        },
-        {
-          "key": "gpGrowth",
-          "pct": 42.3,
-          "weight": 1.5
-        },
-        {
-          "key": "dilution",
-          "pct": 34.9,
-          "weight": 1.2
-        },
-        {
-          "key": "revGrowthLevel",
-          "pct": 79.5,
-          "weight": 0.8
-        },
-        {
-          "key": "roicStability",
-          "pct": null,
-          "weight": 0
-        }
-      ],
-      "revGrowthYoYPct": 46.13959919026427,
-      "profitStreak": null,
-      "einmalertragPrognose": null,
-      "einmalertragBewertbarkeit": null,
-      "shareDilution": null,
-      "ath": {
-        "distancePct": -17.4,
-        "athDate": "2026-10-23",
-        "monthsAgo": 2,
-        "lastDate": "2026-12-31"
-      },
-      "price12m": {
-        "fromDate": "2025-12-31",
-        "fromClose": 7.85781,
-        "toDate": "2026-12-31",
-        "toClose": 12.44,
-        "changePct": 58.3,
-        "source": "yahoo-price-store"
-      },
-      "fcfMarginPct": 23.9,
-      "fcfMarginSource": "yahoo-fts-ttm",
-      "fcfMarginPeriodEnd": "2026-09-30",
-      "qPunkte": 5,
-      "qSpanTage": 457,
-      "marketCapCurrency": "USD",
-      "tradingFxRateApplied": 0.6913717,
-      "revGrowthBasis": "quarter",
-      "revGrowthPeriodEnd": "2026-06-30",
-      "revGrowthPriorPeriodEnd": "2025-06-30",
-      "revGrowthSourcePeriodEnd": "2026-06-30",
-      "revGrowthSourcePriorPeriodEnd": "2025-06-30",
-      "revAccelerationBasis": {
-        "basis": "year",
-        "quarterComparisons": 1,
-        "newestQuarterStale": false
-      },
-      "overviewPeriod": {
-        "basis": "year",
-        "periodEnd": "2025-12-31",
-        "priorPeriodEnd": "2024-12-31",
-        "reason": null
-      },
-      "revGrowthYoYPctLegacy": null,
-      "revGrowthBasisLegacy": null,
-      "revGrowthPeriodEndLegacy": null,
-      "revGrowthPriorPeriodEndLegacy": null,
-      "overviewValueLegacy": null,
-      "overviewPeriodLegacy": null,
-      "g31Hinweis": {
-        "code": "aelteres-quartalspaar",
-        "reason": "Gezeigt wird der ältere Quartalsvergleich bis 30.06.2026. Für das neuere gespeicherte Quartal bis 30.09.2026 fehlt in den Anbieterdaten ein gültiger Vorjahresvergleich."
-      },
-      "g31Shadow": {
-        "v1": {
-          "pct": 46.13959919026427,
-          "basis": "quarter",
-          "periodEnd": "2026-06-30"
-        }
-      },
-      "g31OverviewShadow": {
-        "value": 0.011885198195052071,
-        "period": {
-          "basis": "year",
-          "periodEnd": "2025-12-31"
-        }
-      },
-      "newerPeriod": {
-        "end": "2026-09-30",
-        "evidence": "quarter",
-        "fields": {
-          "revGrowth": "vorjahr-fehlt",
-          "grossProfit": "vorjahr-fehlt"
-        },
-        "hint": "Neuerer Zeitraum veröffentlicht (bis 30.09.2026), hier noch nicht verwendet: Umsatzwachstum und Bruttogewinn-Wachstum, weil das Vorjahresquartal in den Anbieterdaten fehlt."
-      }
-    },
-    {
-      "rank": 73,
       "rankGrund": null,
       "rankGrundShadow": "nichtOperativRoyaltyTrust",
       "ticker": "PBT",
@@ -10506,6 +10359,153 @@
       "newerPeriod": null
     },
     {
+      "rank": 73,
+      "rankGrund": null,
+      "rankGrundShadow": null,
+      "ticker": "TVE.TO",
+      "score": 61.6,
+      "scoreCycleLegacy": 61.6,
+      "track": "profitable",
+      "lamps": [
+        "opIncYahooAdjusted"
+      ],
+      "overview": {
+        "kind": "gp",
+        "value": 0.012,
+        "companion": 130
+      },
+      "name": "Tamarack Valley Energy Ltd.",
+      "country": "Canada",
+      "region": "North America",
+      "sector": "Energy",
+      "marketCap": 6085019632.591872,
+      "phase": "established",
+      "mcapBand": "large",
+      "mcapKlasse": "mid",
+      "ipoRecency": "seasoned",
+      "profitTier": "langfristig-profitabel",
+      "ipoYear": 2008,
+      "coverageAxes": "5/5",
+      "coverageWeight": 1,
+      "cohortN": 335,
+      "cohortFallback": false,
+      "scoreBase": 61.6,
+      "scoreShrunk": 61.6,
+      "factors": {
+        "burn": 1,
+        "growth": 1,
+        "cycle": 1,
+        "cycleLegacy": 1
+      },
+      "axisBreakdown": [
+        {
+          "key": "capitalEfficiency",
+          "pct": 77.4,
+          "weight": 2.6
+        },
+        {
+          "key": "marginLevel",
+          "pct": 64.7,
+          "weight": 2.2
+        },
+        {
+          "key": "gpGrowth",
+          "pct": 42,
+          "weight": 1.5
+        },
+        {
+          "key": "dilution",
+          "pct": 34.6,
+          "weight": 1.2
+        },
+        {
+          "key": "revGrowthLevel",
+          "pct": 79.2,
+          "weight": 0.8
+        },
+        {
+          "key": "roicStability",
+          "pct": null,
+          "weight": 0
+        }
+      ],
+      "revGrowthYoYPct": 46.13959919026427,
+      "profitStreak": null,
+      "einmalertragPrognose": null,
+      "einmalertragBewertbarkeit": null,
+      "shareDilution": null,
+      "ath": {
+        "distancePct": -17.4,
+        "athDate": "2026-10-23",
+        "monthsAgo": 2,
+        "lastDate": "2026-12-31"
+      },
+      "price12m": {
+        "fromDate": "2025-12-31",
+        "fromClose": 7.85781,
+        "toDate": "2026-12-31",
+        "toClose": 12.44,
+        "changePct": 58.3,
+        "source": "yahoo-price-store"
+      },
+      "fcfMarginPct": 23.9,
+      "fcfMarginSource": "yahoo-fts-ttm",
+      "fcfMarginPeriodEnd": "2026-09-30",
+      "qPunkte": 5,
+      "qSpanTage": 457,
+      "marketCapCurrency": "USD",
+      "tradingFxRateApplied": 0.6913717,
+      "revGrowthBasis": "quarter",
+      "revGrowthPeriodEnd": "2026-06-30",
+      "revGrowthPriorPeriodEnd": "2025-06-30",
+      "revGrowthSourcePeriodEnd": "2026-06-30",
+      "revGrowthSourcePriorPeriodEnd": "2025-06-30",
+      "revAccelerationBasis": {
+        "basis": "year",
+        "quarterComparisons": 1,
+        "newestQuarterStale": false
+      },
+      "overviewPeriod": {
+        "basis": "year",
+        "periodEnd": "2025-12-31",
+        "priorPeriodEnd": "2024-12-31",
+        "reason": null
+      },
+      "revGrowthYoYPctLegacy": null,
+      "revGrowthBasisLegacy": null,
+      "revGrowthPeriodEndLegacy": null,
+      "revGrowthPriorPeriodEndLegacy": null,
+      "overviewValueLegacy": null,
+      "overviewPeriodLegacy": null,
+      "g31Hinweis": {
+        "code": "aelteres-quartalspaar",
+        "reason": "Gezeigt wird der ältere Quartalsvergleich bis 30.06.2026. Für das neuere gespeicherte Quartal bis 30.09.2026 fehlt in den Anbieterdaten ein gültiger Vorjahresvergleich."
+      },
+      "g31Shadow": {
+        "v1": {
+          "pct": 46.13959919026427,
+          "basis": "quarter",
+          "periodEnd": "2026-06-30"
+        }
+      },
+      "g31OverviewShadow": {
+        "value": 0.011885198195052071,
+        "period": {
+          "basis": "year",
+          "periodEnd": "2025-12-31"
+        }
+      },
+      "newerPeriod": {
+        "end": "2026-09-30",
+        "evidence": "quarter",
+        "fields": {
+          "revGrowth": "vorjahr-fehlt",
+          "grossProfit": "vorjahr-fehlt"
+        },
+        "hint": "Neuerer Zeitraum veröffentlicht (bis 30.09.2026), hier noch nicht verwendet: Umsatzwachstum und Bruttogewinn-Wachstum, weil das Vorjahresquartal in den Anbieterdaten fehlt."
+      }
+    },
+    {
       "rank": 74,
       "rankGrund": null,
       "rankGrundShadow": null,
@@ -10553,12 +10553,12 @@
       "axisBreakdown": [
         {
           "key": "capitalEfficiency",
-          "pct": 47.4,
+          "pct": 47.1,
           "weight": 2.6
         },
         {
           "key": "marginLevel",
-          "pct": 78.8,
+          "pct": 79.2,
           "weight": 2.2
         },
         {
@@ -10568,7 +10568,7 @@
         },
         {
           "key": "dilution",
-          "pct": 11.2,
+          "pct": 11.1,
           "weight": 1.2
         },
         {
@@ -10843,22 +10843,22 @@
         },
         {
           "key": "marginLevel",
-          "pct": 71,
+          "pct": 71.3,
           "weight": 2.2
         },
         {
           "key": "gpGrowth",
-          "pct": 63.8,
+          "pct": 63.5,
           "weight": 1.5
         },
         {
           "key": "dilution",
-          "pct": 31.3,
+          "pct": 31.1,
           "weight": 1.2
         },
         {
           "key": "revGrowthLevel",
-          "pct": 48.8,
+          "pct": 48.5,
           "weight": 0.8
         },
         {
@@ -10963,7 +10963,7 @@
       "coverageWeight": 0.49,
       "cohortN": 335,
       "cohortFallback": false,
-      "scoreBase": 70.5,
+      "scoreBase": 70.4,
       "scoreShrunk": 60.7,
       "factors": {
         "burn": 1,
@@ -10984,7 +10984,7 @@
         },
         {
           "key": "gpGrowth",
-          "pct": 66.3,
+          "pct": 66,
           "weight": 1.5
         },
         {
@@ -11120,8 +11120,8 @@
       "rankGrund": null,
       "rankGrundShadow": null,
       "ticker": "DVN",
-      "score": 60.4,
-      "scoreCycleLegacy": 60.4,
+      "score": 60.5,
+      "scoreCycleLegacy": 60.5,
       "track": "profitable",
       "lamps": [
         "opIncYahooAdjusted"
@@ -11147,7 +11147,7 @@
       "cohortN": 335,
       "cohortFallback": false,
       "scoreBase": 60.5,
-      "scoreShrunk": 60.4,
+      "scoreShrunk": 60.5,
       "factors": {
         "burn": 1,
         "growth": 1,
@@ -11162,7 +11162,7 @@
         },
         {
           "key": "marginLevel",
-          "pct": 42.2,
+          "pct": 42.5,
           "weight": 2.2
         },
         {
@@ -11172,7 +11172,7 @@
         },
         {
           "key": "dilution",
-          "pct": 50.7,
+          "pct": 50.4,
           "weight": 1.2
         },
         {
@@ -11319,7 +11319,7 @@
         },
         {
           "key": "revGrowthLevel",
-          "pct": 73.7,
+          "pct": 73.4,
           "weight": 0.8
         },
         {
@@ -11398,8 +11398,8 @@
       "rankGrund": null,
       "rankGrundShadow": null,
       "ticker": "TRP",
-      "score": 60,
-      "scoreCycleLegacy": 60,
+      "score": 60.1,
+      "scoreCycleLegacy": 60.1,
       "track": "profitable",
       "lamps": [
         "lowRoic",
@@ -11425,8 +11425,8 @@
       "coverageWeight": 0.86,
       "cohortN": 335,
       "cohortFallback": false,
-      "scoreBase": 61.6,
-      "scoreShrunk": 60,
+      "scoreBase": 61.7,
+      "scoreShrunk": 60.1,
       "factors": {
         "burn": 1,
         "growth": 1,
@@ -11441,7 +11441,7 @@
         },
         {
           "key": "marginLevel",
-          "pct": 81.3,
+          "pct": 81.7,
           "weight": 2.2
         },
         {
@@ -11456,7 +11456,7 @@
         },
         {
           "key": "revGrowthLevel",
-          "pct": 30.3,
+          "pct": 30,
           "weight": 0.8
         },
         {
@@ -11562,7 +11562,7 @@
       "coverageWeight": 1,
       "cohortN": 335,
       "cohortFallback": false,
-      "scoreBase": 60.1,
+      "scoreBase": 60,
       "scoreShrunk": 60,
       "factors": {
         "burn": 1,
@@ -11588,12 +11588,12 @@
         },
         {
           "key": "dilution",
-          "pct": 16.2,
+          "pct": 16.1,
           "weight": 1.2
         },
         {
           "key": "revGrowthLevel",
-          "pct": 28.2,
+          "pct": 27.8,
           "weight": 0.8
         },
         {
@@ -11709,7 +11709,7 @@
       "coverageWeight": 0.86,
       "cohortN": 335,
       "cohortFallback": false,
-      "scoreBase": 61.5,
+      "scoreBase": 61.4,
       "scoreShrunk": 59.9,
       "factors": {
         "burn": 1,
@@ -11720,12 +11720,12 @@
       "axisBreakdown": [
         {
           "key": "capitalEfficiency",
-          "pct": 43.2,
+          "pct": 42.9,
           "weight": 2.6
         },
         {
           "key": "marginLevel",
-          "pct": 77.9,
+          "pct": 78.2,
           "weight": 2.2
         },
         {
@@ -11740,7 +11740,7 @@
         },
         {
           "key": "revGrowthLevel",
-          "pct": 13.1,
+          "pct": 12.8,
           "weight": 0.8
         },
         {
@@ -11836,8 +11836,8 @@
       "rankGrund": null,
       "rankGrundShadow": null,
       "ticker": "BYAN.JK",
-      "score": 59.5,
-      "scoreCycleLegacy": 59.5,
+      "score": 59.6,
+      "scoreCycleLegacy": 59.6,
       "track": "profitable",
       "lamps": [
         "opIncYahooAdjusted"
@@ -11863,7 +11863,7 @@
       "cohortN": 335,
       "cohortFallback": false,
       "scoreBase": 61,
-      "scoreShrunk": 59.5,
+      "scoreShrunk": 59.6,
       "factors": {
         "burn": 1,
         "growth": 1,
@@ -11878,7 +11878,7 @@
         },
         {
           "key": "marginLevel",
-          "pct": 55.3,
+          "pct": 55.6,
           "weight": 2.2
         },
         {
@@ -11893,7 +11893,7 @@
         },
         {
           "key": "revGrowthLevel",
-          "pct": 54.3,
+          "pct": 54,
           "weight": 0.8
         },
         {
@@ -12013,7 +12013,7 @@
       "coverageWeight": 1,
       "cohortN": 335,
       "cohortFallback": false,
-      "scoreBase": 59.5,
+      "scoreBase": 59.6,
       "scoreShrunk": 59.5,
       "factors": {
         "burn": 1,
@@ -12029,7 +12029,7 @@
         },
         {
           "key": "marginLevel",
-          "pct": 55.6,
+          "pct": 56,
           "weight": 2.2
         },
         {
@@ -12039,7 +12039,7 @@
         },
         {
           "key": "dilution",
-          "pct": 4,
+          "pct": 3.9,
           "weight": 1.2
         },
         {
@@ -12155,7 +12155,7 @@
       "coverageWeight": 0.24,
       "cohortN": 335,
       "cohortFallback": false,
-      "scoreBase": 85.3,
+      "scoreBase": 85.1,
       "scoreShrunk": 59.4,
       "factors": {
         "burn": 1,
@@ -12186,7 +12186,7 @@
         },
         {
           "key": "revGrowthLevel",
-          "pct": 66.9,
+          "pct": 66.6,
           "weight": 0.8
         },
         {
@@ -12272,8 +12272,8 @@
       "rankGrund": null,
       "rankGrundShadow": null,
       "ticker": "SM",
-      "score": 59.3,
-      "scoreCycleLegacy": 59.3,
+      "score": 59.4,
+      "scoreCycleLegacy": 59.4,
       "track": "profitable",
       "lamps": [
         "opIncYahooAdjusted"
@@ -12281,7 +12281,7 @@
       "overview": {
         "kind": "gp",
         "value": 2.875,
-        "companion": 372.5
+        "companion": 372.4
       },
       "name": "SM Energy Company",
       "country": "United States",
@@ -12299,7 +12299,7 @@
       "cohortN": 335,
       "cohortFallback": false,
       "scoreBase": 59.4,
-      "scoreShrunk": 59.3,
+      "scoreShrunk": 59.4,
       "factors": {
         "burn": 1,
         "growth": 1,
@@ -12314,7 +12314,7 @@
         },
         {
           "key": "marginLevel",
-          "pct": 57.8,
+          "pct": 58.2,
           "weight": 2.2
         },
         {
@@ -12324,7 +12324,7 @@
         },
         {
           "key": "dilution",
-          "pct": 32,
+          "pct": 31.8,
           "weight": 1.2
         },
         {
@@ -12413,6 +12413,151 @@
       "rank": 87,
       "rankGrund": null,
       "rankGrundShadow": null,
+      "ticker": "TS",
+      "score": 59.2,
+      "scoreCycleLegacy": 59.2,
+      "track": "profitable",
+      "lamps": [
+        "opIncYahooAdjusted"
+      ],
+      "overview": {
+        "kind": "gp",
+        "value": 0.036,
+        "companion": 24.6
+      },
+      "name": "Tenaris S.A.",
+      "country": "Luxembourg",
+      "region": "Europe",
+      "sector": "Energy",
+      "marketCap": 31359410176,
+      "phase": "established",
+      "mcapBand": "mega",
+      "mcapKlasse": "large",
+      "ipoRecency": "seasoned",
+      "profitTier": "langfristig-profitabel",
+      "ipoYear": 2002,
+      "coverageAxes": "4/5",
+      "coverageWeight": 0.86,
+      "cohortN": 335,
+      "cohortFallback": false,
+      "scoreBase": 60.6,
+      "scoreShrunk": 59.2,
+      "factors": {
+        "burn": 1,
+        "growth": 1,
+        "cycle": 1,
+        "cycleLegacy": 1
+      },
+      "axisBreakdown": [
+        {
+          "key": "capitalEfficiency",
+          "pct": 86.8,
+          "weight": 2.6
+        },
+        {
+          "key": "marginLevel",
+          "pct": 61.3,
+          "weight": 2.2
+        },
+        {
+          "key": "gpGrowth",
+          "pct": 34.3,
+          "weight": 1.5
+        },
+        {
+          "key": "dilution",
+          "pct": null,
+          "weight": 1.2
+        },
+        {
+          "key": "revGrowthLevel",
+          "pct": 22.6,
+          "weight": 0.8
+        },
+        {
+          "key": "roicStability",
+          "pct": null,
+          "weight": 0
+        }
+      ],
+      "revGrowthYoYPct": 4.170690430940116,
+      "profitStreak": {
+        "jahre": 5,
+        "basis": "opInc",
+        "tiefe": 8,
+        "mindestens": false,
+        "letzterVerlust": null
+      },
+      "einmalertragPrognose": null,
+      "einmalertragBewertbarkeit": null,
+      "shareDilution": null,
+      "ath": {
+        "distancePct": -3,
+        "athDate": "2026-06-03",
+        "monthsAgo": 7,
+        "lastDate": "2026-12-31"
+      },
+      "price12m": {
+        "fromDate": "2025-12-31",
+        "fromClose": 36.8957,
+        "toDate": "2026-12-31",
+        "toClose": 62.12,
+        "changePct": 68.4,
+        "source": "yahoo-price-store"
+      },
+      "fcfMarginPct": 15,
+      "fcfMarginSource": "yahoo-fts-ttm",
+      "fcfMarginPeriodEnd": "2026-09-30",
+      "qPunkte": 5,
+      "qSpanTage": 365,
+      "financialDataReasons": [
+        "EV/Sales wird nicht gezeigt, weil Yahoo bei dieser Notierung von Tenaris mit einem Unternehmenswert von rund 58 Mrd. USD rechnet (Datenstand 19.12.2026). Der Börsenwert lag in diesem Stand bei rund 30 Mrd. USD, alle Verbindlichkeiten zusammen bei 3,2 Mrd. USD (Jahresabschluss 2025). Der Wert von Yahoo ist damit viel zu hoch."
+      ],
+      "marketCapCurrency": "USD",
+      "tradingFxRateApplied": 1,
+      "revGrowthBasis": "quarter",
+      "revGrowthPeriodEnd": "2026-09-30",
+      "revGrowthPriorPeriodEnd": "2025-09-30",
+      "revGrowthSourcePeriodEnd": "2026-09-30",
+      "revGrowthSourcePriorPeriodEnd": "2025-09-30",
+      "revAccelerationBasis": {
+        "basis": "year",
+        "quarterComparisons": 1,
+        "newestQuarterStale": false
+      },
+      "overviewPeriod": {
+        "basis": "quarter",
+        "periodEnd": "2026-09-30",
+        "priorPeriodEnd": "2025-09-30",
+        "reason": null
+      },
+      "revGrowthYoYPctLegacy": null,
+      "revGrowthBasisLegacy": null,
+      "revGrowthPeriodEndLegacy": null,
+      "revGrowthPriorPeriodEndLegacy": null,
+      "overviewValueLegacy": null,
+      "overviewPeriodLegacy": null,
+      "g31Hinweis": null,
+      "g31Shadow": {
+        "v1": {
+          "pct": 4.170690430940116,
+          "basis": "quarter",
+          "periodEnd": "2026-09-30"
+        }
+      },
+      "g31OverviewShadow": {
+        "value": 0.03567390008866145,
+        "period": {
+          "basis": "quarter",
+          "periodEnd": "2026-09-30"
+        }
+      },
+      "newerPeriod": null
+    },
+    {
+      "rank": 88,
+      "rankGrund": null,
+      "rankGrundShadow": null,
       "ticker": "TPZ.TO",
       "score": 59.1,
       "scoreCycleLegacy": 59.1,
@@ -12443,7 +12588,7 @@
       "coverageWeight": 1,
       "cohortN": 335,
       "cohortFallback": false,
-      "scoreBase": 59.2,
+      "scoreBase": 59.1,
       "scoreShrunk": 59.1,
       "factors": {
         "burn": 1,
@@ -12454,12 +12599,12 @@
       "axisBreakdown": [
         {
           "key": "capitalEfficiency",
-          "pct": 45,
+          "pct": 44.7,
           "weight": 2.6
         },
         {
           "key": "marginLevel",
-          "pct": 87,
+          "pct": 87.3,
           "weight": 2.2
         },
         {
@@ -12469,12 +12614,12 @@
         },
         {
           "key": "dilution",
-          "pct": 7.6,
+          "pct": 7.5,
           "weight": 1.2
         },
         {
           "key": "revGrowthLevel",
-          "pct": 72.2,
+          "pct": 71.8,
           "weight": 0.8
         },
         {
@@ -12559,38 +12704,39 @@
       }
     },
     {
-      "rank": 88,
+      "rank": 89,
       "rankGrund": null,
       "rankGrundShadow": null,
-      "ticker": "TS",
-      "score": 59.1,
-      "scoreCycleLegacy": 59.1,
+      "ticker": "KGS",
+      "score": 59,
+      "scoreCycleLegacy": 59,
       "track": "profitable",
       "lamps": [
+        "lowRoic",
         "opIncYahooAdjusted"
       ],
       "overview": {
         "kind": "gp",
-        "value": 0.036,
-        "companion": 24.6
+        "value": 0.309,
+        "companion": 56.3
       },
-      "name": "Tenaris S.A.",
-      "country": "Luxembourg",
-      "region": "Europe",
+      "name": "Kodiak Gas Services, Inc.",
+      "country": "United States",
+      "region": "North America",
       "sector": "Energy",
-      "marketCap": 31359410176,
+      "marketCap": 4687694336,
       "phase": "established",
-      "mcapBand": "mega",
-      "mcapKlasse": "large",
-      "ipoRecency": "seasoned",
+      "mcapBand": "large",
+      "mcapKlasse": "mid",
+      "ipoRecency": "recent",
       "profitTier": "langfristig-profitabel",
-      "ipoYear": 2002,
-      "coverageAxes": "4/5",
-      "coverageWeight": 0.86,
+      "ipoYear": 2023,
+      "coverageAxes": "5/5",
+      "coverageWeight": 1,
       "cohortN": 335,
       "cohortFallback": false,
-      "scoreBase": 60.5,
-      "scoreShrunk": 59.1,
+      "scoreBase": 59.1,
+      "scoreShrunk": 59,
       "factors": {
         "burn": 1,
         "growth": 1,
@@ -12600,27 +12746,27 @@
       "axisBreakdown": [
         {
           "key": "capitalEfficiency",
-          "pct": 86.8,
+          "pct": 61.1,
           "weight": 2.6
         },
         {
           "key": "marginLevel",
-          "pct": 61,
+          "pct": 72.9,
           "weight": 2.2
         },
         {
           "key": "gpGrowth",
-          "pct": 34.3,
+          "pct": 79.8,
           "weight": 1.5
         },
         {
           "key": "dilution",
-          "pct": null,
+          "pct": 8.2,
           "weight": 1.2
         },
         {
           "key": "revGrowthLevel",
-          "pct": 22.9,
+          "pct": 51.8,
           "weight": 0.8
         },
         {
@@ -12629,39 +12775,34 @@
           "weight": 0
         }
       ],
-      "revGrowthYoYPct": 4.170690430940116,
+      "revGrowthYoYPct": 24.49247700964232,
       "profitStreak": {
-        "jahre": 5,
+        "jahre": 3,
         "basis": "opInc",
-        "tiefe": 8,
-        "mindestens": false,
+        "tiefe": 3,
+        "mindestens": true,
         "letzterVerlust": null
       },
       "einmalertragPrognose": null,
       "einmalertragBewertbarkeit": null,
       "shareDilution": null,
       "ath": {
-        "distancePct": -3,
-        "athDate": "2026-06-03",
-        "monthsAgo": 7,
+        "distancePct": -38.2,
+        "athDate": "2026-06-26",
+        "monthsAgo": 6,
         "lastDate": "2026-12-31"
       },
       "price12m": {
         "fromDate": "2025-12-31",
-        "fromClose": 36.8957,
+        "fromClose": 36.0958,
         "toDate": "2026-12-31",
-        "toClose": 62.12,
-        "changePct": 68.4,
+        "toClose": 46.24,
+        "changePct": 28.1,
         "source": "yahoo-price-store"
       },
-      "fcfMarginPct": 15,
-      "fcfMarginSource": "yahoo-fts-ttm",
-      "fcfMarginPeriodEnd": "2026-09-30",
+      "fcfMarginReason": "untrusted",
       "qPunkte": 5,
       "qSpanTage": 365,
-      "financialDataReasons": [
-        "EV/Sales wird nicht gezeigt, weil Yahoo bei dieser Notierung von Tenaris mit einem Unternehmenswert von rund 58 Mrd. USD rechnet (Datenstand 19.12.2026). Der Börsenwert lag in diesem Stand bei rund 30 Mrd. USD, alle Verbindlichkeiten zusammen bei 3,2 Mrd. USD (Jahresabschluss 2025). Der Wert von Yahoo ist damit viel zu hoch."
-      ],
       "marketCapCurrency": "USD",
       "tradingFxRateApplied": 1,
       "revGrowthBasis": "quarter",
@@ -12689,13 +12830,13 @@
       "g31Hinweis": null,
       "g31Shadow": {
         "v1": {
-          "pct": 4.170690430940116,
+          "pct": 24.49247700964232,
           "basis": "quarter",
           "periodEnd": "2026-09-30"
         }
       },
       "g31OverviewShadow": {
-        "value": 0.03567390008866145,
+        "value": 0.3086211938573904,
         "period": {
           "basis": "quarter",
           "periodEnd": "2026-09-30"
@@ -12704,7 +12845,7 @@
       "newerPeriod": null
     },
     {
-      "rank": 89,
+      "rank": 90,
       "rankGrund": null,
       "rankGrundShadow": null,
       "ticker": "EOG",
@@ -12734,7 +12875,7 @@
       "coverageWeight": 1,
       "cohortN": 335,
       "cohortFallback": false,
-      "scoreBase": 59,
+      "scoreBase": 59.1,
       "scoreShrunk": 59,
       "factors": {
         "burn": 1,
@@ -12750,7 +12891,7 @@
         },
         {
           "key": "marginLevel",
-          "pct": 90.4,
+          "pct": 90.8,
           "weight": 2.2
         },
         {
@@ -12760,12 +12901,12 @@
         },
         {
           "key": "dilution",
-          "pct": 30.6,
+          "pct": 30.4,
           "weight": 1.2
         },
         {
           "key": "revGrowthLevel",
-          "pct": 75.5,
+          "pct": 75.2,
           "weight": 0.8
         },
         {
@@ -12838,147 +12979,6 @@
       },
       "g31OverviewShadow": {
         "value": 0.6087447108603667,
-        "period": {
-          "basis": "quarter",
-          "periodEnd": "2026-09-30"
-        }
-      },
-      "newerPeriod": null
-    },
-    {
-      "rank": 90,
-      "rankGrund": null,
-      "rankGrundShadow": null,
-      "ticker": "KGS",
-      "score": 59,
-      "scoreCycleLegacy": 59,
-      "track": "profitable",
-      "lamps": [
-        "lowRoic",
-        "opIncYahooAdjusted"
-      ],
-      "overview": {
-        "kind": "gp",
-        "value": 0.309,
-        "companion": 56.3
-      },
-      "name": "Kodiak Gas Services, Inc.",
-      "country": "United States",
-      "region": "North America",
-      "sector": "Energy",
-      "marketCap": 4687694336,
-      "phase": "established",
-      "mcapBand": "large",
-      "mcapKlasse": "mid",
-      "ipoRecency": "recent",
-      "profitTier": "langfristig-profitabel",
-      "ipoYear": 2023,
-      "coverageAxes": "5/5",
-      "coverageWeight": 1,
-      "cohortN": 335,
-      "cohortFallback": false,
-      "scoreBase": 59,
-      "scoreShrunk": 59,
-      "factors": {
-        "burn": 1,
-        "growth": 1,
-        "cycle": 1,
-        "cycleLegacy": 1
-      },
-      "axisBreakdown": [
-        {
-          "key": "capitalEfficiency",
-          "pct": 61.1,
-          "weight": 2.6
-        },
-        {
-          "key": "marginLevel",
-          "pct": 72.6,
-          "weight": 2.2
-        },
-        {
-          "key": "gpGrowth",
-          "pct": 79.8,
-          "weight": 1.5
-        },
-        {
-          "key": "dilution",
-          "pct": 8.3,
-          "weight": 1.2
-        },
-        {
-          "key": "revGrowthLevel",
-          "pct": 52.2,
-          "weight": 0.8
-        },
-        {
-          "key": "roicStability",
-          "pct": null,
-          "weight": 0
-        }
-      ],
-      "revGrowthYoYPct": 24.49247700964232,
-      "profitStreak": {
-        "jahre": 3,
-        "basis": "opInc",
-        "tiefe": 3,
-        "mindestens": true,
-        "letzterVerlust": null
-      },
-      "einmalertragPrognose": null,
-      "einmalertragBewertbarkeit": null,
-      "shareDilution": null,
-      "ath": {
-        "distancePct": -38.2,
-        "athDate": "2026-06-26",
-        "monthsAgo": 6,
-        "lastDate": "2026-12-31"
-      },
-      "price12m": {
-        "fromDate": "2025-12-31",
-        "fromClose": 36.0958,
-        "toDate": "2026-12-31",
-        "toClose": 46.24,
-        "changePct": 28.1,
-        "source": "yahoo-price-store"
-      },
-      "fcfMarginReason": "untrusted",
-      "qPunkte": 5,
-      "qSpanTage": 365,
-      "marketCapCurrency": "USD",
-      "tradingFxRateApplied": 1,
-      "revGrowthBasis": "quarter",
-      "revGrowthPeriodEnd": "2026-09-30",
-      "revGrowthPriorPeriodEnd": "2025-09-30",
-      "revGrowthSourcePeriodEnd": "2026-09-30",
-      "revGrowthSourcePriorPeriodEnd": "2025-09-30",
-      "revAccelerationBasis": {
-        "basis": "year",
-        "quarterComparisons": 1,
-        "newestQuarterStale": false
-      },
-      "overviewPeriod": {
-        "basis": "quarter",
-        "periodEnd": "2026-09-30",
-        "priorPeriodEnd": "2025-09-30",
-        "reason": null
-      },
-      "revGrowthYoYPctLegacy": null,
-      "revGrowthBasisLegacy": null,
-      "revGrowthPeriodEndLegacy": null,
-      "revGrowthPriorPeriodEndLegacy": null,
-      "overviewValueLegacy": null,
-      "overviewPeriodLegacy": null,
-      "g31Hinweis": null,
-      "g31Shadow": {
-        "v1": {
-          "pct": 24.49247700964232,
-          "basis": "quarter",
-          "periodEnd": "2026-09-30"
-        }
-      },
-      "g31OverviewShadow": {
-        "value": 0.3086211938573904,
         "period": {
           "basis": "quarter",
           "periodEnd": "2026-09-30"
@@ -13160,7 +13160,7 @@
       "coverageWeight": 0.24,
       "cohortN": 335,
       "cohortFallback": false,
-      "scoreBase": 81.1,
+      "scoreBase": 81,
       "scoreShrunk": 58.4,
       "factors": {
         "burn": 1,
@@ -13191,7 +13191,7 @@
         },
         {
           "key": "revGrowthLevel",
-          "pct": 55.5,
+          "pct": 55.2,
           "weight": 0.8
         },
         {
@@ -13269,9 +13269,299 @@
       "rank": 93,
       "rankGrund": null,
       "rankGrundShadow": null,
+      "ticker": "RUI.PA",
+      "score": 58.3,
+      "scoreCycleLegacy": 58.3,
+      "track": "profitable",
+      "lamps": [
+        "opIncYahooAdjusted"
+      ],
+      "overview": {
+        "kind": "gp",
+        "value": 0.005,
+        "companion": 104.8
+      },
+      "name": "Rubis",
+      "country": "France",
+      "region": "Europe",
+      "sector": "Energy",
+      "marketCap": 4531782946.154496,
+      "phase": "established",
+      "mcapBand": "large",
+      "mcapKlasse": "mid",
+      "ipoRecency": "mature",
+      "profitTier": "langfristig-profitabel",
+      "ipoYear": 2000,
+      "coverageAxes": "4/5",
+      "coverageWeight": 0.86,
+      "cohortN": 335,
+      "cohortFallback": false,
+      "scoreBase": 59.6,
+      "scoreShrunk": 58.3,
+      "factors": {
+        "burn": 1,
+        "growth": 1,
+        "cycle": 1,
+        "cycleLegacy": 1
+      },
+      "axisBreakdown": [
+        {
+          "key": "capitalEfficiency",
+          "pct": 73.8,
+          "weight": 2.6
+        },
+        {
+          "key": "marginLevel",
+          "pct": 39,
+          "weight": 2.2
+        },
+        {
+          "key": "gpGrowth",
+          "pct": 55.8,
+          "weight": 1.5
+        },
+        {
+          "key": "dilution",
+          "pct": null,
+          "weight": 1.2
+        },
+        {
+          "key": "revGrowthLevel",
+          "pct": 77.1,
+          "weight": 0.8
+        },
+        {
+          "key": "roicStability",
+          "pct": null,
+          "weight": 0
+        }
+      ],
+      "revGrowthYoYPct": 43.987341772151886,
+      "profitStreak": null,
+      "einmalertragPrognose": null,
+      "einmalertragBewertbarkeit": "ungleicheKadenz",
+      "shareDilution": null,
+      "ath": {
+        "distancePct": -6.5,
+        "athDate": "2018-05-07",
+        "monthsAgo": 104,
+        "lastDate": "2026-12-31"
+      },
+      "price12m": {
+        "fromDate": "2025-12-31",
+        "fromClose": 28.9432,
+        "toDate": "2026-12-31",
+        "toClose": 37.46,
+        "changePct": 29.4,
+        "source": "yahoo-price-store"
+      },
+      "fcfMarginPct": 3.7,
+      "fcfMarginSource": "yahoo-fts-ttm",
+      "fcfMarginPeriodEnd": "2026-06-30",
+      "qPunkte": 4,
+      "qSpanTage": 365,
+      "marketCapCurrency": "USD",
+      "tradingFxRateApplied": 1.0544074,
+      "revGrowthBasis": "quarter",
+      "revGrowthPeriodEnd": "2026-09-30",
+      "revGrowthPriorPeriodEnd": "2025-09-30",
+      "revGrowthSourcePeriodEnd": "2026-09-30",
+      "revGrowthSourcePriorPeriodEnd": "2025-09-30",
+      "revAccelerationBasis": {
+        "basis": "year",
+        "quarterComparisons": 1,
+        "newestQuarterStale": false
+      },
+      "overviewPeriod": {
+        "basis": "year",
+        "periodEnd": "2025-12-31",
+        "priorPeriodEnd": "2024-12-31",
+        "reason": null
+      },
+      "revGrowthYoYPctLegacy": null,
+      "revGrowthBasisLegacy": null,
+      "revGrowthPeriodEndLegacy": null,
+      "revGrowthPriorPeriodEndLegacy": null,
+      "overviewValueLegacy": null,
+      "overviewPeriodLegacy": null,
+      "g31Hinweis": null,
+      "g31Shadow": {
+        "v1": {
+          "pct": 43.987341772151886,
+          "basis": "quarter",
+          "periodEnd": "2026-09-30"
+        }
+      },
+      "g31OverviewShadow": {
+        "value": 0.00508832287721539,
+        "period": {
+          "basis": "year",
+          "periodEnd": "2025-12-31"
+        }
+      },
+      "newerPeriod": {
+        "end": "2026-09-30",
+        "evidence": "quarter",
+        "fields": {
+          "grossProfit": "vorjahr-nicht-positiv"
+        },
+        "hint": "Neuerer Zeitraum veröffentlicht (bis 30.09.2026), hier noch nicht verwendet: Bruttogewinn-Wachstum, weil der Vorjahreswert des Anbieters null oder negativ ist und sich daraus kein Wachstum in Prozent rechnen lässt."
+      }
+    },
+    {
+      "rank": 94,
+      "rankGrund": null,
+      "rankGrundShadow": null,
+      "ticker": "OMV.VI",
+      "score": 58.3,
+      "scoreCycleLegacy": 58.3,
+      "track": "profitable",
+      "lamps": [
+        "opIncYahooAdjusted"
+      ],
+      "overview": {
+        "kind": "gp",
+        "value": -0.072,
+        "companion": 99
+      },
+      "name": "OMV Aktiengesellschaft",
+      "country": "Austria",
+      "region": "Europe",
+      "sector": "Energy",
+      "marketCap": 24708441400.477287,
+      "phase": "established",
+      "mcapBand": "mega",
+      "mcapKlasse": "large",
+      "ipoRecency": "mature",
+      "profitTier": "langfristig-profitabel",
+      "ipoYear": 2000,
+      "coverageAxes": "4/5",
+      "coverageWeight": 0.86,
+      "cohortN": 335,
+      "cohortFallback": false,
+      "scoreBase": 59.6,
+      "scoreShrunk": 58.3,
+      "factors": {
+        "burn": 1,
+        "growth": 1,
+        "cycle": 1,
+        "cycleLegacy": 1
+      },
+      "axisBreakdown": [
+        {
+          "key": "capitalEfficiency",
+          "pct": 84.1,
+          "weight": 2.6
+        },
+        {
+          "key": "marginLevel",
+          "pct": 39.7,
+          "weight": 2.2
+        },
+        {
+          "key": "gpGrowth",
+          "pct": 40.5,
+          "weight": 1.5
+        },
+        {
+          "key": "dilution",
+          "pct": null,
+          "weight": 1.2
+        },
+        {
+          "key": "revGrowthLevel",
+          "pct": 70.6,
+          "weight": 0.8
+        },
+        {
+          "key": "roicStability",
+          "pct": null,
+          "weight": 0
+        }
+      ],
+      "revGrowthYoYPct": 39.23635107118177,
+      "profitStreak": null,
+      "einmalertragPrognose": null,
+      "einmalertragBewertbarkeit": null,
+      "shareDilution": null,
+      "ath": {
+        "distancePct": -5.6,
+        "athDate": "2026-10-30",
+        "monthsAgo": 2,
+        "lastDate": "2026-12-30"
+      },
+      "price12m": {
+        "fromDate": "2025-12-30",
+        "fromClose": 44.2221,
+        "toDate": "2026-12-30",
+        "toClose": 71.85,
+        "changePct": 62.5,
+        "source": "yahoo-price-store"
+      },
+      "fcfMarginPct": 8.8,
+      "fcfMarginSource": "yahoo-fts-ttm",
+      "fcfMarginPeriodEnd": "2026-09-30",
+      "qPunkte": 5,
+      "qSpanTage": 457,
+      "marketCapCurrency": "USD",
+      "tradingFxRateApplied": 1.0544074,
+      "revGrowthBasis": "quarter",
+      "revGrowthPeriodEnd": "2026-06-30",
+      "revGrowthPriorPeriodEnd": "2025-06-30",
+      "revGrowthSourcePeriodEnd": "2026-06-30",
+      "revGrowthSourcePriorPeriodEnd": "2025-06-30",
+      "revAccelerationBasis": {
+        "basis": "year",
+        "quarterComparisons": 1,
+        "newestQuarterStale": false
+      },
+      "overviewPeriod": {
+        "basis": "year",
+        "periodEnd": "2025-12-31",
+        "priorPeriodEnd": "2024-12-31",
+        "reason": null
+      },
+      "revGrowthYoYPctLegacy": null,
+      "revGrowthBasisLegacy": null,
+      "revGrowthPeriodEndLegacy": null,
+      "revGrowthPriorPeriodEndLegacy": null,
+      "overviewValueLegacy": null,
+      "overviewPeriodLegacy": null,
+      "g31Hinweis": {
+        "code": "aelteres-quartalspaar",
+        "reason": "Gezeigt wird der ältere Quartalsvergleich bis 30.06.2026. Für das neuere gespeicherte Quartal bis 30.09.2026 fehlt in den Anbieterdaten ein gültiger Vorjahresvergleich."
+      },
+      "g31Shadow": {
+        "v1": {
+          "pct": 39.23635107118177,
+          "basis": "quarter",
+          "periodEnd": "2026-06-30"
+        }
+      },
+      "g31OverviewShadow": {
+        "value": -0.07214297425807514,
+        "period": {
+          "basis": "year",
+          "periodEnd": "2025-12-31"
+        }
+      },
+      "newerPeriod": {
+        "end": "2026-09-30",
+        "evidence": "quarter",
+        "fields": {
+          "revGrowth": "vorjahr-fehlt",
+          "grossProfit": "vorjahr-fehlt"
+        },
+        "hint": "Neuerer Zeitraum veröffentlicht (bis 30.09.2026), hier noch nicht verwendet: Umsatzwachstum und Bruttogewinn-Wachstum, weil das Vorjahresquartal in den Anbieterdaten fehlt."
+      }
+    },
+    {
+      "rank": 95,
+      "rankGrund": null,
+      "rankGrundShadow": null,
       "ticker": "5681.KL",
-      "score": 58.4,
-      "scoreCycleLegacy": 58.4,
+      "score": 58.3,
+      "scoreCycleLegacy": 58.3,
       "track": "profitable",
       "lamps": [
         "opIncYahooAdjusted"
@@ -13297,7 +13587,7 @@
       "cohortN": 335,
       "cohortFallback": false,
       "scoreBase": 59.6,
-      "scoreShrunk": 58.4,
+      "scoreShrunk": 58.3,
       "factors": {
         "burn": 1,
         "growth": 1,
@@ -13317,7 +13607,7 @@
         },
         {
           "key": "gpGrowth",
-          "pct": 48.5,
+          "pct": 48.2,
           "weight": 1.5
         },
         {
@@ -13413,438 +13703,7 @@
       }
     },
     {
-      "rank": 94,
-      "rankGrund": null,
-      "rankGrundShadow": null,
-      "ticker": "RUI.PA",
-      "score": 58.3,
-      "scoreCycleLegacy": 58.3,
-      "track": "profitable",
-      "lamps": [
-        "opIncYahooAdjusted"
-      ],
-      "overview": {
-        "kind": "gp",
-        "value": 0.005,
-        "companion": 104.8
-      },
-      "name": "Rubis",
-      "country": "France",
-      "region": "Europe",
-      "sector": "Energy",
-      "marketCap": 4535130613.988352,
-      "phase": "established",
-      "mcapBand": "large",
-      "mcapKlasse": "mid",
-      "ipoRecency": "mature",
-      "profitTier": "langfristig-profitabel",
-      "ipoYear": 2000,
-      "coverageAxes": "4/5",
-      "coverageWeight": 0.86,
-      "cohortN": 335,
-      "cohortFallback": false,
-      "scoreBase": 59.6,
-      "scoreShrunk": 58.3,
-      "factors": {
-        "burn": 1,
-        "growth": 1,
-        "cycle": 1,
-        "cycleLegacy": 1
-      },
-      "axisBreakdown": [
-        {
-          "key": "capitalEfficiency",
-          "pct": 73.8,
-          "weight": 2.6
-        },
-        {
-          "key": "marginLevel",
-          "pct": 38.7,
-          "weight": 2.2
-        },
-        {
-          "key": "gpGrowth",
-          "pct": 56.2,
-          "weight": 1.5
-        },
-        {
-          "key": "dilution",
-          "pct": null,
-          "weight": 1.2
-        },
-        {
-          "key": "revGrowthLevel",
-          "pct": 77.4,
-          "weight": 0.8
-        },
-        {
-          "key": "roicStability",
-          "pct": null,
-          "weight": 0
-        }
-      ],
-      "revGrowthYoYPct": 43.987341772151886,
-      "profitStreak": null,
-      "einmalertragPrognose": null,
-      "einmalertragBewertbarkeit": "ungleicheKadenz",
-      "shareDilution": null,
-      "ath": {
-        "distancePct": -6.5,
-        "athDate": "2018-05-07",
-        "monthsAgo": 104,
-        "lastDate": "2026-12-31"
-      },
-      "price12m": {
-        "fromDate": "2025-12-31",
-        "fromClose": 28.9432,
-        "toDate": "2026-12-31",
-        "toClose": 37.46,
-        "changePct": 29.4,
-        "source": "yahoo-price-store"
-      },
-      "fcfMarginPct": 3.7,
-      "fcfMarginSource": "yahoo-fts-ttm",
-      "fcfMarginPeriodEnd": "2026-06-30",
-      "qPunkte": 4,
-      "qSpanTage": 365,
-      "marketCapCurrency": "USD",
-      "tradingFxRateApplied": 1.0551863,
-      "revGrowthBasis": "quarter",
-      "revGrowthPeriodEnd": "2026-09-30",
-      "revGrowthPriorPeriodEnd": "2025-09-30",
-      "revGrowthSourcePeriodEnd": "2026-09-30",
-      "revGrowthSourcePriorPeriodEnd": "2025-09-30",
-      "revAccelerationBasis": {
-        "basis": "year",
-        "quarterComparisons": 1,
-        "newestQuarterStale": false
-      },
-      "overviewPeriod": {
-        "basis": "year",
-        "periodEnd": "2025-12-31",
-        "priorPeriodEnd": "2024-12-31",
-        "reason": null
-      },
-      "revGrowthYoYPctLegacy": null,
-      "revGrowthBasisLegacy": null,
-      "revGrowthPeriodEndLegacy": null,
-      "revGrowthPriorPeriodEndLegacy": null,
-      "overviewValueLegacy": null,
-      "overviewPeriodLegacy": null,
-      "g31Hinweis": null,
-      "g31Shadow": {
-        "v1": {
-          "pct": 43.987341772151886,
-          "basis": "quarter",
-          "periodEnd": "2026-09-30"
-        }
-      },
-      "g31OverviewShadow": {
-        "value": 0.00508832287721539,
-        "period": {
-          "basis": "year",
-          "periodEnd": "2025-12-31"
-        }
-      },
-      "newerPeriod": {
-        "end": "2026-09-30",
-        "evidence": "quarter",
-        "fields": {
-          "grossProfit": "vorjahr-nicht-positiv"
-        },
-        "hint": "Neuerer Zeitraum veröffentlicht (bis 30.09.2026), hier noch nicht verwendet: Bruttogewinn-Wachstum, weil der Vorjahreswert des Anbieters null oder negativ ist und sich daraus kein Wachstum in Prozent rechnen lässt."
-      }
-    },
-    {
-      "rank": 95,
-      "rankGrund": null,
-      "rankGrundShadow": null,
-      "ticker": "OMV.VI",
-      "score": 58.3,
-      "scoreCycleLegacy": 58.3,
-      "track": "profitable",
-      "lamps": [
-        "opIncYahooAdjusted"
-      ],
-      "overview": {
-        "kind": "gp",
-        "value": -0.072,
-        "companion": 99
-      },
-      "name": "OMV Aktiengesellschaft",
-      "country": "Austria",
-      "region": "Europe",
-      "sector": "Energy",
-      "marketCap": 24726693742.984394,
-      "phase": "established",
-      "mcapBand": "mega",
-      "mcapKlasse": "large",
-      "ipoRecency": "mature",
-      "profitTier": "langfristig-profitabel",
-      "ipoYear": 2000,
-      "coverageAxes": "4/5",
-      "coverageWeight": 0.86,
-      "cohortN": 335,
-      "cohortFallback": false,
-      "scoreBase": 59.6,
-      "scoreShrunk": 58.3,
-      "factors": {
-        "burn": 1,
-        "growth": 1,
-        "cycle": 1,
-        "cycleLegacy": 1
-      },
-      "axisBreakdown": [
-        {
-          "key": "capitalEfficiency",
-          "pct": 84.1,
-          "weight": 2.6
-        },
-        {
-          "key": "marginLevel",
-          "pct": 39.3,
-          "weight": 2.2
-        },
-        {
-          "key": "gpGrowth",
-          "pct": 40.8,
-          "weight": 1.5
-        },
-        {
-          "key": "dilution",
-          "pct": null,
-          "weight": 1.2
-        },
-        {
-          "key": "revGrowthLevel",
-          "pct": 70.9,
-          "weight": 0.8
-        },
-        {
-          "key": "roicStability",
-          "pct": null,
-          "weight": 0
-        }
-      ],
-      "revGrowthYoYPct": 39.23635107118177,
-      "profitStreak": null,
-      "einmalertragPrognose": null,
-      "einmalertragBewertbarkeit": null,
-      "shareDilution": null,
-      "ath": {
-        "distancePct": -5.6,
-        "athDate": "2026-10-30",
-        "monthsAgo": 2,
-        "lastDate": "2026-12-30"
-      },
-      "price12m": {
-        "fromDate": "2025-12-30",
-        "fromClose": 44.2221,
-        "toDate": "2026-12-30",
-        "toClose": 71.85,
-        "changePct": 62.5,
-        "source": "yahoo-price-store"
-      },
-      "fcfMarginPct": 8.8,
-      "fcfMarginSource": "yahoo-fts-ttm",
-      "fcfMarginPeriodEnd": "2026-09-30",
-      "qPunkte": 5,
-      "qSpanTage": 457,
-      "marketCapCurrency": "USD",
-      "tradingFxRateApplied": 1.0551863,
-      "revGrowthBasis": "quarter",
-      "revGrowthPeriodEnd": "2026-06-30",
-      "revGrowthPriorPeriodEnd": "2025-06-30",
-      "revGrowthSourcePeriodEnd": "2026-06-30",
-      "revGrowthSourcePriorPeriodEnd": "2025-06-30",
-      "revAccelerationBasis": {
-        "basis": "year",
-        "quarterComparisons": 1,
-        "newestQuarterStale": false
-      },
-      "overviewPeriod": {
-        "basis": "year",
-        "periodEnd": "2025-12-31",
-        "priorPeriodEnd": "2024-12-31",
-        "reason": null
-      },
-      "revGrowthYoYPctLegacy": null,
-      "revGrowthBasisLegacy": null,
-      "revGrowthPeriodEndLegacy": null,
-      "revGrowthPriorPeriodEndLegacy": null,
-      "overviewValueLegacy": null,
-      "overviewPeriodLegacy": null,
-      "g31Hinweis": {
-        "code": "aelteres-quartalspaar",
-        "reason": "Gezeigt wird der ältere Quartalsvergleich bis 30.06.2026. Für das neuere gespeicherte Quartal bis 30.09.2026 fehlt in den Anbieterdaten ein gültiger Vorjahresvergleich."
-      },
-      "g31Shadow": {
-        "v1": {
-          "pct": 39.23635107118177,
-          "basis": "quarter",
-          "periodEnd": "2026-06-30"
-        }
-      },
-      "g31OverviewShadow": {
-        "value": -0.07214297425807514,
-        "period": {
-          "basis": "year",
-          "periodEnd": "2025-12-31"
-        }
-      },
-      "newerPeriod": {
-        "end": "2026-09-30",
-        "evidence": "quarter",
-        "fields": {
-          "revGrowth": "vorjahr-fehlt",
-          "grossProfit": "vorjahr-fehlt"
-        },
-        "hint": "Neuerer Zeitraum veröffentlicht (bis 30.09.2026), hier noch nicht verwendet: Umsatzwachstum und Bruttogewinn-Wachstum, weil das Vorjahresquartal in den Anbieterdaten fehlt."
-      }
-    },
-    {
       "rank": 96,
-      "rankGrund": null,
-      "rankGrundShadow": null,
-      "ticker": "OIL.NS",
-      "score": 58.2,
-      "scoreCycleLegacy": 58.2,
-      "track": "profitable",
-      "lamps": [
-        "burning",
-        "arDivergence",
-        "opIncYahooAdjusted"
-      ],
-      "lampsUnjudged": [
-        "shortRunway"
-      ],
-      "overview": {
-        "kind": "gp",
-        "value": 0.433,
-        "companion": 82.3
-      },
-      "name": "Oil India Limited",
-      "country": "India",
-      "region": "Asia",
-      "sector": "Energy",
-      "marketCap": 7260663382.031795,
-      "phase": "established",
-      "mcapBand": "large",
-      "mcapKlasse": "mid",
-      "ipoRecency": "seasoned",
-      "profitTier": "langfristig-profitabel",
-      "ipoYear": 2009,
-      "coverageAxes": "4/5",
-      "coverageWeight": 0.86,
-      "cohortN": 335,
-      "cohortFallback": false,
-      "scoreBase": 59.5,
-      "scoreShrunk": 58.2,
-      "factors": {
-        "burn": 1,
-        "growth": 1,
-        "cycle": 1,
-        "cycleLegacy": 1
-      },
-      "axisBreakdown": [
-        {
-          "key": "capitalEfficiency",
-          "pct": 28,
-          "weight": 2.6
-        },
-        {
-          "key": "marginLevel",
-          "pct": 93.6,
-          "weight": 2.2
-        },
-        {
-          "key": "gpGrowth",
-          "pct": 59.2,
-          "weight": 1.5
-        },
-        {
-          "key": "dilution",
-          "pct": null,
-          "weight": 1.2
-        },
-        {
-          "key": "revGrowthLevel",
-          "pct": 68.2,
-          "weight": 0.8
-        },
-        {
-          "key": "roicStability",
-          "pct": null,
-          "weight": 0
-        }
-      ],
-      "revGrowthYoYPct": 37.41623590827379,
-      "profitStreak": null,
-      "einmalertragPrognose": null,
-      "einmalertragBewertbarkeit": null,
-      "shareDilution": null,
-      "ath": {
-        "distancePct": -39.6,
-        "athDate": "2024-08-30",
-        "monthsAgo": 28,
-        "lastDate": "2027-01-01"
-      },
-      "price12m": {
-        "fromDate": "2026-01-01",
-        "fromClose": 413.532,
-        "toDate": "2027-01-01",
-        "toClose": 417.6,
-        "changePct": 1,
-        "source": "yahoo-price-store"
-      },
-      "fcfMarginPct": -3.7,
-      "fcfMarginSource": "yahoo-fts-ttm",
-      "fcfMarginPeriodEnd": "2026-09-30",
-      "qPunkte": 5,
-      "qSpanTage": 365,
-      "marketCapCurrency": "USD",
-      "tradingFxRateApplied": 0.010688899,
-      "revGrowthBasis": "quarter",
-      "revGrowthPeriodEnd": "2026-09-30",
-      "revGrowthPriorPeriodEnd": "2025-09-30",
-      "revGrowthSourcePeriodEnd": "2026-09-30",
-      "revGrowthSourcePriorPeriodEnd": "2025-09-30",
-      "revAccelerationBasis": {
-        "basis": "year",
-        "quarterComparisons": 1,
-        "newestQuarterStale": false
-      },
-      "overviewPeriod": {
-        "basis": "quarter",
-        "periodEnd": "2026-09-30",
-        "priorPeriodEnd": "2025-09-30",
-        "reason": null
-      },
-      "revGrowthYoYPctLegacy": null,
-      "revGrowthBasisLegacy": null,
-      "revGrowthPeriodEndLegacy": null,
-      "revGrowthPriorPeriodEndLegacy": null,
-      "overviewValueLegacy": null,
-      "overviewPeriodLegacy": null,
-      "g31Hinweis": null,
-      "g31Shadow": {
-        "v1": {
-          "pct": 37.41623590827379,
-          "basis": "quarter",
-          "periodEnd": "2026-09-30"
-        }
-      },
-      "g31OverviewShadow": {
-        "value": 0.4326766279529324,
-        "period": {
-          "basis": "quarter",
-          "periodEnd": "2026-09-30"
-        }
-      },
-      "newerPeriod": null
-    },
-    {
-      "rank": 97,
       "rankGrund": null,
       "rankGrundShadow": null,
       "ticker": "PDN.AX",
@@ -13879,7 +13738,7 @@
       "coverageWeight": 0.86,
       "cohortN": 335,
       "cohortFallback": false,
-      "scoreBase": 59.4,
+      "scoreBase": 59.3,
       "scoreShrunk": 58.1,
       "factors": {
         "burn": 1,
@@ -13890,12 +13749,12 @@
       "axisBreakdown": [
         {
           "key": "capitalEfficiency",
-          "pct": 29.2,
+          "pct": 28.9,
           "weight": 2.6
         },
         {
           "key": "marginLevel",
-          "pct": 56,
+          "pct": 56.3,
           "weight": 2.2
         },
         {
@@ -14000,12 +13859,153 @@
       }
     },
     {
+      "rank": 97,
+      "rankGrund": null,
+      "rankGrundShadow": null,
+      "ticker": "OIL.NS",
+      "score": 58,
+      "scoreCycleLegacy": 58,
+      "track": "profitable",
+      "lamps": [
+        "burning",
+        "arDivergence",
+        "opIncYahooAdjusted"
+      ],
+      "lampsUnjudged": [
+        "shortRunway"
+      ],
+      "overview": {
+        "kind": "gp",
+        "value": 0.433,
+        "companion": 82.3
+      },
+      "name": "Oil India Limited",
+      "country": "India",
+      "region": "Asia",
+      "sector": "Energy",
+      "marketCap": 7261051925.272265,
+      "phase": "established",
+      "mcapBand": "large",
+      "mcapKlasse": "mid",
+      "ipoRecency": "seasoned",
+      "profitTier": "langfristig-profitabel",
+      "ipoYear": 2009,
+      "coverageAxes": "4/5",
+      "coverageWeight": 0.86,
+      "cohortN": 335,
+      "cohortFallback": false,
+      "scoreBase": 59.2,
+      "scoreShrunk": 58,
+      "factors": {
+        "burn": 1,
+        "growth": 1,
+        "cycle": 1,
+        "cycleLegacy": 1
+      },
+      "axisBreakdown": [
+        {
+          "key": "capitalEfficiency",
+          "pct": 27.7,
+          "weight": 2.6
+        },
+        {
+          "key": "marginLevel",
+          "pct": 93.6,
+          "weight": 2.2
+        },
+        {
+          "key": "gpGrowth",
+          "pct": 58.9,
+          "weight": 1.5
+        },
+        {
+          "key": "dilution",
+          "pct": null,
+          "weight": 1.2
+        },
+        {
+          "key": "revGrowthLevel",
+          "pct": 67.8,
+          "weight": 0.8
+        },
+        {
+          "key": "roicStability",
+          "pct": null,
+          "weight": 0
+        }
+      ],
+      "revGrowthYoYPct": 37.41623590827379,
+      "profitStreak": null,
+      "einmalertragPrognose": null,
+      "einmalertragBewertbarkeit": null,
+      "shareDilution": null,
+      "ath": {
+        "distancePct": -39.6,
+        "athDate": "2024-08-30",
+        "monthsAgo": 28,
+        "lastDate": "2027-01-01"
+      },
+      "price12m": {
+        "fromDate": "2026-01-01",
+        "fromClose": 413.532,
+        "toDate": "2027-01-01",
+        "toClose": 417.6,
+        "changePct": 1,
+        "source": "yahoo-price-store"
+      },
+      "fcfMarginPct": -3.7,
+      "fcfMarginSource": "yahoo-fts-ttm",
+      "fcfMarginPeriodEnd": "2026-09-30",
+      "qPunkte": 5,
+      "qSpanTage": 365,
+      "marketCapCurrency": "USD",
+      "tradingFxRateApplied": 0.010689471,
+      "revGrowthBasis": "quarter",
+      "revGrowthPeriodEnd": "2026-09-30",
+      "revGrowthPriorPeriodEnd": "2025-09-30",
+      "revGrowthSourcePeriodEnd": "2026-09-30",
+      "revGrowthSourcePriorPeriodEnd": "2025-09-30",
+      "revAccelerationBasis": {
+        "basis": "year",
+        "quarterComparisons": 1,
+        "newestQuarterStale": false
+      },
+      "overviewPeriod": {
+        "basis": "quarter",
+        "periodEnd": "2026-09-30",
+        "priorPeriodEnd": "2025-09-30",
+        "reason": null
+      },
+      "revGrowthYoYPctLegacy": null,
+      "revGrowthBasisLegacy": null,
+      "revGrowthPeriodEndLegacy": null,
+      "revGrowthPriorPeriodEndLegacy": null,
+      "overviewValueLegacy": null,
+      "overviewPeriodLegacy": null,
+      "g31Hinweis": null,
+      "g31Shadow": {
+        "v1": {
+          "pct": 37.41623590827379,
+          "basis": "quarter",
+          "periodEnd": "2026-09-30"
+        }
+      },
+      "g31OverviewShadow": {
+        "value": 0.4326766279529324,
+        "period": {
+          "basis": "quarter",
+          "periodEnd": "2026-09-30"
+        }
+      },
+      "newerPeriod": null
+    },
+    {
       "rank": 98,
       "rankGrund": null,
       "rankGrundShadow": null,
       "ticker": "INVX",
-      "score": 57.7,
-      "scoreCycleLegacy": 57.7,
+      "score": 57.8,
+      "scoreCycleLegacy": 57.8,
       "track": "profitable",
       "lamps": [
         "opIncYahooAdjusted"
@@ -14031,7 +14031,7 @@
       "cohortN": 335,
       "cohortFallback": false,
       "scoreBase": 57.8,
-      "scoreShrunk": 57.7,
+      "scoreShrunk": 57.8,
       "factors": {
         "burn": 1,
         "growth": 1,
@@ -14046,7 +14046,7 @@
         },
         {
           "key": "marginLevel",
-          "pct": 52.5,
+          "pct": 52.8,
           "weight": 2.2
         },
         {
@@ -14056,12 +14056,12 @@
         },
         {
           "key": "dilution",
-          "pct": 13.3,
+          "pct": 13.2,
           "weight": 1.2
         },
         {
           "key": "revGrowthLevel",
-          "pct": 30.9,
+          "pct": 30.6,
           "weight": 0.8
         },
         {
@@ -14195,12 +14195,12 @@
       "axisBreakdown": [
         {
           "key": "capitalEfficiency",
-          "pct": 47.1,
+          "pct": 46.8,
           "weight": 2.6
         },
         {
           "key": "marginLevel",
-          "pct": 71.3,
+          "pct": 71.6,
           "weight": 2.2
         },
         {
@@ -14210,7 +14210,7 @@
         },
         {
           "key": "dilution",
-          "pct": 95.3,
+          "pct": 95.4,
           "weight": 1.2
         },
         {
@@ -14300,8 +14300,8 @@
       "rankGrund": null,
       "rankGrundShadow": null,
       "ticker": "BP",
-      "score": 57.4,
-      "scoreCycleLegacy": 57.4,
+      "score": 57.3,
+      "scoreCycleLegacy": 57.3,
       "track": "profitable",
       "lamps": [
         "arDivergence",
@@ -14327,8 +14327,8 @@
       "coverageWeight": 1,
       "cohortN": 335,
       "cohortFallback": false,
-      "scoreBase": 57.5,
-      "scoreShrunk": 57.4,
+      "scoreBase": 57.3,
+      "scoreShrunk": 57.3,
       "factors": {
         "burn": 1,
         "growth": 1,
@@ -14348,17 +14348,17 @@
         },
         {
           "key": "gpGrowth",
-          "pct": 56.5,
+          "pct": 56.2,
           "weight": 1.5
         },
         {
           "key": "dilution",
-          "pct": 47.1,
+          "pct": 46.8,
           "weight": 1.2
         },
         {
           "key": "revGrowthLevel",
-          "pct": 73.4,
+          "pct": 73.1,
           "weight": 0.8
         },
         {

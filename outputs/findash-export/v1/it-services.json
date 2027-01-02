@@ -1,18 +1,18 @@
 {
   "schema": "findash-export/v1",
-  "generated_at": "2027-01-01T16:48:31.646Z",
+  "generated_at": "2027-01-02T10:44:33.037Z",
   "branch": "it-services",
   "boardStatus": "diagnostic",
   "coverage": {
     "status": "ok",
     "degraded": false,
     "blocked": false,
-    "coverage_pct": 91.7,
-    "generated_at": "2027-01-01T16:24:54.951Z",
-    "honest_coverage_pct": 98,
-    "n_addressable": 16230,
-    "n_ok": 15902,
-    "n_total": 17343,
+    "coverage_pct": 92.2,
+    "generated_at": "2027-01-02T10:24:48.491Z",
+    "honest_coverage_pct": 98.1,
+    "n_addressable": 16229,
+    "n_ok": 15914,
+    "n_total": 17267,
     "n_failed": 80,
     "reporting_ccy_held": [
       {
@@ -28,10 +28,10 @@
     "manifest_partial": false
   },
   "mcapBounds": [
-    1190807580.9091175,
-    1917182014.0720954,
-    3591403880.353831,
-    9113355393.926392
+    1191131235.3164237,
+    1917645943.0518131,
+    3588071396.6426663,
+    9107191459.410221
   ],
   "profitable": [
     {
@@ -54,7 +54,7 @@
       "country": "United Kingdom",
       "region": "Europe",
       "sector": "Technology",
-      "marketCap": 6985851591.707545,
+      "marketCap": 6991431168.294349,
       "phase": "established",
       "mcapBand": "large",
       "mcapKlasse": "mid",
@@ -139,7 +139,7 @@
         "Quartalsbruttogewinn fehlt: Die neueste Zahl dieser Reihe endet am 30.06.2019, mehr als 365 Tage vor dem Datenstand; Periodenstand veraltet."
       ],
       "marketCapCurrency": "USD",
-      "tradingFxRateApplied": 0.012666885999999999,
+      "tradingFxRateApplied": 0.012677003,
       "revGrowthBasis": "year",
       "revGrowthPeriodEnd": "2025-12-31",
       "revGrowthPriorPeriodEnd": "2024-12-31",
@@ -203,10 +203,10 @@
       },
       "provenance": {
         "revGrowthYoYPct": [
-          "e-0b212639d3138894bdce02677c579e9a0868ac01e794875f3cd0d2c90a9d46bb"
+          "e-ef41e3ae50dc07bdb2cd7983aad59affc188c5edeb2ed4a4bd836de1e5acc20e"
         ],
         "marketCap": [
-          "e-fe8437a586cb183d841c3363d81a53859a1fafdf68a0566df90a29b9c9fd8f68"
+          "e-e19d0b6febc11195043afe2be8457efcb73bfb7bd27c78cb19c11cc9d4f1ddcc"
         ]
       },
       "fieldStatus": {
@@ -237,7 +237,7 @@
         ],
         "reviewIds": [],
         "checkedAt": null,
-        "valueHash": "00f55c715225c6bde71c7b30d29bd8c1bcfd22b75a2483d84fbc259880919cdf",
+        "valueHash": "a296a18bea4621ab853fb58002d6ea8660a9f69071b40a5d67fb708e5c5f452c",
         "reason": "This scope covers only revGrowthYoYPct and marketCap; every other number is unchecked."
       },
       "overviewPeriod": {
@@ -437,10 +437,10 @@
       },
       "provenance": {
         "revGrowthYoYPct": [
-          "e-8f039ebc37c0b0257e5a7536036cb568339d2d7466563fa0dd869efb02342a3e"
+          "e-4117303ccf44be3fcc17cd36cf56df491c3339898e3c71518263bf8b2f77261b"
         ],
         "marketCap": [
-          "e-17cfefc9d038c2466aa6fa596777ce7d0bb707de9ac8eff72b94457639fb0160"
+          "e-2c4a4d5fd2dd6bd8af5fe315ddd80d3c7d57d8a21e8d70604b3d886141bf67bb"
         ]
       },
       "fieldStatus": {
@@ -525,7 +525,7 @@
       "country": "India",
       "region": "Asia",
       "sector": "Technology",
-      "marketCap": 2565804136.9507923,
+      "marketCap": 2565941442.015265,
       "phase": "established",
       "mcapBand": "mid",
       "mcapKlasse": "mid",
@@ -604,7 +604,7 @@
       "qPunkte": 5,
       "qSpanTage": 457,
       "marketCapCurrency": "USD",
-      "tradingFxRateApplied": 0.010688899,
+      "tradingFxRateApplied": 0.010689471,
       "revGrowthBasis": "quarter",
       "revGrowthPeriodEnd": "2026-06-30",
       "revGrowthPriorPeriodEnd": "2025-06-30",
@@ -668,10 +668,10 @@
       },
       "provenance": {
         "revGrowthYoYPct": [
-          "e-833486da3dc12ec8f27c8510aedc46b9820981e8d71344d61b75f5920b476961"
+          "e-63ea59b0b25373d273d3450aceccde78e961e3fcc895117ab340cc9601eab1c1"
         ],
         "marketCap": [
-          "e-55d07e1c90b8192e64ed1340c86a7642193591522baf29acbdd5538215b7abe4"
+          "e-ca8fb73f46a312425d11cca370ba47321cf047fb1153d47c653f5692801cba72"
         ]
       },
       "fieldStatus": {
@@ -702,7 +702,7 @@
         ],
         "reviewIds": [],
         "checkedAt": null,
-        "valueHash": "df7fe17c6fa3f87fc25d9737501696c22e4ae5a579bbe4641ee8d1c3666321a4",
+        "valueHash": "e2bb7012bc4fe664a35356e0eacdf7d5d380922b4cf34c9bf3714a5bc15bc24b",
         "reason": "This scope covers only revGrowthYoYPct and marketCap; every other number is unchecked."
       },
       "overviewPeriod": {
@@ -883,8 +883,8 @@
           "reason": "Benachbarte volle Geschäftsjahre 2025 und 2024 (12 Monate).",
           "distanceDays": 365,
           "priorLengthDays": 366,
-          "today": 1.5401722958298754,
-          "shadow": 1.5401722958298754
+          "today": 1.53884505327819,
+          "shadow": 1.53884505327819
         }
       },
       "fcfShadow": {
@@ -910,10 +910,10 @@
       },
       "provenance": {
         "revGrowthYoYPct": [
-          "e-0979494904e9522f17a4c52f9900c9330b74680b989ec51c4c17afc3f1ce40fd"
+          "e-fb0465f20abbb0ce3e93ec1d06b31f65e7a791f588b8087e0d41c9fab47a742a"
         ],
         "marketCap": [
-          "e-a24e69867419fe7be3916ca0db7df1d8ff5b1851aab82bb681a379cccaa23b89"
+          "e-63ed2a0815ec5e71cb57f2ff77a03cc5e608e97d54b137f9c4041d356ac93fe6"
         ]
       },
       "fieldStatus": {
@@ -999,7 +999,7 @@
       "country": "India",
       "region": "Asia",
       "sector": "Technology",
-      "marketCap": 10761289420.372116,
+      "marketCap": 10761865294.23419,
       "phase": "established",
       "mcapBand": "mega",
       "mcapKlasse": "large",
@@ -1076,7 +1076,7 @@
       "qPunkte": 5,
       "qSpanTage": 365,
       "marketCapCurrency": "USD",
-      "tradingFxRateApplied": 0.010688899,
+      "tradingFxRateApplied": 0.010689471,
       "revGrowthBasis": "quarter",
       "revGrowthPeriodEnd": "2026-09-30",
       "revGrowthPriorPeriodEnd": "2025-09-30",
@@ -1132,10 +1132,10 @@
       "newerPeriod": null,
       "provenance": {
         "revGrowthYoYPct": [
-          "e-a8b4330e9c28619af0d85a662fab2b87b3c9d0f855b2e06afe34ca586987d469"
+          "e-34e16878ac9026743620d88126168a0c8ae5f0ca0827e7608afd748b63b9f871"
         ],
         "marketCap": [
-          "e-b3b40e307d422f0c403b1f1e22c91f053795f9ed3b7a7a56d045de407e778376"
+          "e-0605f7d12b0c9211b866b3a0691c11c94334a524ebb81b345d3841c185e8a59c"
         ]
       },
       "fieldStatus": {
@@ -1166,7 +1166,7 @@
         ],
         "reviewIds": [],
         "checkedAt": null,
-        "valueHash": "bb90db54335e7d2e775ada23b201ddde70aa6d776d81da0c54d97bd0ee85488b",
+        "valueHash": "e4aed7ab315e94e794ca242288d283abf3c40cb0366e14e8161ee164b231689f",
         "reason": "This scope covers only revGrowthYoYPct and marketCap; every other number is unchecked."
       },
       "overviewPeriod": {
@@ -1360,10 +1360,10 @@
       },
       "provenance": {
         "revGrowthYoYPct": [
-          "e-f5c24c1b6e8ed149dfc75f6f3e299000a636d51372c58a58bf9b5662f3e29827"
+          "e-3933596104e83a459b25136481081f5821fedccbd4c514cf6bf2ea07ab2dad9e"
         ],
         "marketCap": [
-          "e-15abc2e8857bc0aeaa4916042664146bdda5d7e196b21b8a8b1067af4f0f3fc1"
+          "e-b969a6a671fa300aa89fd9046e43ed04b777f110e3f3fce84fdb9ecb98bf43cc"
         ]
       },
       "fieldStatus": {
@@ -1448,7 +1448,7 @@
       "country": "India",
       "region": "Asia",
       "sector": "Technology",
-      "marketCap": 41023940827.88927,
+      "marketCap": 41026136161.024475,
       "phase": "established",
       "mcapBand": "mega",
       "mcapKlasse": "large",
@@ -1529,7 +1529,7 @@
       "qPunkte": 5,
       "qSpanTage": 457,
       "marketCapCurrency": "USD",
-      "tradingFxRateApplied": 0.010688899,
+      "tradingFxRateApplied": 0.010689471,
       "revGrowthBasis": "quarter",
       "revGrowthPeriodEnd": "2026-06-30",
       "revGrowthPriorPeriodEnd": "2025-06-30",
@@ -1592,10 +1592,10 @@
       },
       "provenance": {
         "revGrowthYoYPct": [
-          "e-3e4dc4edd1a279718c3fdaf407bec5000a6775f5204a626838ffd012fee1eb10"
+          "e-fbf9be08fa8f6ae59ee40f39e033aaf43a37d06cbf53613a8fdc4eccf57e114d"
         ],
         "marketCap": [
-          "e-58150816b76cc6179079bdedec8440613b582d0ed930eb918e6cfcebda065d0e"
+          "e-7ceabd4557f8e41d116280d8b4452218d99be658c2afde2145d95ba76011754c"
         ]
       },
       "fieldStatus": {
@@ -1626,7 +1626,7 @@
         ],
         "reviewIds": [],
         "checkedAt": null,
-        "valueHash": "ae1e1b78ab1b81e77ea8680301921c08003eafa700a550237c8558b1d53d1a25",
+        "valueHash": "1a7bb2d5052210690f19a6fcd95dada5f498d9a12f38ae0fa83067021849eb33",
         "reason": "This scope covers only revGrowthYoYPct and marketCap; every other number is unchecked."
       },
       "overviewPeriod": {
@@ -1811,8 +1811,8 @@
           "reason": "Benachbarte volle Geschäftsjahre 2026 und 2025 (12 Monate).",
           "distanceDays": 365,
           "priorLengthDays": 365,
-          "today": 1.1838721093634301,
-          "shadow": 1.1838721093634301
+          "today": 1.1825448668117449,
+          "shadow": 1.1825448668117449
         }
       },
       "fcfShadow": {
@@ -1830,10 +1830,10 @@
       "newerPeriod": null,
       "provenance": {
         "revGrowthYoYPct": [
-          "e-46420c35fbc0c17fa921d7a39b1916cbd2e586970e632cfe60af87779fabc5b2"
+          "e-2d97c5f73cf61f1088ef5fa010689fee68d062fdd7de44b41f9b9631b17ddd89"
         ],
         "marketCap": [
-          "e-65847815a7499d14e3bc2fde3190809d3333f9fe2d0c11a137cbdebe3ca82213"
+          "e-f3e97bd7e87c048f0556007865f89413627c4645414e3c14531df2c93e1e2c66"
         ]
       },
       "fieldStatus": {
@@ -1915,7 +1915,7 @@
       "country": "India",
       "region": "Asia",
       "sector": "Technology",
-      "marketCap": 5007998088.845853,
+      "marketCap": 5008266084.165747,
       "phase": "established",
       "mcapBand": "large",
       "mcapKlasse": "mid",
@@ -1996,7 +1996,7 @@
       "qPunkte": 5,
       "qSpanTage": 365,
       "marketCapCurrency": "USD",
-      "tradingFxRateApplied": 0.010688899,
+      "tradingFxRateApplied": 0.010689471,
       "revGrowthBasis": "quarter",
       "revGrowthPeriodEnd": "2026-09-30",
       "revGrowthPriorPeriodEnd": "2025-09-30",
@@ -2052,10 +2052,10 @@
       "newerPeriod": null,
       "provenance": {
         "revGrowthYoYPct": [
-          "e-f5483925051a5d94743da01b20ed82dbfe8c55409e950377fd5c577744055c95"
+          "e-9fd2e65694c4bf55d697158080bbfc0c4fe4f27c51de308dcbd1d16bb79e0cff"
         ],
         "marketCap": [
-          "e-4f78452280bffe1fdc9f971a3e36507b5c45a7e7d01160d924c55148feccdd02"
+          "e-20b8d9c429ba6366734fa054ab954846fb7ca768a10dcadcd35b784bdac4efc6"
         ]
       },
       "fieldStatus": {
@@ -2086,7 +2086,7 @@
         ],
         "reviewIds": [],
         "checkedAt": null,
-        "valueHash": "0d1408eba2d8afd14e6eb4305276027a4cc74bf4643bebfa310208ea94ed32c2",
+        "valueHash": "c1aff77baee046ccf0648eaf679615b5e7d7b53245a813629b98adf4f47e6394",
         "reason": "This scope covers only revGrowthYoYPct and marketCap; every other number is unchecked."
       },
       "overviewPeriod": {
@@ -2288,10 +2288,10 @@
       "newerPeriod": null,
       "provenance": {
         "revGrowthYoYPct": [
-          "e-4b814ce5a43b83dc338324e1ac0b9b4001abab56db1f1c142d9bd4c55fac82a9"
+          "e-8f2fe61fce2e6243c8816be7e390f92006cee5be3c858700660f10d00ca9d6d3"
         ],
         "marketCap": [
-          "e-5f263b0eb92bdbe5c29c1cacfefb3f1604ad0dfc88c17823832650a33ee75860"
+          "e-c2c44351df3c06335b411081201b360df1a72f3ab094fea8f411399621db5896"
         ]
       },
       "fieldStatus": {
@@ -2517,10 +2517,10 @@
       },
       "provenance": {
         "revGrowthYoYPct": [
-          "e-d7ddf433661121e4b0a7c129d212fe39ee07653364b435abc54b19cd31b7d690"
+          "e-9fdd10fe83796ef35e6daa64b483425cef94fcb0a8b2bb716a8af549101bf421"
         ],
         "marketCap": [
-          "e-1786ffd479cc0f4c14c0df44ae8cbdc49361e3e0d238af4938e5ba7af976480d"
+          "e-63118a31270deba83ce413f06ea7e2f0aa0770a06435bab6a63ea881196193b8"
         ]
       },
       "fieldStatus": {
@@ -2605,7 +2605,7 @@
       "country": "India",
       "region": "Asia",
       "sector": "Technology",
-      "marketCap": 10978130873.71408,
+      "marketCap": 10978718351.513224,
       "phase": "established",
       "mcapBand": "mega",
       "mcapKlasse": "large",
@@ -2686,7 +2686,7 @@
       "qPunkte": 5,
       "qSpanTage": 457,
       "marketCapCurrency": "USD",
-      "tradingFxRateApplied": 0.010688899,
+      "tradingFxRateApplied": 0.010689471,
       "revGrowthBasis": "quarter",
       "revGrowthPeriodEnd": "2026-06-30",
       "revGrowthPriorPeriodEnd": "2025-06-30",
@@ -2750,10 +2750,10 @@
       },
       "provenance": {
         "revGrowthYoYPct": [
-          "e-c5ac42750dfb071d13d166dffd22163ba38ff445203f320469482d2b50943b6c"
+          "e-68fc800b7f3eb567fb8f70dec2ab5c4ea11af5c2748bb25ffaa5a316fc419931"
         ],
         "marketCap": [
-          "e-d9d9834ae8b2ae51d15df2c4a3de57aa23c942d8e3d9486c93547c3a8ce0d642"
+          "e-01c5837c7de132de7d0097da558b26bd4aacaad643bc17485ba3dbc533a5b1e3"
         ]
       },
       "fieldStatus": {
@@ -2784,7 +2784,7 @@
         ],
         "reviewIds": [],
         "checkedAt": null,
-        "valueHash": "d2f0b2b077a11765bd4c513674bc36b7c198f397245295b5cdb87176caa31c10",
+        "valueHash": "a431b16f7f55e0491403ca0ecae0a7970031fd5a267de1b0e34eab7c3b976e14",
         "reason": "This scope covers only revGrowthYoYPct and marketCap; every other number is unchecked."
       },
       "overviewPeriod": {
@@ -2981,10 +2981,10 @@
       "newerPeriod": null,
       "provenance": {
         "revGrowthYoYPct": [
-          "e-026a9deda5ee2864bd488fbb4694d37330ada809733a26b50e888650379c257c"
+          "e-c961592336c98df56215787d92f9016b16e32d3a57dbb39c203fb6457901cde0"
         ],
         "marketCap": [
-          "e-bb33e15ea09345b91c03a46139713d9fc919f237ecb90ca4652f535bae9d31dc"
+          "e-e277992f13526573ea3e2512cc888880bd4808077ea7d2a026bd4e91d4744847"
         ]
       },
       "fieldStatus": {
@@ -3067,7 +3067,7 @@
       "country": "India",
       "region": "Asia",
       "sector": "Technology",
-      "marketCap": 18250655952.373676,
+      "marketCap": 18251632608.17375,
       "phase": "established",
       "mcapBand": "mega",
       "mcapKlasse": "large",
@@ -3144,7 +3144,7 @@
       "qPunkte": 5,
       "qSpanTage": 457,
       "marketCapCurrency": "USD",
-      "tradingFxRateApplied": 0.010688899,
+      "tradingFxRateApplied": 0.010689471,
       "revGrowthBasis": "quarter",
       "revGrowthPeriodEnd": "2026-06-30",
       "revGrowthPriorPeriodEnd": "2025-06-30",
@@ -3208,10 +3208,10 @@
       },
       "provenance": {
         "revGrowthYoYPct": [
-          "e-aba2bbd36cdf9e86a537cb22a5bd1672e517ec79b5188474ce025c3cbd55305b"
+          "e-0eb2574ff191e838f3d180be257267526bf057b839abb4b3b2dab93b1f176b17"
         ],
         "marketCap": [
-          "e-389b3a7f72da41a43d02bb83fb879dd5cc8efbc582e61e5139c03d0791e67bd5"
+          "e-26ab406a950f97772f5af1920720ac70e178f05a9ab78500111ba0d5970fc95e"
         ]
       },
       "fieldStatus": {
@@ -3242,7 +3242,7 @@
         ],
         "reviewIds": [],
         "checkedAt": null,
-        "valueHash": "36ba9e485d7c49e6b4231883fb899bdcc96484892b4b0b94004678afc928ba7a",
+        "valueHash": "3d5d58c48da9b8bdb7932e537b952ddf7c4d5a52f91b5923f91d47e379c43a10",
         "reason": "This scope covers only revGrowthYoYPct and marketCap; every other number is unchecked."
       },
       "overviewPeriod": {
@@ -3437,10 +3437,10 @@
       "newerPeriod": null,
       "provenance": {
         "revGrowthYoYPct": [
-          "e-0cca2942520e8979981b350384bce88eddb59da3f60c987c310068f3183e473a"
+          "e-32de80f7e95fadc95dae0cc81fb16f7f066580612a4c60736541e7be95cbc4b1"
         ],
         "marketCap": [
-          "e-eead994516c88844c54ef981a4c7c2066d06b0eaa4331d0e98219b4b13c99a81"
+          "e-6d1d40c21bf6cbba88373d7e052f32961287c683b0119185401f4c4ac57bbec2"
         ]
       },
       "fieldStatus": {
@@ -3667,10 +3667,10 @@
       },
       "provenance": {
         "revGrowthYoYPct": [
-          "e-865452e2620b2dc16dc461e998f957cda049f9ec7a76b4439bc739321bd3d844"
+          "e-69b32f40fba2fa5d19f5808f0ccfb7dc542982e71ba5178a5da789c3909a3197"
         ],
         "marketCap": [
-          "e-e0f540e4f2186fde93ef7365fc4eeb81cfe46447106339291e3ce6c2a6bddfe6"
+          "e-d0e51fd6ddd437f11704c2289a057dbc149ee4d7dd45d8b247d36a1726f7edcd"
         ]
       },
       "fieldStatus": {
@@ -3899,10 +3899,10 @@
       "newerPeriod": null,
       "provenance": {
         "revGrowthYoYPct": [
-          "e-42302310dc860349fccebc75ae811f7e2d52b0e6b92dd4674ad0bbc0e513c7d9"
+          "e-cfbd1bd047457f403b954229f83b7887d6779c6053c7685ec22a4f768a1cc4ce"
         ],
         "marketCap": [
-          "e-86386dedd3fbc925926f43476fdd8a9b4d4cf846ec2827437b0b8f1f5d3872fb"
+          "e-bcf23dbde76338b164bfbf67678a50f856bd1fb3d4f742b9e9d8f63398aceba8"
         ]
       },
       "fieldStatus": {
@@ -3985,7 +3985,7 @@
       "country": "India",
       "region": "Asia",
       "sector": "Technology",
-      "marketCap": 12924421425.34022,
+      "marketCap": 12925113055.886574,
       "phase": "established",
       "mcapBand": "mega",
       "mcapKlasse": "large",
@@ -4066,7 +4066,7 @@
       "qPunkte": 5,
       "qSpanTage": 457,
       "marketCapCurrency": "USD",
-      "tradingFxRateApplied": 0.010688899,
+      "tradingFxRateApplied": 0.010689471,
       "revGrowthBasis": "quarter",
       "revGrowthPeriodEnd": "2026-06-30",
       "revGrowthPriorPeriodEnd": "2025-06-30",
@@ -4130,10 +4130,10 @@
       },
       "provenance": {
         "revGrowthYoYPct": [
-          "e-7fb4d7bfbecd4524cc592eb0a74a717cb6fb3bacddc18b5581fde4aecf9cf057"
+          "e-becf6c62f5033b1d8498bf705c93057661fea49fcf305cb91f1d4ca6b4e48981"
         ],
         "marketCap": [
-          "e-f2698e3b8c15f52b5c7c90fc36ad090dd23334ebe25b5b3762951f03b2bf385f"
+          "e-e6bad8fbfd3a74fbab9d67731e4ec498aff837d042811d8c101c7f591ac4e151"
         ]
       },
       "fieldStatus": {
@@ -4164,7 +4164,7 @@
         ],
         "reviewIds": [],
         "checkedAt": null,
-        "valueHash": "279311b011ae21ac13ce48db99fa3896c8edee608326e7f2163ff1d04e071e20",
+        "valueHash": "87816fd725fe810643baae20193408e0fc6f6683ed932086ee1d8fe972457963",
         "reason": "This scope covers only revGrowthYoYPct and marketCap; every other number is unchecked."
       },
       "overviewPeriod": {
@@ -4368,10 +4368,10 @@
       },
       "provenance": {
         "revGrowthYoYPct": [
-          "e-167b48d8ff2dfeb0cf27f0863901e459c7710b74405012c43b0b746074e94165"
+          "e-482888e47ddc063fc60897d62e471a5aec86dd979009997385ef8dd7f7e8391b"
         ],
         "marketCap": [
-          "e-b67d0140d5014593841b4cf6d885952682f331e29db9fa45b7c372cba14a8f28"
+          "e-a28b8b2170550de4930f731516440ac0ec54c9f9be36ed230a1ac6ed2a90cb31"
         ]
       },
       "fieldStatus": {
@@ -4453,7 +4453,7 @@
       "country": "India",
       "region": "Asia",
       "sector": "Technology",
-      "marketCap": 2985159910.210044,
+      "marketCap": 2985319656.454128,
       "phase": "established",
       "mcapBand": "mid",
       "mcapKlasse": "mid",
@@ -4534,7 +4534,7 @@
       "qPunkte": 5,
       "qSpanTage": 457,
       "marketCapCurrency": "USD",
-      "tradingFxRateApplied": 0.010688899,
+      "tradingFxRateApplied": 0.010689471,
       "revGrowthBasis": "quarter",
       "revGrowthPeriodEnd": "2026-06-30",
       "revGrowthPriorPeriodEnd": "2025-06-30",
@@ -4598,10 +4598,10 @@
       },
       "provenance": {
         "revGrowthYoYPct": [
-          "e-12d423cc1de8795b21fd5e6f0b402c4e5ccc7f1fd91dbd0b69bbcd90b0ed49c7"
+          "e-4bfb0413d8d5fecb6ffa0a7aeec27593ab033c255751862c47300a2939f8d135"
         ],
         "marketCap": [
-          "e-68a1610b3ee25b4b5f76a87d5c404959802b4b70c2ca1b51b3bc903afd2a9b16"
+          "e-71ed943f2305bf8f3a9a4969d17f8b603849f856cc4baf0eb391640d6fe76f99"
         ]
       },
       "fieldStatus": {
@@ -4632,7 +4632,7 @@
         ],
         "reviewIds": [],
         "checkedAt": null,
-        "valueHash": "c9d4aec5641cbc151f5adbb22cc17e902fdac66e930542337832159e0954675d",
+        "valueHash": "343a31a8ae64868f6aed1c1f78e0a8d88c11b22b959ada2e22e587ac87b9fc3e",
         "reason": "This scope covers only revGrowthYoYPct and marketCap; every other number is unchecked."
       },
       "overviewPeriod": {
@@ -4686,7 +4686,7 @@
       "country": "India",
       "region": "Asia",
       "sector": "Technology",
-      "marketCap": 2074803064.5874689,
+      "marketCap": 2074914094.4842753,
       "phase": "established",
       "mcapBand": "mid",
       "mcapKlasse": "mid",
@@ -4767,7 +4767,7 @@
       "qPunkte": 5,
       "qSpanTage": 457,
       "marketCapCurrency": "USD",
-      "tradingFxRateApplied": 0.010688899,
+      "tradingFxRateApplied": 0.010689471,
       "revGrowthBasis": "quarter",
       "revGrowthPeriodEnd": "2026-06-30",
       "revGrowthPriorPeriodEnd": "2025-06-30",
@@ -4831,10 +4831,10 @@
       },
       "provenance": {
         "revGrowthYoYPct": [
-          "e-e1f81c17886f38b031432f7c51c6a96a6143e65aaa340c92a8e8649462deed9e"
+          "e-84316c104e94096bd5370ede70ac40b634754d30bf102fea4b3f883c919faf17"
         ],
         "marketCap": [
-          "e-37e84850620537e1f3d6c137880e94c92b2744c3adcd7a8d43d5b659e1442168"
+          "e-2d1c129a078c2f2d95772f3a98ade09bb15ec072bc6ecdfb74031265060222ac"
         ]
       },
       "fieldStatus": {
@@ -4865,7 +4865,7 @@
         ],
         "reviewIds": [],
         "checkedAt": null,
-        "valueHash": "707ebec48e9d94d01a1284ba583b672e305a2c3bc36ae3a75ecfb50864bc1dd8",
+        "valueHash": "bfb5086b540856c0df7f6ef5b7e6662b0306bcffdeb76497988c99cf43831e74",
         "reason": "This scope covers only revGrowthYoYPct and marketCap; every other number is unchecked."
       },
       "overviewPeriod": {
@@ -5062,10 +5062,10 @@
       "newerPeriod": null,
       "provenance": {
         "revGrowthYoYPct": [
-          "e-1e7ae7d237d8472ce1ca2175c4b76a70b096929c52902cab974a14c3efeed801"
+          "e-fc7e256b08b8507bcaabbd469074ddd97e092be677ec2039fd987dc4054c1179"
         ],
         "marketCap": [
-          "e-147b57a5e3ca77082d7e04f735ec99c916facd053332923fe4504e50f92f885e"
+          "e-4027bd3542ac20f0e69bf8d8b531180cbd45c1ed2e3c9c25fde6af5c244661e5"
         ]
       },
       "fieldStatus": {
@@ -5147,7 +5147,7 @@
       "country": "India",
       "region": "Asia",
       "sector": "Technology",
-      "marketCap": 4647207209.818129,
+      "marketCap": 4647455897.968706,
       "phase": "established",
       "mcapBand": "large",
       "mcapKlasse": "mid",
@@ -5228,7 +5228,7 @@
       "qPunkte": 5,
       "qSpanTage": 457,
       "marketCapCurrency": "USD",
-      "tradingFxRateApplied": 0.010688899,
+      "tradingFxRateApplied": 0.010689471,
       "revGrowthBasis": "quarter",
       "revGrowthPeriodEnd": "2026-06-30",
       "revGrowthPriorPeriodEnd": "2025-06-30",
@@ -5292,10 +5292,10 @@
       },
       "provenance": {
         "revGrowthYoYPct": [
-          "e-8c090e460cc69aaf73d78ba9d05773df5616be1091a36974781bf4b0be510a7d"
+          "e-693b04d959c20c4ec3945a288bb2756d9fc90986096a53c427f73ee15c81365e"
         ],
         "marketCap": [
-          "e-886ea29743a538e2f81639b00c0dd8a5ccaad25f4ee7d6d8aa5a88a76dad7f15"
+          "e-3b398cc7b0984598fd431e69852a8f81819067b7ca45f12b170183b41828b61b"
         ]
       },
       "fieldStatus": {
@@ -5326,7 +5326,7 @@
         ],
         "reviewIds": [],
         "checkedAt": null,
-        "valueHash": "6fa6a0b8104cdde31ed533ad2d72f781828748f8083f7ea5ddfda843eca7ea9a",
+        "valueHash": "05a75908837dd3b831cf061cb8c1f788f858b1a43c4a889f1d022bf3fea03406",
         "reason": "This scope covers only revGrowthYoYPct and marketCap; every other number is unchecked."
       },
       "overviewPeriod": {
@@ -5380,7 +5380,7 @@
       "country": "Germany",
       "region": "Europe",
       "sector": "Technology",
-      "marketCap": 5463268836.744499,
+      "marketCap": 5459236051.162522,
       "phase": "established",
       "mcapBand": "large",
       "mcapKlasse": "mid",
@@ -5467,7 +5467,7 @@
         "Jahresumsatz fehlt: Das Jahr 2023 (Ende 31.12.2023) steht mit 1.423,7 Mio. EUR noch einschließlich AdTech neben dem ohne AdTech neu ausgewiesenen Jahr 2024; ein Vergleich über diese Grenze wäre kein Wachstum. Geprüft am 30.10.2026."
       ],
       "marketCapCurrency": "USD",
-      "tradingFxRateApplied": 1.0551863,
+      "tradingFxRateApplied": 1.0544074,
       "revGrowthBasis": "year",
       "revGrowthPeriodEnd": "2025-12-31",
       "revGrowthPriorPeriodEnd": "2024-12-31",
@@ -5531,10 +5531,10 @@
       },
       "provenance": {
         "revGrowthYoYPct": [
-          "e-21ef96438ff8fc3e9f5f182a78cb42a91338876d64d1b3e797b2e66dd590cdff"
+          "e-2d135e095f4264675bffd7bc2f5cc61fe24f64bc71a123ef513be5e70d717d27"
         ],
         "marketCap": [
-          "e-933da2ac592dbb2b57077d56308762eaf5c5ce87f968ba3edca80a04b4f728bd"
+          "e-9027e717bc4dc5fb1a5e010298b157ad5b804c15ef6b6d7e74455ef9fc91ceb0"
         ]
       },
       "fieldStatus": {
@@ -5565,7 +5565,7 @@
         ],
         "reviewIds": [],
         "checkedAt": null,
-        "valueHash": "1736d03414dd6f35a6be08ac8d44f9b3644af8c71f8b455fc2ee4abab2bdae1a",
+        "valueHash": "03a5966360b7ae86284ffe0e45c1198778b510fd8c3cade1add8db128f217500",
         "reason": "This scope covers only revGrowthYoYPct and marketCap; every other number is unchecked."
       },
       "overviewPeriod": {
@@ -5761,10 +5761,10 @@
       "newerPeriod": null,
       "provenance": {
         "revGrowthYoYPct": [
-          "e-bd6717e4f20d160d61fd0b8711589fd03ed417bea6e9e06a0bf412766c196d76"
+          "e-ba87e473d7a1c13adb5d09bc78a77acb8acadb07216171a78fcc7a646eeab9a4"
         ],
         "marketCap": [
-          "e-de6e376c1a3c4678c66c3d59fb23b3fe7b38e85a1868f56612bc8f90cbebfd9e"
+          "e-8e51f15de1332daf02f8098169facef4c2190a41df39df20913b63677f7ee0ab"
         ]
       },
       "fieldStatus": {
@@ -5920,7 +5920,7 @@
       },
       "price12m": {
         "fromDate": "2025-12-30",
-        "fromClose": 4317.75,
+        "fromClose": 4317.74,
         "toDate": "2026-12-30",
         "toClose": 4440,
         "changePct": 2.8,
@@ -5986,10 +5986,10 @@
       "newerPeriod": null,
       "provenance": {
         "revGrowthYoYPct": [
-          "e-6988f6aaeace34670b5c4dc1aae6bdf8c2ad6f6bf44074e73fb144714cbc0edb"
+          "e-d1f5ffd96b8413f2e7c28ac91c671cbc0aee5ea6508f5885c377659033abd873"
         ],
         "marketCap": [
-          "e-f852d1fd7c708265fa1bf8db95ad506bc5f5544fef83ad6f623cfbf2183572df"
+          "e-cc571cf4ed006e78de658bea269078365628be37af5fe079d564a3b60c5c7887"
         ]
       },
       "fieldStatus": {
@@ -6214,10 +6214,10 @@
       },
       "provenance": {
         "revGrowthYoYPct": [
-          "e-681daeb373ef06f43f985d8456aee9d0aca2bfc2ade699f19715c35a66547a24"
+          "e-e1ea8458e94729df1f6891593554f6b98a9bb7000c5b227af4f2d14cf470c0ce"
         ],
         "marketCap": [
-          "e-3fa7c1344a010dabe93683a2318980b02abbe144003dfb6812386d3ecc585ccc"
+          "e-6c8e0f0929d2a2633f5088159965f01c32de3649df8274e2c480de46ee144071"
         ]
       },
       "fieldStatus": {
@@ -6302,7 +6302,7 @@
       "country": "India",
       "region": "Asia",
       "sector": "Technology",
-      "marketCap": 96954141595.72101,
+      "marketCap": 96959329947.57959,
       "phase": "established",
       "mcapBand": "mega",
       "mcapKlasse": "large",
@@ -6383,7 +6383,7 @@
       "qPunkte": 5,
       "qSpanTage": 457,
       "marketCapCurrency": "USD",
-      "tradingFxRateApplied": 0.010688899,
+      "tradingFxRateApplied": 0.010689471,
       "revGrowthBasis": "quarter",
       "revGrowthPeriodEnd": "2026-06-30",
       "revGrowthPriorPeriodEnd": "2025-06-30",
@@ -6447,10 +6447,10 @@
       },
       "provenance": {
         "revGrowthYoYPct": [
-          "e-fb5dc7703a57b8ff6d88c60e4459c02caa801aa046f16d8adbe8e971f785869a"
+          "e-e2938f76e5c7c6a61e5e05477a3083e9dd98a6d7736f9a71666ef55a4464adfb"
         ],
         "marketCap": [
-          "e-640cecfcec691ace5df33a0d4de478ad1cc010a2aac274470a54ce0f8fe42a0a"
+          "e-d6e055d9f65132ebe2f980ebea76b13020784c8476b8c9ca541017d86bba0997"
         ]
       },
       "fieldStatus": {
@@ -6481,7 +6481,7 @@
         ],
         "reviewIds": [],
         "checkedAt": null,
-        "valueHash": "e1d8f5617601a3d60afc433f85aa8070d82c371ee079c3a613fa0aa2bf6e5f90",
+        "valueHash": "fb465796771144a32b36f304a636c68341416bcd63e818ff7b57f0f734df2854",
         "reason": "This scope covers only revGrowthYoYPct and marketCap; every other number is unchecked."
       },
       "overviewPeriod": {
@@ -6672,10 +6672,10 @@
       "newerPeriod": null,
       "provenance": {
         "revGrowthYoYPct": [
-          "e-808b28117106049c2f803f0d2ce4f51ea0fc05bf8ff7da47aea0f6aa8c19d73c"
+          "e-1ab0b02de167fc55a9ba804a9224c418c7c3b7ef95ab065b11c9356534e864fe"
         ],
         "marketCap": [
-          "e-53fdc6f46fb3a5379aa958841ef269407461fa4f5053f153a1050c253b1168e2"
+          "e-1904af3bb011ec51e94bd90c3ac060e47545d44b1798fb8202ff2291be402b65"
         ]
       },
       "fieldStatus": {
@@ -6894,10 +6894,10 @@
       "newerPeriod": null,
       "provenance": {
         "revGrowthYoYPct": [
-          "e-2054b8d1b462941b0c8e08858945370f8cbd42a6db30eb319a532db1bf5cd4d3"
+          "e-d1f6246a135ee616d429d277a3943c3de0fd2b75b36a0a65e455945b32ee254d"
         ],
         "marketCap": [
-          "e-8c1b1257d67d994b66f0c3e2e96da22a256da3781f5f7571a536315802b887cb"
+          "e-c5263afc293be0f820f5d81db03503298e7aa3a3d59b017f9d6014b6cd9f80cc"
         ]
       },
       "fieldStatus": {
@@ -7098,8 +7098,8 @@
           "reason": "Benachbarte volle Geschäftsjahre 2025 und 2024 (12 Monate).",
           "distanceDays": 365,
           "priorLengthDays": 366,
-          "today": -0.34702832261837613,
-          "shadow": -0.34702832261837613
+          "today": -0.34696121030493654,
+          "shadow": -0.34696121030493654
         }
       },
       "fcfShadow": {
@@ -7124,10 +7124,10 @@
       },
       "provenance": {
         "revGrowthYoYPct": [
-          "e-6536117b65a98b469bce02677f6698f9c5a84c300822c03de3acb1a1dd91e09a"
+          "e-d43fbac8e3c0ea752888019ce779d024b808fff6061920cc5acb927bd46cba84"
         ],
         "marketCap": [
-          "e-389705eaef6da61123c9e86856fbdbd505fc346a18a24d9763ce843de15a9dce"
+          "e-13cfda0a0e323be43ff98fcd3d61d1aa8e8c2c9c9e40c498f5aa0354652d0cf0"
         ]
       },
       "fieldStatus": {
@@ -7352,10 +7352,10 @@
       "newerPeriod": null,
       "provenance": {
         "revGrowthYoYPct": [
-          "e-fee148d562f3d9ad2e8d3d7fa2541a43fbb18f811e20fda381ce10ad0aa891c2"
+          "e-545eba9d7bc636d29e7dfdb7001cfb31e60ca14c41f92154846180abb0970b69"
         ],
         "marketCap": [
-          "e-6b9a5636863d7ea2f1be8e22362fd0166c17d3b7d59871c4a008822521566911"
+          "e-2c1cb3b334744e0d43a901b80048d10ba4c9ccc9e858f17f8b635c245d93f1d4"
         ]
       },
       "fieldStatus": {
@@ -7575,10 +7575,10 @@
       "newerPeriod": null,
       "provenance": {
         "revGrowthYoYPct": [
-          "e-12cedfb3e7659dee0b80301b44a4bd9109d29ce576737207e8bfd5265ce953b2"
+          "e-b18a91668b02b4bfcbd31770accf36afd1c5c7e32fe9a46c50a6171bee29874e"
         ],
         "marketCap": [
-          "e-a0b3415cfe27771edcebefb3f94dd97d6e550ac3ddd9280cc3e65133ddbd58a0"
+          "e-eb02737e365c343e331c2cad9b2421211679f5efea229cd0b631f90c3a9b68f5"
         ]
       },
       "fieldStatus": {
@@ -7660,7 +7660,7 @@
       "country": "India",
       "region": "Asia",
       "sector": "Technology",
-      "marketCap": 2856316582.4945354,
+      "marketCap": 2856469433.885983,
       "phase": "established",
       "mcapBand": "mid",
       "mcapKlasse": "mid",
@@ -7741,7 +7741,7 @@
       "qPunkte": 5,
       "qSpanTage": 457,
       "marketCapCurrency": "USD",
-      "tradingFxRateApplied": 0.010688899,
+      "tradingFxRateApplied": 0.010689471,
       "revGrowthBasis": "quarter",
       "revGrowthPeriodEnd": "2026-06-30",
       "revGrowthPriorPeriodEnd": "2025-06-30",
@@ -7805,10 +7805,10 @@
       },
       "provenance": {
         "revGrowthYoYPct": [
-          "e-12ff8286726ccb4ca6c595bc05c82d10f49bb034fe1ddfde54e1b53203366fb2"
+          "e-b841fee4c26c3526ba905f9f5a8b2aa75942f849c57d8f0c61395f44cc83c7ff"
         ],
         "marketCap": [
-          "e-15a94892208938a6e0edf97db9b74dd91399c58685c73d497b010c282a6db859"
+          "e-390bc0ad03f6aa2a5dad5214b8822a7e891aea4b627c1d9ad9943f8bb1104c27"
         ]
       },
       "fieldStatus": {
@@ -7839,7 +7839,7 @@
         ],
         "reviewIds": [],
         "checkedAt": null,
-        "valueHash": "d7f42b3eaa8e83055ee80f359f8bb7f8d9d87929396106f3d0b68497c400b166",
+        "valueHash": "5872cc80ce55a1150363cc0bb06d46b0c678914f816da6582a0e274169121a17",
         "reason": "This scope covers only revGrowthYoYPct and marketCap; every other number is unchecked."
       },
       "overviewPeriod": {
@@ -8037,10 +8037,10 @@
       "newerPeriod": null,
       "provenance": {
         "revGrowthYoYPct": [
-          "e-2ba42a4246a778681ea98e2f0b571ce9d8b33dd1b9b53716382e196a9080999d"
+          "e-dd82ed322f469e209acc5786304b22d2be316fab0e483ab00b157bc120070fab"
         ],
         "marketCap": [
-          "e-720874ce7339142dbd04ad69cd925287b6cfe18bb6667e85fdbd7b91c71a7a83"
+          "e-502a5665ca26305f8efe0e034bee2bea6bddf0e997ee28d7b2cbb1cd0fabf199"
         ]
       },
       "fieldStatus": {
@@ -8261,10 +8261,10 @@
       "newerPeriod": null,
       "provenance": {
         "revGrowthYoYPct": [
-          "e-95c03ec729116e035731eb176cc20f85aaa36ccf918793d3c3e3f98b51986a64"
+          "e-a52d99ee8121d1a7225fba375ca597a3d10b9f52b3d2edfdf328523e2e36c236"
         ],
         "marketCap": [
-          "e-c9f06f284f7532d339e16bc5857c97518d99fd74c9cde2965c443f2c2696f69a"
+          "e-c725d51a7883a994323e4779774aef94f820d39324710f456a0655f32d193f68"
         ]
       },
       "fieldStatus": {
@@ -8496,10 +8496,10 @@
       },
       "provenance": {
         "revGrowthYoYPct": [
-          "e-5ba21a84dd64f3d5217a1511ce0639a956101ae9c0100c295da701c4c2b91c2a"
+          "e-e14cd1613d5089b61dac692388feca984b675a01d0d1cdbf6783a8a798b576b7"
         ],
         "marketCap": [
-          "e-fa72705a25fc17c1793fe7a2c22b3d3cd484b5f7a96ca932bf20152846ab5cef"
+          "e-2f84c3d603ed87dc1ce39473f894f05cdeefab51a998d516395e5d8bd8821630"
         ]
       },
       "fieldStatus": {
@@ -8726,10 +8726,10 @@
       },
       "provenance": {
         "revGrowthYoYPct": [
-          "e-156f8ef93c7d1ba97e811b1db8dded09bb33c331b2bf20cba17386b9a8af7c1b"
+          "e-7d59f4ef0c0c973d82ff6dd95f34259804379224a4fc3b94719d48e86dadebdb"
         ],
         "marketCap": [
-          "e-af1ba8b36b5bf591ad3c71127aec98be7b42636b881268e75c7be27ee78dd520"
+          "e-50b72c1bfa7fce64cbf1c331d1f6b1ba65fa7c44af373971bc26732d8f642c4c"
         ]
       },
       "fieldStatus": {
@@ -8814,7 +8814,7 @@
       "country": "Italy",
       "region": "Europe",
       "sector": "Technology",
-      "marketCap": 5588959792.459724,
+      "marketCap": 5584834226.403431,
       "phase": "established",
       "mcapBand": "large",
       "mcapKlasse": "mid",
@@ -8893,7 +8893,7 @@
       "qPunkte": 5,
       "qSpanTage": 365,
       "marketCapCurrency": "USD",
-      "tradingFxRateApplied": 1.0551863,
+      "tradingFxRateApplied": 1.0544074,
       "revGrowthBasis": "quarter",
       "revGrowthPeriodEnd": "2026-09-30",
       "revGrowthPriorPeriodEnd": "2025-09-30",
@@ -8949,10 +8949,10 @@
       "newerPeriod": null,
       "provenance": {
         "revGrowthYoYPct": [
-          "e-34fc97497c6630dc7072e5c84af4f0ce21c1db57fbf58b114c0123081bfd5fd6"
+          "e-9f1a24cfb039bdc0e8931b250b2ffd30b09f8025117fc77ac6517d9d6628def9"
         ],
         "marketCap": [
-          "e-0da1d1749ce4f554381a824da6826261aca0f6c96b755b7feeac6e88ef57a039"
+          "e-aa5355049af60276d3e89fabb810183e2d645925237fafba7d4a9f24a04d25b5"
         ]
       },
       "fieldStatus": {
@@ -8983,7 +8983,7 @@
         ],
         "reviewIds": [],
         "checkedAt": null,
-        "valueHash": "a958a471500e6a0214317240bf7d58b748441ee13c45e2a6c3faaa27c447a5c3",
+        "valueHash": "b8e5e2ab26d0399aa2df13286a708a0cda73d87e4131885d817c73a726e3953f",
         "reason": "This scope covers only revGrowthYoYPct and marketCap; every other number is unchecked."
       },
       "overviewPeriod": {
@@ -9184,10 +9184,10 @@
       "newerPeriod": null,
       "provenance": {
         "revGrowthYoYPct": [
-          "e-e27a1fd1f5bb197422df018c389d4d7455e1392b9aa21706fb023f98de8ff496"
+          "e-a91c15b4538751c078fa2791839caf1e2ab9fecf75425faff72422225580ae27"
         ],
         "marketCap": [
-          "e-8256182ace333d957c0d12e01cb5a681e042e3d86d410c892c5aeb5e64db10d6"
+          "e-9191b1a48ca73164884782d3effeb4290aafcc1dc186f615c60b0717e64bc31c"
         ]
       },
       "fieldStatus": {
@@ -9272,7 +9272,7 @@
       "country": "India",
       "region": "Asia",
       "sector": "Technology",
-      "marketCap": 19459889130.170353,
+      "marketCap": 19460930496.225216,
       "phase": "established",
       "mcapBand": "mega",
       "mcapKlasse": "large",
@@ -9353,7 +9353,7 @@
       "qPunkte": 5,
       "qSpanTage": 365,
       "marketCapCurrency": "USD",
-      "tradingFxRateApplied": 0.010688899,
+      "tradingFxRateApplied": 0.010689471,
       "revGrowthBasis": "quarter",
       "revGrowthPeriodEnd": "2026-09-30",
       "revGrowthPriorPeriodEnd": "2025-09-30",
@@ -9409,10 +9409,10 @@
       "newerPeriod": null,
       "provenance": {
         "revGrowthYoYPct": [
-          "e-3df3fe7a91fa16f25ac251736ad0deaa16d47af0faadd99e0758ee4980b132b9"
+          "e-fa0eed490f65848a2f5c86520dcb39b38da989e4050fd3c3e31eb1e803af0f28"
         ],
         "marketCap": [
-          "e-92d2528e7327054db23de4ed6f4b5e5deca17a097952f87144cb6b704cd122a4"
+          "e-6a3690160c8ed27c291902559cd291642412cfbb0711ddf36fbcc7ce6c93dc63"
         ]
       },
       "fieldStatus": {
@@ -9443,7 +9443,7 @@
         ],
         "reviewIds": [],
         "checkedAt": null,
-        "valueHash": "bf3afe322118c241a0234878c0dd3119ceab6c0c0354e434a72ca58a48190a01",
+        "valueHash": "cb684a748f8765ed9f9fc1e39069b34103e5f4fa21c05e129ecada4044fc3f4e",
         "reason": "This scope covers only revGrowthYoYPct and marketCap; every other number is unchecked."
       },
       "overviewPeriod": {
@@ -9637,10 +9637,10 @@
       "newerPeriod": null,
       "provenance": {
         "revGrowthYoYPct": [
-          "e-db22b468c64b8815b1c348b941f8b134fabb260d1ef3110a8e2b0ac99e114ecf"
+          "e-08202e3e9f069cda58cfc3f8165af1eb8331593d63e93acf59abbb65b5ac7317"
         ],
         "marketCap": [
-          "e-5c5d37e0b2552291ace6e634d5a30ff26a0aef3721209c757ddfa33e27497737"
+          "e-9923242e4070de6cde075ff29bb8a69bd02f5949f457fd8e5637b4c67a6c6ad8"
         ]
       },
       "fieldStatus": {
@@ -9865,10 +9865,10 @@
       "newerPeriod": null,
       "provenance": {
         "revGrowthYoYPct": [
-          "e-9e416ec8f12af6eb3d8e7ccf5045d5346d2508bb0ab50615110bc69ac662fa74"
+          "e-dbd6ae274b70ff4302a6e92e2ec602727826abc2132a83219010cffe64a39c84"
         ],
         "marketCap": [
-          "e-61677f1a25d434a7e5f962129fc30289ea7adfb5867ebdcfeb6ed5937b88acaf"
+          "e-8ab158b7124f57693a5c2a0606d039540b6e469082480b38d0adb3c2dfc0ce53"
         ]
       },
       "fieldStatus": {
@@ -10093,10 +10093,10 @@
       "newerPeriod": null,
       "provenance": {
         "revGrowthYoYPct": [
-          "e-30b6715614edff4ff6f90e56f4212245d2584f44fc9cbfb4e1ef3a562412e877"
+          "e-1cae904e10e308d8fd74b1d65727c5c088c301f3c7df9d93f94c2d19cf553e5d"
         ],
         "marketCap": [
-          "e-717165caa3956a4f6edbc9b351e0d2a70f3148a37df38979cefcb18aa946c4af"
+          "e-456d7f28a9e167c21c3747a9e803240a5de354499331b6e38226fdbe1fc74fa8"
         ]
       },
       "fieldStatus": {
@@ -10315,10 +10315,10 @@
       "newerPeriod": null,
       "provenance": {
         "revGrowthYoYPct": [
-          "e-97f498e3452ccabd60d9de1d13c44db90ac1d88be66362a21d49199542050c81"
+          "e-86b08fcb58b5daf1930b651cb638a4f52e00f379490138b09a89558dba8db8ca"
         ],
         "marketCap": [
-          "e-b4fce74f262398c67ee0092a872e5e25a28b34772eef090636b1e3c626cc7888"
+          "e-fefcfd949d90f6e3c300bfdb33ccf80bb0070aa2ddcd0251214b636fe302577b"
         ]
       },
       "fieldStatus": {
@@ -10551,10 +10551,10 @@
       },
       "provenance": {
         "revGrowthYoYPct": [
-          "e-1ce8126f94fdcf6f1b37f2395602719ed5e1fb1a4da99466ddc84e9df4f0b7a5"
+          "e-e8869657e54294516b10808c76b4fbf68d1f7f52864083e887081b6000d8603a"
         ],
         "marketCap": [
-          "e-fb3820ec98807933165714cb2f15a648d2ebea4c6c8a4b5e5750b599d756273a"
+          "e-991aedc68ce1d79cdfb21a511b76f29b2d4f9514f36c701178e31b2f42f4175a"
         ]
       },
       "fieldStatus": {
@@ -10782,10 +10782,10 @@
       "newerPeriod": null,
       "provenance": {
         "revGrowthYoYPct": [
-          "e-288fc91592bcff38c588e01e06a3b1acef1167e8ccd1680744d8a40136519c01"
+          "e-00c3914f8ebf919ce579206f9ef475691ba3a70b97112f5327603fd5a098034e"
         ],
         "marketCap": [
-          "e-41525879be92257b570788a60e9a93d5703650f37a6e0ce847e4b47b8ab83a31"
+          "e-bc8713b80a5a53bbad063a9d3657d3626a4bfb38da6bb07e2985a2d2c0bea532"
         ]
       },
       "fieldStatus": {
@@ -10868,7 +10868,7 @@
       "country": "Spain",
       "region": "Europe",
       "sector": "Technology",
-      "marketCap": 13334891372.948992,
+      "marketCap": 13325048043.017218,
       "phase": "established",
       "mcapBand": "mega",
       "mcapKlasse": "large",
@@ -10949,7 +10949,7 @@
       "qPunkte": 5,
       "qSpanTage": 457,
       "marketCapCurrency": "USD",
-      "tradingFxRateApplied": 1.0551863,
+      "tradingFxRateApplied": 1.0544074,
       "revGrowthBasis": "year",
       "revGrowthPeriodEnd": "2025-12-31",
       "revGrowthPriorPeriodEnd": "2024-12-31",
@@ -11013,10 +11013,10 @@
       },
       "provenance": {
         "revGrowthYoYPct": [
-          "e-79206be346a26dc0f2c4a6d25909d4568ee551011fe1a2cae215129ccd3095fd"
+          "e-a9ab5985d04000e9749efef544d467989de6527b25aa64067216cb26ed9e42c2"
         ],
         "marketCap": [
-          "e-d0566feff0a821c4f31799786a5b6fe8f9744f05044f9fbb34825f6b2784efd3"
+          "e-ace94e4ac0c9d1f7fec0ed87d3cc0249c3d1f628798363910fa72672b32c3fbc"
         ]
       },
       "fieldStatus": {
@@ -11047,7 +11047,7 @@
         ],
         "reviewIds": [],
         "checkedAt": null,
-        "valueHash": "ee4154d57187113e5b2754a23d5e42afa712da16c076dd1c125535e274349299",
+        "valueHash": "2f3ba8c9c4145d4fbe41c176125c0899197fb0bc52695b02ae266204f0992e8a",
         "reason": "This scope covers only revGrowthYoYPct and marketCap; every other number is unchecked."
       },
       "overviewPeriod": {
@@ -11101,7 +11101,7 @@
       "country": "India",
       "region": "Asia",
       "sector": "Technology",
-      "marketCap": 46501081522.42687,
+      "marketCap": 46503569956.32739,
       "phase": "established",
       "mcapBand": "mega",
       "mcapKlasse": "large",
@@ -11182,7 +11182,7 @@
       "qPunkte": 5,
       "qSpanTage": 365,
       "marketCapCurrency": "USD",
-      "tradingFxRateApplied": 0.010688899,
+      "tradingFxRateApplied": 0.010689471,
       "revGrowthBasis": "quarter",
       "revGrowthPeriodEnd": "2026-09-30",
       "revGrowthPriorPeriodEnd": "2025-09-30",
@@ -11238,10 +11238,10 @@
       "newerPeriod": null,
       "provenance": {
         "revGrowthYoYPct": [
-          "e-050d87ee863e45cb206d19c9948797f4928e834cca809fb12c481b6d990d6b2e"
+          "e-208676481e8f7880f8055e45f40ad8f8539c39bc469ba8f3bb4949bf31b720f5"
         ],
         "marketCap": [
-          "e-187a76971a974992269f4e1962a466075de0c8859962bacac2370a8702ea519e"
+          "e-a7a5b9ee7053d7f7223269a556deb81aa240ad550c1197e4c95639a9949a0214"
         ]
       },
       "fieldStatus": {
@@ -11272,7 +11272,7 @@
         ],
         "reviewIds": [],
         "checkedAt": null,
-        "valueHash": "3c4c713c9c5addaa96b7a78eb24b52ae60884a18ce9c928bac2180904354a42f",
+        "valueHash": "a57a703381dd4d28671b0895d1e9c5f71f73373b7c6f0e442d42904b4671da5b",
         "reason": "This scope covers only revGrowthYoYPct and marketCap; every other number is unchecked."
       },
       "overviewPeriod": {
@@ -11460,10 +11460,10 @@
       "newerPeriod": null,
       "provenance": {
         "revGrowthYoYPct": [
-          "e-eb89d8f10945830360b3cb053721199d2c2d01e3ecce759572d380f942167449"
+          "e-ab3a2b6f2d7760cb375e92dd2e2dfae4e8e5d9df7fb21f117bd687d02a21bf89"
         ],
         "marketCap": [
-          "e-e2eeca7b5b1b7c0b9bdce0a9bfb75d6a70bc0110bd32ccc22b1278d4dc34798b"
+          "e-0f9153cfa2a12c4e6ca24c59eab51068e238a608f4f711d6ae1e750a665e3c70"
         ]
       },
       "fieldStatus": {
@@ -11690,10 +11690,10 @@
       },
       "provenance": {
         "revGrowthYoYPct": [
-          "e-d82c429b43944155940595e0875db207b9335c4b0e8917fcaaae9292a85b91e7"
+          "e-d7d014dae104c20b14cc42b3f9262b11546b3f3ab20e41ab96aeed08759e66aa"
         ],
         "marketCap": [
-          "e-c9b14e92b928dc505ccfe57c105f2a630542138521a6763d1b84358927e76912"
+          "e-9e2d94e2b5fda614ee7444925e5d18dd693fa056f953eaa0fff9c8ec8796c782"
         ]
       },
       "fieldStatus": {
@@ -11915,10 +11915,10 @@
       "newerPeriod": null,
       "provenance": {
         "revGrowthYoYPct": [
-          "e-3a56c0fcde79e36937287bc90eb64d48787a68b6f2c5d40d90267fa4ea74bbb3"
+          "e-3ca6f0f194a4fbff20dfbf58d93a09e1b22965c79cd66bfe2b62a1fad3ad555a"
         ],
         "marketCap": [
-          "e-5d3c8dfa550961827017b3a69f10b4af688e41b9c0005004e7e05b59bb033228"
+          "e-276a904a5cedaca9b75fa9112eeef328d7291d179e51317019cd0fcfd58ed606"
         ]
       },
       "fieldStatus": {
@@ -12150,10 +12150,10 @@
       },
       "provenance": {
         "revGrowthYoYPct": [
-          "e-d09e7e72ae5635e91f84f310fd824f46d429904362786605e9246b7d677a1d05"
+          "e-6a1c07002fe9816b5b78f389daeee1d204120be35d1ee7ce4777a3768e0dd864"
         ],
         "marketCap": [
-          "e-6f6a8289e61b30b431207e2d143458c7f3dffdb7aa9df1276f0a7aabac35a263"
+          "e-37b885c6973fe00c5a60654c771d87315fdd161013ba3b9d1fc9c707d7c95b04"
         ]
       },
       "fieldStatus": {
@@ -12384,10 +12384,10 @@
       },
       "provenance": {
         "revGrowthYoYPct": [
-          "e-d1e2191bbfeee8f977c06e715ade38e110c80d7b84fc8bab9cea7e5a5d5caefb"
+          "e-b05ce67fc4e174956b80a47f0587168a59fa9ce6edef023446cd5554b3bbfcaa"
         ],
         "marketCap": [
-          "e-971c647e84e24160f42eb9217240217dc082f10a4139eb4f38d43047b8ea6f0f"
+          "e-400b630a4cde0df35500cd5359d3d494cb09cca5d7b98b75b6e464e2bcb9f362"
         ]
       },
       "fieldStatus": {
@@ -12469,7 +12469,7 @@
       "country": "Spain",
       "region": "Europe",
       "sector": "Technology",
-      "marketCap": 27121985147.73135,
+      "marketCap": 27101964688.565456,
       "phase": "established",
       "mcapBand": "mega",
       "mcapKlasse": "large",
@@ -12550,7 +12550,7 @@
       "qPunkte": 5,
       "qSpanTage": 365,
       "marketCapCurrency": "USD",
-      "tradingFxRateApplied": 1.0551863,
+      "tradingFxRateApplied": 1.0544074,
       "revGrowthBasis": "quarter",
       "revGrowthPeriodEnd": "2026-09-30",
       "revGrowthPriorPeriodEnd": "2025-09-30",
@@ -12606,10 +12606,10 @@
       "newerPeriod": null,
       "provenance": {
         "revGrowthYoYPct": [
-          "e-a0e0ea7615bb42ad6575e4a50771954beb42fbe493281af5915096c00fe2e419"
+          "e-c427133a162966ce070926cb907a2b30e6faf1ed244a0ac397a63d8360393062"
         ],
         "marketCap": [
-          "e-539c3697ab633d3efe8df5b48a86448685a035617b8f3fd263f0788f34806cdd"
+          "e-956176dcff9ea2461860ccb70d730be5bb2206b228424c401d41fa66816e5c6e"
         ]
       },
       "fieldStatus": {
@@ -12640,7 +12640,7 @@
         ],
         "reviewIds": [],
         "checkedAt": null,
-        "valueHash": "a1fef3e606842a4c8706f0aa8cb5d7efaf159ce5989812e35365bd698b0f07c8",
+        "valueHash": "e18700e1df9c7b3e221d95e2d2accb10e24d8645783376d1fe660acaaa56242b",
         "reason": "This scope covers only revGrowthYoYPct and marketCap; every other number is unchecked."
       },
       "overviewPeriod": {
@@ -12836,10 +12836,10 @@
       },
       "provenance": {
         "revGrowthYoYPct": [
-          "e-34baac32ccedaf7246883269d6f9a038686903076b36b2af6da09cbd102eaaba"
+          "e-ad7866ede0fb1922da4b63f2ebbd12aa9f295ee292906e7a07312e16c8407514"
         ],
         "marketCap": [
-          "e-cf4cab1eeadb85990e0f651f929669e60a8eb625a573f46abcb8bf1fcf4031d6"
+          "e-eb72535a796b49cfc202289126e9e05c3d1decd20bdb4c016d4811f87fe8cfe5"
         ]
       },
       "fieldStatus": {
@@ -12922,7 +12922,7 @@
       "country": "Finland",
       "region": "Europe",
       "sector": "Technology",
-      "marketCap": 2144168815.9015934,
+      "marketCap": 2142586068.768973,
       "phase": "established",
       "mcapBand": "mid",
       "mcapKlasse": "mid",
@@ -13003,7 +13003,7 @@
       "qPunkte": 5,
       "qSpanTage": 457,
       "marketCapCurrency": "USD",
-      "tradingFxRateApplied": 1.0551863,
+      "tradingFxRateApplied": 1.0544074,
       "revGrowthBasis": "quarter",
       "revGrowthPeriodEnd": "2026-06-30",
       "revGrowthPriorPeriodEnd": "2025-06-30",
@@ -13067,10 +13067,10 @@
       },
       "provenance": {
         "revGrowthYoYPct": [
-          "e-3fab0906769428cdb79c58dcee0969a51caddf6e939eed3304d06b7d5b08fcaf"
+          "e-f4e1ad1a740114a6235eb2ea1d97d181a05147e0cefacfecdfe9a9fcd19884f4"
         ],
         "marketCap": [
-          "e-011e18b3198bac4bf603d5320a51f3b9c6be135a8c3db19c6f9b621e33caa68c"
+          "e-37b0d5ad333f83b2602fc9ce7b389d4f3149a9bd4eb5ddcd8e99bb01b772d93d"
         ]
       },
       "fieldStatus": {
@@ -13101,7 +13101,7 @@
         ],
         "reviewIds": [],
         "checkedAt": null,
-        "valueHash": "9e6ca88b11e367c6543133ba9e6ba89a79da9ea816702aa69a9cdbed5938291f",
+        "valueHash": "a99a10bc56e9ed07105e366c8f4339de92fa44b4aaf1207717f5411fbdc12095",
         "reason": "This scope covers only revGrowthYoYPct and marketCap; every other number is unchecked."
       },
       "overviewPeriod": {
@@ -13293,10 +13293,10 @@
       "newerPeriod": null,
       "provenance": {
         "revGrowthYoYPct": [
-          "e-49f9256954e4107e1fdeb9d3fc0e573d3995be0432be19c19f8cf27ba1748689"
+          "e-3bafd09f7919088604140e56d2bd23752816d1c73e70f765cac90063d1ed8383"
         ],
         "marketCap": [
-          "e-82ed75784b56ef4aa29abb7decd6027cdb78c2207965da0b106843fc80aaa5fd"
+          "e-aef1dba3ca943c96a194381c3c2fd7117a45b66b270b5d089d9fe7136429df50"
         ]
       },
       "fieldStatus": {
@@ -13519,10 +13519,10 @@
       },
       "provenance": {
         "revGrowthYoYPct": [
-          "e-a52a5c8f35ae5f632618ea363c102bde58bbd82d9cdd44c01c98e2fc8828d14a"
+          "e-083bfd215a3d3a93ba9f59e81853b5c4ca4bd5f760d081a9ed222d5f777b4153"
         ],
         "marketCap": [
-          "e-18cda31726f9269357cda7c77e14d0d8f6790ecf397f6116ce26a45e98e19b13"
+          "e-7df997d193b490af1611c1b83caabd105e34d82d56c610c23f35f304775267f9"
         ]
       },
       "fieldStatus": {
@@ -13747,10 +13747,10 @@
       },
       "provenance": {
         "revGrowthYoYPct": [
-          "e-01adcc99b4e5eb9a8cee27dda094f98212b4d92a81344e2fc2033388a81c5ed1"
+          "e-7ab06cf01ba99791f14a1f9d6c4b6da7a97a975f6fce303f317bc9838747c398"
         ],
         "marketCap": [
-          "e-3a6730b2bf7d47108fc34df737f1e0bf5c35c4a7f9e063dca6efd15bb09cdf13"
+          "e-5d2bba27dee0cfc32acf762041d6fa03d2f43272e12d7ae4a2c74bd21d061a08"
         ]
       },
       "fieldStatus": {
@@ -13978,10 +13978,10 @@
       "newerPeriod": null,
       "provenance": {
         "revGrowthYoYPct": [
-          "e-00d0e1dc1409ee6049384fc32aa0aef05e18a20471a8b84ba40264ef7c1116b2"
+          "e-f5bd109c1477fb683900452ee10a8bc14ae58264d01bda2d162180707be49b09"
         ],
         "marketCap": [
-          "e-299ed053974dcf7445683a9652de77d81d281655a4aa8a1e5145c7a98b0a880d"
+          "e-5ad5b21e94845ba30d8caf930d35ac657ddc62d0376b634b735e9da385af8d3e"
         ]
       },
       "fieldStatus": {
@@ -14206,10 +14206,10 @@
       "newerPeriod": null,
       "provenance": {
         "revGrowthYoYPct": [
-          "e-414bf9118d9eb47de29a637b6d474988c479788e180fcc8fbd389e252866a8ef"
+          "e-faa09767c871f2e1e3ad932ea68190a4c392c32bea103443006a80f6a1ff4bcb"
         ],
         "marketCap": [
-          "e-8f3951ce43b62936101831f99150c6dc6c3bf8e2d6109ee42ced6e1f433740f3"
+          "e-aa721701e3ebededf33b2d8a70ca6d102e96828cc58ee0ae0f133733d5b9b365"
         ]
       },
       "fieldStatus": {
@@ -14434,10 +14434,10 @@
       "newerPeriod": null,
       "provenance": {
         "revGrowthYoYPct": [
-          "e-59d39c0bfea4b6f7c25714b882ef99fb8710a2d6cf77bbaf54b5d53f3c42a886"
+          "e-864ff17e15b99b36d391585cd5c8153340a948cd06ea092da5e314219b8fe274"
         ],
         "marketCap": [
-          "e-fb9605191c18704e88f311d64e8bd9ce24c290652baef83f8e55bca74911538b"
+          "e-eaac663497e195b8d6599f205ca5e99c3e53e5fd41eb58c980172c2e0fbd480b"
         ]
       },
       "fieldStatus": {
@@ -14656,10 +14656,10 @@
       "newerPeriod": null,
       "provenance": {
         "revGrowthYoYPct": [
-          "e-9c30676df459a0778365464fce64c5b503a0871aef6f47dc3296337e0301d129"
+          "e-d631877149ba1b0181240a355999084d533ce22c58ad36c29fbf09f5f5fe0079"
         ],
         "marketCap": [
-          "e-48ae9eefb643cfa50838efeffc1277329f0f7b8e7f7babfa2b1e09299577e781"
+          "e-1bc94e6ba54b343b10c4ddcbbc517d8b822b9ae7ed82fefe09f6c7fa8ede097f"
         ]
       },
       "fieldStatus": {
@@ -14885,10 +14885,10 @@
       "newerPeriod": null,
       "provenance": {
         "revGrowthYoYPct": [
-          "e-6a339b066be3bce51420e5e3b899f13c505d8b56a9e2b552bd3db5a6307ff070"
+          "e-84d2cb5dbe7384715868873fd908439856f9cafb78842f21303dd773bce5102c"
         ],
         "marketCap": [
-          "e-81aefec0880447e782109aa74dda4095dff5e62d44287b7a68ded3e618e20cec"
+          "e-f96b8b496805632e513cc7979512fc49f0df66134a693938b43d0c0e5d331bb7"
         ]
       },
       "fieldStatus": {
@@ -15116,10 +15116,10 @@
       },
       "provenance": {
         "revGrowthYoYPct": [
-          "e-8fe68c0b0e69bfacee8a214be187f72e4c518e7b0f99558c206a273d4e82510b"
+          "e-842fe43b32ee9c9f5d6404ed8fc648a0d6b53efab155a76c8c112d5de34fb974"
         ],
         "marketCap": [
-          "e-4526fe3baf0d199c3eedfacf645304c700b98e1d62ebe815841b821461d023dc"
+          "e-c382a6529a03c93cbf6af30bca9528db0acb2df7b7329d3ce39b7d234d5ec421"
         ]
       },
       "fieldStatus": {
@@ -15340,10 +15340,10 @@
       "newerPeriod": null,
       "provenance": {
         "revGrowthYoYPct": [
-          "e-42e5dbee9e3f6c1c827ea3bf1d3f786bbd0960dac954f0b75475d813d0dad8c4"
+          "e-ca0239e6e433a9d529a124c14941a6a53456f009f0a723c43829f69d3ab1cd5d"
         ],
         "marketCap": [
-          "e-7e417f1a5334878e0e594cde1ab2e641e1f983b78639082bb67db5a9458360e1"
+          "e-c038956c578604d9c285d6a210cd7b2fc138c675fa8616ecf0acdc1bf8a39420"
         ]
       },
       "fieldStatus": {
@@ -15576,10 +15576,10 @@
       },
       "provenance": {
         "revGrowthYoYPct": [
-          "e-53abe9570cd9cf034e6fd834b18e02abe1946a3fe5faf6f275b8420269ea0862"
+          "e-4445ca52df861f627cf606e45abf38469bc2269b3f883b7ca8bb5495e1b8d15d"
         ],
         "marketCap": [
-          "e-3083eda76320c4990c2d20213b7e30fb716d9da39bb9e0cadde5d69999ddd946"
+          "e-2b7ceffd30ac34363c042ca530b28085789764f092388da429c6c3d7be2c194f"
         ]
       },
       "fieldStatus": {
@@ -15794,10 +15794,10 @@
       "newerPeriod": null,
       "provenance": {
         "revGrowthYoYPct": [
-          "e-ac6d41e07e5f92c9a4b7519df136fed8321a9d7b77fbfe78678b7e60c12d2580"
+          "e-85b12879d6fdf5240274ea4c5b3b5d5fa8e01f5f8694620a83eb2a771d5581cb"
         ],
         "marketCap": [
-          "e-504b5670b3769d95dc286cc3732ddfdb773164291302dba7cd650ce58bd07786"
+          "e-5d3359e1d082c48b262d2897674e8687f2dac4f454b465cbdb6bd78a82301819"
         ]
       },
       "fieldStatus": {
@@ -16021,10 +16021,10 @@
       },
       "provenance": {
         "revGrowthYoYPct": [
-          "e-09179e811f4c704f05ecd168fe11406929047a94e747aa457f57f9d669f87630"
+          "e-2fc5105f294ec0636bba1b2f343262a02ebdc85237209d735b36d2404b73aeb3"
         ],
         "marketCap": [
-          "e-f863aa4024b27ba52504bbc1596a8b298ec5507285eb59238cfdd6d4e5417508"
+          "e-9c4d53c0cdafc0cd0303dff25af7240ff87c3a1b2172d73a82ba0f0df3b0fc9b"
         ]
       },
       "fieldStatus": {
@@ -16193,7 +16193,7 @@
       "qPunkte": 5,
       "qSpanTage": 365,
       "marketCapCurrency": "USD",
-      "tradingFxRateApplied": 1,
+      "tradingFxRateApplied": null,
       "revGrowthBasis": "quarter",
       "revGrowthPeriodEnd": "2026-07-31",
       "revGrowthPriorPeriodEnd": "2025-07-31",
@@ -16257,10 +16257,10 @@
       },
       "provenance": {
         "revGrowthYoYPct": [
-          "e-4f893d6850eaed39b9d05e1cc41ba4f8d2bca628afd46cfa36a89c12c9eec6c5"
+          "e-3c1ee52fddc137002eea5862d197f770d904edcdc69ae270c5b7057a762fa108"
         ],
         "marketCap": [
-          "e-20368b61b12d30521609a389bfe2559c13510eb6a5fd0fdbea78b48723281edb"
+          "e-28a69641b13dbc8e26e1bb66a9763a78ea01061c4e8824e039a5f19e6aa05519"
         ]
       },
       "fieldStatus": {
@@ -16483,10 +16483,10 @@
       "newerPeriod": null,
       "provenance": {
         "revGrowthYoYPct": [
-          "e-f2cff9db1d3258d49b13beab9096e9bcaa64c5bdddbbc502289e545e141731d2"
+          "e-a639aa3a633e15f09d9a75d66a97a37431dc298f40e6d8b82c1efb1fb8c128fc"
         ],
         "marketCap": [
-          "e-dcf423e5745a03fef8687db8406c5a376fbbdf74fc5f9c2dfb562d83391836e0"
+          "e-b1157b4e797f89e72a289eb9b75fe68d3454ae9cfb10bc146e55642fe24c3a22"
         ]
       },
       "fieldStatus": {
@@ -16714,10 +16714,10 @@
       },
       "provenance": {
         "revGrowthYoYPct": [
-          "e-3267d17f2000766c6de407d2d974d4ffb0795ef0849c39e3f5a7f4727374341c"
+          "e-42df6123952731e54507ff197ee47906adefe4f071ac598e021331a8b1d0d3da"
         ],
         "marketCap": [
-          "e-1c10e81233f748140018197bf20523cc4dbfbf3d4a9d2e1ce6487e8e9e820037"
+          "e-3f9f7d7c3313de226ff449e7091cff1a19f8a85742020917412bd30f79ab9f0a"
         ]
       },
       "fieldStatus": {
@@ -16799,7 +16799,7 @@
       "country": "France",
       "region": "Europe",
       "sector": "Technology",
-      "marketCap": 3596830997.8121467,
+      "marketCap": 3594175948.496026,
       "phase": "established",
       "mcapBand": "large",
       "mcapKlasse": "mid",
@@ -16880,7 +16880,7 @@
       "qPunkte": 4,
       "qSpanTage": 365,
       "marketCapCurrency": "USD",
-      "tradingFxRateApplied": 1.0551863,
+      "tradingFxRateApplied": 1.0544074,
       "revGrowthBasis": "quarter",
       "revGrowthPeriodEnd": "2026-06-30",
       "revGrowthPriorPeriodEnd": "2025-06-30",
@@ -16943,10 +16943,10 @@
       },
       "provenance": {
         "revGrowthYoYPct": [
-          "e-0b5f4773491cba70c69bc5bec0ef50fa2c6f2c3dc4dbc02f24d0af3ec0c3c804"
+          "e-78a8067e29327d319b9a5fe658c81ac7ec2b005b2c9be54b732ba5751dece8a4"
         ],
         "marketCap": [
-          "e-5033c3cd61b527d7a96d7785b3fd247689914b25da4f48383ca0983d9778e51d"
+          "e-3a9807e1c8e96b9a821830d69602dd992bfef36009f94104e65f71cc499e06f0"
         ]
       },
       "fieldStatus": {
@@ -16977,7 +16977,7 @@
         ],
         "reviewIds": [],
         "checkedAt": null,
-        "valueHash": "bfbafab868a683e54401ce2e36e23a0e6f21f36d78aa8a4e460d09857a60cf4b",
+        "valueHash": "942976566e2326c70083f133667ac105c1d9372c4c40751c4995d66b9ce02d70",
         "reason": "This scope covers only revGrowthYoYPct and marketCap; every other number is unchecked."
       },
       "overviewPeriod": {
@@ -17174,10 +17174,10 @@
       },
       "provenance": {
         "revGrowthYoYPct": [
-          "e-beec26d98e6a3362a5ecc11b1f023d9292da21eefc755c6b430beffe12650afd"
+          "e-d0080594e6213f8e14b136be03b5e4849166c51ed88b719f62149205dea52f8c"
         ],
         "marketCap": [
-          "e-841e81c75c4ab590dc8e7e67ee0819a2f72d23558c069e75e850ea973279e165"
+          "e-e47f6460fd78d25a00e7caed7c14d2833d590e818cbb691e612fd9f97381394b"
         ]
       },
       "fieldStatus": {
@@ -17260,7 +17260,7 @@
       "country": "Germany",
       "region": "Europe",
       "sector": "Technology",
-      "marketCap": 4980437196.079923,
+      "marketCap": 4976760819.186074,
       "phase": "established",
       "mcapBand": "large",
       "mcapKlasse": "mid",
@@ -17339,7 +17339,7 @@
       "qPunkte": 6,
       "qSpanTage": 457,
       "marketCapCurrency": "USD",
-      "tradingFxRateApplied": 1.0551863,
+      "tradingFxRateApplied": 1.0544074,
       "revGrowthBasis": "quarter",
       "revGrowthPeriodEnd": "2026-09-30",
       "revGrowthPriorPeriodEnd": "2025-09-30",
@@ -17395,10 +17395,10 @@
       "newerPeriod": null,
       "provenance": {
         "revGrowthYoYPct": [
-          "e-72e3b25ad0e2943e847f086a27a3ab31fa582a4733daf767c7cbd78e1173350b"
+          "e-182747041638bbb311247eb41f6e32c8050e3d1ba61680235a9db8ae6a5de3c2"
         ],
         "marketCap": [
-          "e-f69365a94d68d86e686ba4e9a9fe2d15be5adf40d0429aafe4e31e43ca3a4242"
+          "e-6c5e8e77ceeb347389d71fc8f3212f311d43bde72a89dea128f2bfed1e3909b3"
         ]
       },
       "fieldStatus": {
@@ -17429,7 +17429,7 @@
         ],
         "reviewIds": [],
         "checkedAt": null,
-        "valueHash": "436de629cc37b9bbd1d82693045b01f5f26737dac7350cda439ea431186c4ab1",
+        "valueHash": "ca83f9550825c2df2b21ee0704019a13f69cbb0f55734dbc2855c7b93e899a1a",
         "reason": "This scope covers only revGrowthYoYPct and marketCap; every other number is unchecked."
       },
       "overviewPeriod": {
@@ -17480,7 +17480,7 @@
       "country": "France",
       "region": "Europe",
       "sector": "Technology",
-      "marketCap": 22616246587.74118,
+      "marketCap": 22599552100.268036,
       "phase": "established",
       "mcapBand": "mega",
       "mcapKlasse": "large",
@@ -17561,7 +17561,7 @@
       "qPunkte": 4,
       "qSpanTage": 273,
       "marketCapCurrency": "USD",
-      "tradingFxRateApplied": 1.0551863,
+      "tradingFxRateApplied": 1.0544074,
       "revGrowthBasis": "year",
       "revGrowthPeriodEnd": "2025-12-31",
       "revGrowthPriorPeriodEnd": "2024-12-31",
@@ -17625,10 +17625,10 @@
       },
       "provenance": {
         "revGrowthYoYPct": [
-          "e-9fd10a77921e80c245b93f51689eb1fba8549e7fefa6a7835782c7b54c1de5a0"
+          "e-5b553afe1da04e96e4613cb6db04fcddb18070f08a648742e366abb2c27814e6"
         ],
         "marketCap": [
-          "e-525a64c5441a4aa700ee56d97458dd15965a5432d94a1c9a57ccdec7c48f2249"
+          "e-0d212bdf5e4b92039a14811fddaf57e0bd6d02b5b3889fa42796bb3270bdc059"
         ]
       },
       "fieldStatus": {
@@ -17659,7 +17659,7 @@
         ],
         "reviewIds": [],
         "checkedAt": null,
-        "valueHash": "ce4b3503b02ae1c25ac939d181b3c425dae29ae81862b482be00a4987f194fa1",
+        "valueHash": "8c2d8a271c57ae6e241a00d534c5ea90bfe1b9a83ee4f609c86a852c80b58115",
         "reason": "This scope covers only revGrowthYoYPct and marketCap; every other number is unchecked."
       },
       "overviewPeriod": {
@@ -17713,7 +17713,7 @@
       "country": "France",
       "region": "Europe",
       "sector": "Technology",
-      "marketCap": 4218932373.053619,
+      "marketCap": 4215818111.216282,
       "phase": "established",
       "mcapBand": "large",
       "mcapKlasse": "mid",
@@ -17794,7 +17794,7 @@
       "qPunkte": 4,
       "qSpanTage": 273,
       "marketCapCurrency": "USD",
-      "tradingFxRateApplied": 1.0551863,
+      "tradingFxRateApplied": 1.0544074,
       "revGrowthBasis": "year",
       "revGrowthPeriodEnd": "2025-12-31",
       "revGrowthPriorPeriodEnd": "2024-12-31",
@@ -17858,10 +17858,10 @@
       },
       "provenance": {
         "revGrowthYoYPct": [
-          "e-b880261fd727c1b8920b198f7cc331ee895af3dd3eff68ac4513ea71a8ca2ba7"
+          "e-f96f4fe2c183cdafcd78dcc6e1485de7a65f8931c0d1b930772ade49acfe65a8"
         ],
         "marketCap": [
-          "e-7256276d8d554a6ea309d378d87222967b33502ce191a1841fc2d3f58884ced5"
+          "e-40eb7aea3caf3f359a211541d80a5ceecec13ba23cb302fabeeb6f10c60e9d54"
         ]
       },
       "fieldStatus": {
@@ -17892,7 +17892,7 @@
         ],
         "reviewIds": [],
         "checkedAt": null,
-        "valueHash": "656789e2ca8a048d85cb38429a281a62a185ec358fea396925871056115c2c80",
+        "valueHash": "05c37f1f19b4a618f1ddce5b59bc21a03d81f17becaa442b68a41da218e53a7c",
         "reason": "This scope covers only revGrowthYoYPct and marketCap; every other number is unchecked."
       },
       "overviewPeriod": {
@@ -18090,10 +18090,10 @@
       "newerPeriod": null,
       "provenance": {
         "revGrowthYoYPct": [
-          "e-c1d2b3a003306986cbfa08cc35f573b6171cd1ea9d66f0674ffcb830505b16f0"
+          "e-31ffd90908cfe350d936f6a0e3290242be131ff44e16a88f65340ed55faecf7c"
         ],
         "marketCap": [
-          "e-a03a7a7d7d501261c26c3e381fd3a895c0ce47c91707a024e413dde0257259d9"
+          "e-d342945df396447b56380013876d6a1289c79b5069b785ef667cda7e500f3c68"
         ]
       },
       "fieldStatus": {
@@ -18317,10 +18317,10 @@
       },
       "provenance": {
         "revGrowthYoYPct": [
-          "e-03eecdbabe28d3d0f177fb95b27877eb4f6a48fc33281738bb4b6d3c912d30e1"
+          "e-cb0ceb7bf706e60a1836466cf3541753fe7fca484f073605af36d15b6de521e4"
         ],
         "marketCap": [
-          "e-b0cebb9f8a7fc667276dba00ac4bf1ea2c96d5e93c81d2b523d7519324f69dd9"
+          "e-a2595b07c5d0f4dfaee9a1c49d886d4551c828c5cfce1545a1c16dcc9ab8d58e"
         ]
       },
       "fieldStatus": {
@@ -18402,7 +18402,7 @@
       "country": "United States",
       "region": "North America",
       "sector": "Technology",
-      "marketCap": 26498526110.705868,
+      "marketCap": 26478965866.237545,
       "phase": "established",
       "mcapBand": "mega",
       "mcapKlasse": "large",
@@ -18483,7 +18483,7 @@
       "qPunkte": 5,
       "qSpanTage": 365,
       "marketCapCurrency": "USD",
-      "tradingFxRateApplied": 1.0551863,
+      "tradingFxRateApplied": 1.0544074,
       "revGrowthBasis": "quarter",
       "revGrowthPeriodEnd": "2026-09-30",
       "revGrowthPriorPeriodEnd": "2025-09-30",
@@ -18539,10 +18539,10 @@
       "newerPeriod": null,
       "provenance": {
         "revGrowthYoYPct": [
-          "e-9400a544436bf14e2c28ba9eef9c7d612bc6feb80ce865e3b16273a62435d43f"
+          "e-5de72a83caca73917624c60a5db89152d8be501c86e700b9257f6125aa30dd50"
         ],
         "marketCap": [
-          "e-2c0eabd511025f583c80051d436a4855a2ad4c4e736972359547cf8607c6aafa"
+          "e-b258c9609fe1b763bfb65aad3fe4be3d183d1d92fdff6d8a78b6722b70026bee"
         ]
       },
       "fieldStatus": {
@@ -18573,7 +18573,7 @@
         ],
         "reviewIds": [],
         "checkedAt": null,
-        "valueHash": "677f2c6fff2b4507c31804e95bffe96700363aafeb738808a23a29c4dac597d4",
+        "valueHash": "ab2ddb31ab63838b502b80bd50476d02b6856054ac8a0a5946571cd436b90794",
         "reason": "This scope covers only revGrowthYoYPct and marketCap; every other number is unchecked."
       },
       "overviewPeriod": {
@@ -18755,10 +18755,10 @@
       "newerPeriod": null,
       "provenance": {
         "revGrowthYoYPct": [
-          "e-41ec938a1e234cab8c2b7ee01a7aa239592b0f31b35e14e5b2780fdaa564a087"
+          "e-896db4934ed5b47615150a3aed53c4c3da6dbf10bd4623c34bd2aeed29577643"
         ],
         "marketCap": [
-          "e-6e53ff8ffc0b4fe8861e23595574279fd5599e0abd641779f424caa418560771"
+          "e-4150d0f5b70e91fd7693101873fa2d1b61cb21fb6feb4d256a4837482db48270"
         ]
       },
       "fieldStatus": {
@@ -18983,10 +18983,10 @@
       "newerPeriod": null,
       "provenance": {
         "revGrowthYoYPct": [
-          "e-95e23ade81039883e05d0550e8ac596c27b9ca8e275b31625df14e8be4a7a485"
+          "e-1743b4b1d64ba1b9bfbcb9b2cccce8fdfc257203745a10e65f7ea5c784b2c0aa"
         ],
         "marketCap": [
-          "e-d8014f6196fe9afb179b3abd088b2e01c79e51d62881c79c8a98786483095813"
+          "e-645c6b24c1c41322325ada4c334b8c41bfca9a2fc4198d317fbedbbbe51bd08c"
         ]
       },
       "fieldStatus": {
@@ -19218,10 +19218,10 @@
       "newerPeriod": null,
       "provenance": {
         "revGrowthYoYPct": [
-          "e-f944bddd3e21735b5f8ecc970217e50a666f1963b238788ebcd985fa89c82339"
+          "e-7d1e86cb43c6e825698a2cc1abf25bbc13c6a09574516d47cd1222d44435165f"
         ],
         "marketCap": [
-          "e-3a7ac75f6dbef380745a664db2bfc2fe5724ba6588001a319f6a36a27d67c6f5"
+          "e-fd9dbc36ce03be64bc90a1f2cc6044099a47c656b8aac1fcb9070edf8db7ba26"
         ]
       },
       "fieldStatus": {
@@ -19448,10 +19448,10 @@
       },
       "provenance": {
         "revGrowthYoYPct": [
-          "e-4dbaec23a92e8f8ab1e93ff60067943a60200ee4e3074f000801025e33a63f51"
+          "e-f9194336f20f5d3f6288ceecd3bd8d4c7d5606d8258feff561eac9fd64286572"
         ],
         "marketCap": [
-          "e-dc671652d5e09979e32b8b4bdf6ab84e46ae73ffe92a822c3d6ca4475513c8e5"
+          "e-9a471f70295b4023c4a3eb47f100f97e19c06cf00c160def88d5d30c9b59d762"
         ]
       },
       "fieldStatus": {
@@ -19679,10 +19679,10 @@
       },
       "provenance": {
         "revGrowthYoYPct": [
-          "e-c71af0b9731a0482fababa0505719565b237ae70c092d46e23cccf0b7ad86467"
+          "e-9bdb022f76ab63296c537d0be8e69da6ce3728c948862e97dda960a344701f89"
         ],
         "marketCap": [
-          "e-fd5e4d33539ad1fff1d4f6de0d61f40f798e049ee0412886d121fca8386f5b5a"
+          "e-978a2e85727ecf5a3df277be5d0a4ff0156011628ab36adc8cb40cf1429ec4c6"
         ]
       },
       "fieldStatus": {
@@ -19932,10 +19932,10 @@
       },
       "provenance": {
         "revGrowthYoYPct": [
-          "e-e52195644831095a599cd197feb7005ad4c4b03b3e1bf834b11267e91918f6b0"
+          "e-493c328d88c7bce83026912c4723f9815f94b620903543c721a87e4237c1c13c"
         ],
         "marketCap": [
-          "e-548eb96d50c24fbffa33db1bc8947e66668c3403dcdee0acc77d2c8e19755f4b"
+          "e-a2a59aa17cac308cc3c26b3a67fdb8d1b47e84566ce7bceb87b4d526fdd2054c"
         ]
       },
       "fieldStatus": {
@@ -20022,7 +20022,7 @@
       "country": "India",
       "region": "Asia",
       "sector": "Technology",
-      "marketCap": 1197286807.3024635,
+      "marketCap": 1197350878.265598,
       "phase": "inflected",
       "mcapBand": "small",
       "mcapKlasse": "small",
@@ -20103,7 +20103,7 @@
       "qPunkte": 5,
       "qSpanTage": 365,
       "marketCapCurrency": "USD",
-      "tradingFxRateApplied": 0.010688899,
+      "tradingFxRateApplied": 0.010689471,
       "revGrowthBasis": "quarter",
       "revGrowthPeriodEnd": "2026-09-30",
       "revGrowthPriorPeriodEnd": "2025-09-30",
@@ -20159,10 +20159,10 @@
       "newerPeriod": null,
       "provenance": {
         "revGrowthYoYPct": [
-          "e-51d181f7d66c9501dd42a6077d424fdcc245ac184d61539b976ad920e55edd6c"
+          "e-37317307e042c68e27bde80bc73d5c6f7f95cc8e339743bdf70f49e578dad061"
         ],
         "marketCap": [
-          "e-7f7c6983fdf576b80708f096f70f99cb645eedb686cc8708a4223d64a190abeb"
+          "e-235d9e637dc537e94e45317d21e7e13c7280dc72c6500147dae58a21c2aec6a2"
         ]
       },
       "fieldStatus": {
@@ -20193,7 +20193,7 @@
         ],
         "reviewIds": [],
         "checkedAt": null,
-        "valueHash": "276a7ae9a8ffe97c0262044bc24c37528855e7db121b2be1e544acfda7e4dde6",
+        "valueHash": "484f6ff4f33006344080196215d60c1883322f12fa7da630a1fc79b9fc2f41fd",
         "reason": "This scope covers only revGrowthYoYPct and marketCap; every other number is unchecked."
       },
       "overviewPeriod": {
@@ -20244,7 +20244,7 @@
       "country": "India",
       "region": "Asia",
       "sector": "Technology",
-      "marketCap": 1601410653.8985717,
+      "marketCap": 1601496350.9281752,
       "phase": "established",
       "mcapBand": "small",
       "mcapKlasse": "small",
@@ -20325,7 +20325,7 @@
       "qPunkte": 5,
       "qSpanTage": 457,
       "marketCapCurrency": "USD",
-      "tradingFxRateApplied": 0.010688899,
+      "tradingFxRateApplied": 0.010689471,
       "revGrowthBasis": "quarter",
       "revGrowthPeriodEnd": "2026-06-30",
       "revGrowthPriorPeriodEnd": "2025-06-30",
@@ -20389,10 +20389,10 @@
       },
       "provenance": {
         "revGrowthYoYPct": [
-          "e-1c1dcc2c0365d69398d6fa8e4d6771f8017813370dfd17b28b64e774e0334236"
+          "e-00664403ed98bb715f7499ae4063eaacc630fd11cdb6a9ca6bdd78710f0c5687"
         ],
         "marketCap": [
-          "e-6d7bb528fda3970d700dc34cda7d58ba7c7f27505c17670cc701ee842c61f406"
+          "e-4467c3ed34ff60b6ffd1febe65504f0cce53ed4ad228ee94acaed5342008dfad"
         ]
       },
       "fieldStatus": {
@@ -20423,7 +20423,7 @@
         ],
         "reviewIds": [],
         "checkedAt": null,
-        "valueHash": "691f7b81a4dd840f0a3fefc75f6307596d78c886a971be92442df765f1c63c0a",
+        "valueHash": "4411d513aa752d145ccf5eebc750f9284e096581939356762b8af9b4b2b8fcc2",
         "reason": "This scope covers only revGrowthYoYPct and marketCap; every other number is unchecked."
       },
       "overviewPeriod": {
@@ -20597,8 +20597,8 @@
           "reason": "Die heutige Rechnung bildet für diese Achse kein Jahrespaar, daher ist kein Jahresvergleich zu prüfen.",
           "distanceDays": null,
           "priorLengthDays": null,
-          "today": 1.2636075419740331,
-          "shadow": 1.2636075419740331
+          "today": 1.2622802994223479,
+          "shadow": 1.2622802994223479
         }
       },
       "fcfShadow": {
@@ -20623,10 +20623,10 @@
       },
       "provenance": {
         "revGrowthYoYPct": [
-          "e-362e00f99cbb7ba4242d51a7cb082212fef13f09381dfddab6b29774680aa2cb"
+          "e-faab60268c7f1c3b0f0d82ad8a947b78945c056b96c9906771201dc561a7c2f1"
         ],
         "marketCap": [
-          "e-e38a20455eb7357aa47fe8b6d7c88def5aa29f6dbbe69df85c6c5438d5cac521"
+          "e-a549fbe207571da08377d4cf707815e7f1f65f0ca5566e5c6739dddf1444d054"
         ]
       },
       "fieldStatus": {
@@ -20845,10 +20845,10 @@
       "newerPeriod": null,
       "provenance": {
         "revGrowthYoYPct": [
-          "e-8885832f1e7f121b55077f2c6f3ab78fd9249bf764107051fce03302f3107dcb"
+          "e-01f6b0ef58f8dc42fa29d645e7994282818bc630971246f2d754ddf44944b963"
         ],
         "marketCap": [
-          "e-84452842623a1e012cfca2a968aa3e07de714f6569c9f56eaa36d02a248b2b03"
+          "e-74734fa56069501b3d98967bfe1a21a3765293401abc495531d6b3db46b3fdb5"
         ]
       },
       "fieldStatus": {
@@ -21073,10 +21073,10 @@
       },
       "provenance": {
         "revGrowthYoYPct": [
-          "e-0aadd57f1ed13722ea8cd6563a6d2cb3ed28a2357c2aa0e3ea73a6fbd008169a"
+          "e-ef688f8ff88b88d46018775124b860e5ad039a8e149061dde146e7d0acb239b6"
         ],
         "marketCap": [
-          "e-bec1dac03929c20196750ce79233f224aeab1fa0f6adf246513620865e54e3a1"
+          "e-e2d2835924f2f5bd90f38683ee963a5b760856e78945e8e80be2fcc629eff6ca"
         ]
       },
       "fieldStatus": {
@@ -21161,7 +21161,7 @@
       "country": "France",
       "region": "Europe",
       "sector": "Technology",
-      "marketCap": 1032743753.6225599,
+      "marketCap": 1031981419.8908801,
       "phase": "established",
       "mcapBand": "micro",
       "mcapKlasse": "small",
@@ -21236,7 +21236,7 @@
       "qPunkte": 4,
       "qSpanTage": 456,
       "marketCapCurrency": "USD",
-      "tradingFxRateApplied": 1.0551863,
+      "tradingFxRateApplied": 1.0544074,
       "revGrowthBasis": "quarter",
       "revGrowthPeriodEnd": "2026-06-30",
       "revGrowthPriorPeriodEnd": "2025-06-30",
@@ -21299,10 +21299,10 @@
       },
       "provenance": {
         "revGrowthYoYPct": [
-          "e-47741b072d3a501aded7aaefce2ad5efa422a0f69e9b97fde6b91d32f4e287e5"
+          "e-c321b9a9c96bf5d3c4f991e9610f200656f914e43f893514e5180c3604181cef"
         ],
         "marketCap": [
-          "e-178ffc00d919d16982dae00be3135acc7d45c43afb876a8d877fcad8305ca527"
+          "e-f778fdaef848d1cecd672d79e76a1d62c0bad58412ccd608a337dbca8863a9e8"
         ]
       },
       "fieldStatus": {
@@ -21333,7 +21333,7 @@
         ],
         "reviewIds": [],
         "checkedAt": null,
-        "valueHash": "4ac534cd405f2c74fc2a76f3e20f011f9d8a547f4a0247bae078f284165d72ea",
+        "valueHash": "ee9f5e430455ee82c32d3278f08fa41d9d4081cc04f3626782b517115c0f5d37",
         "reason": "This scope covers only revGrowthYoYPct and marketCap; every other number is unchecked."
       },
       "overviewPeriod": {
@@ -21534,10 +21534,10 @@
       },
       "provenance": {
         "revGrowthYoYPct": [
-          "e-c944af60ecc79a3702133a1015ab48745021c674eec504ea99f50f7f19537c6e"
+          "e-057df33e6afd8e1d770612a9f8a6ecf0510c0f29597246cbd56406b94a5305f7"
         ],
         "marketCap": [
-          "e-d968a700ee9440a43027307093236ef2bdcc567fb8291426f9a460ad35afeb3d"
+          "e-cf85ce60145f4beef129923399998862eedce5ac8a440c37e5f233133e40a186"
         ]
       },
       "fieldStatus": {
@@ -21791,10 +21791,10 @@
       "newerPeriod": null,
       "provenance": {
         "revGrowthYoYPct": [
-          "e-0e1baddc95cdffd6ccf68bd13267ef154fbf474a9901eeee2bddb7e3193ac9b5"
+          "e-f106f5f6da2156c62e24e0a7c440b8e7539d3ec79af52a5e04f9db74d96470f4"
         ],
         "marketCap": [
-          "e-21d57a2b8f5fd34b26a537c8285482deccd8654aec82fd20cf2c0a573f7e97f7"
+          "e-f1c2b5d0c1f3540d5c93aca4542091d29be6effad393d39a2706f25a664bcfed"
         ]
       },
       "fieldStatus": {
@@ -21878,7 +21878,7 @@
       "country": "India",
       "region": "Asia",
       "sector": "Technology",
-      "marketCap": 1995345003.274109,
+      "marketCap": 1995451781.0949,
       "phase": "established",
       "mcapBand": "mid",
       "mcapKlasse": "small",
@@ -21955,7 +21955,7 @@
       "qPunkte": 5,
       "qSpanTage": 365,
       "marketCapCurrency": "USD",
-      "tradingFxRateApplied": 0.010688899,
+      "tradingFxRateApplied": 0.010689471,
       "revGrowthBasis": "quarter",
       "revGrowthPeriodEnd": "2026-09-30",
       "revGrowthPriorPeriodEnd": "2025-09-30",
@@ -22011,10 +22011,10 @@
       "newerPeriod": null,
       "provenance": {
         "revGrowthYoYPct": [
-          "e-20376812c98f4ec73eec8288e7b890cc7a29dba351611c79c007daccbbfbc23f"
+          "e-ca1e6cdd5d836b47bb8365ef0035d6601a312872cf23e63ecae4a5cc1772ca0c"
         ],
         "marketCap": [
-          "e-f82a0e161238cccb3c5c722ea60e690bb9bad83b220e91d0fd3c2fb8da9d57cd"
+          "e-6b1b6a726380010d1c79205a50f5d5d3bc6609b97f573b6fcf90df1b884e9cab"
         ]
       },
       "fieldStatus": {
@@ -22045,7 +22045,7 @@
         ],
         "reviewIds": [],
         "checkedAt": null,
-        "valueHash": "56603c1876e77e8d23d67c42398acbd47e25d8ab009ef6068cf6ecc7b7821568",
+        "valueHash": "d2a2bb3bb526d62dba47da31fcafc49894ebee324b05a5666d3e6c6eeb76c81a",
         "reason": "This scope covers only revGrowthYoYPct and marketCap; every other number is unchecked."
       },
       "overviewPeriod": {
@@ -22247,10 +22247,10 @@
       "newerPeriod": null,
       "provenance": {
         "revGrowthYoYPct": [
-          "e-c1a311b3d28586d5c2d085d4095c8be0f276cdfc2bfe370b15835f76f2189c3d"
+          "e-833d5f950de3b08fd72fb58a6654a368f12867177c172a86c35b7ba2acae1e9f"
         ],
         "marketCap": [
-          "e-db19216e774269534eb09ac2dacd751e1dbece77c432669ec16f248f223a578c"
+          "e-3e50c27cbe329df0bbd50c7d09204cd7f30a4908ace238df50b44f8c0d8557a5"
         ]
       },
       "fieldStatus": {
@@ -22473,10 +22473,10 @@
       },
       "provenance": {
         "revGrowthYoYPct": [
-          "e-4858f8517251a65ad8a05a536ac02703173dc86cb634d464159ac1944c70bc19"
+          "e-eeaae33650c6f31a7a67ec96486b61d32e69ea1d0ea55e2e7559cc98db7ad20d"
         ],
         "marketCap": [
-          "e-628416c17cab783a17c366e7368cd16082b57e903e0435acd739adb79e861638"
+          "e-6b248396d3041fd1bc0b8e626371179233ba940fd4ee0faa5a97b18ddc37ac97"
         ]
       },
       "fieldStatus": {
@@ -22704,10 +22704,10 @@
       },
       "provenance": {
         "revGrowthYoYPct": [
-          "e-f8772fe3cac2d08d59cc7c909d82d16d2c9dd0445e5f9041fbe967696089823d"
+          "e-a0cf3425ae424ccc1f32a9a3480e553279a59c3ac58f1db45df679ea9ca24320"
         ],
         "marketCap": [
-          "e-bd2ac453072d076e9880f4bbcbca9835992bc8d086afbea3d5ee915ba0a06d16"
+          "e-13e2adab9736e86c7380e0b5c9cf2ffc34d32c43f169b2d9fd634ce254af64bb"
         ]
       },
       "fieldStatus": {
@@ -22790,7 +22790,7 @@
       "country": "India",
       "region": "Asia",
       "sector": "Technology",
-      "marketCap": 1337923269.4561179,
+      "marketCap": 1337994866.363351,
       "phase": "established",
       "mcapBand": "small",
       "mcapKlasse": "small",
@@ -22866,7 +22866,7 @@
         "Quartalswert fehlt: Anbieterwert weicht vom geprüften Stand ab; nicht gegen Primärquelle geprüft. Das betrifft die Periode mit Ende 30.06.2026."
       ],
       "marketCapCurrency": "USD",
-      "tradingFxRateApplied": 0.010688899,
+      "tradingFxRateApplied": 0.010689471,
       "revGrowthBasis": "quarter",
       "revGrowthPeriodEnd": "2026-09-30",
       "revGrowthPriorPeriodEnd": "2025-09-30",
@@ -22922,10 +22922,10 @@
       "newerPeriod": null,
       "provenance": {
         "revGrowthYoYPct": [
-          "e-7ed51565b6a5b2913a52a4c9cf7fdad3d9e77ba1c32953f0982e5fe234f53175"
+          "e-d89d2f0bb139a93f9aa549e591be22a7a686d13f409fadc959a7ab0f64dc1200"
         ],
         "marketCap": [
-          "e-7a1184a73638da520fd89c9966a449e186a220dcd7587c7caf70f34453a60c16"
+          "e-c5eb3cc9333944ab2700509aaa1196b639d59932282c6d14a36362ffd7c37bb7"
         ]
       },
       "fieldStatus": {
@@ -22956,7 +22956,7 @@
         ],
         "reviewIds": [],
         "checkedAt": null,
-        "valueHash": "8adfe4d5d0c0543844554ab5037878289567cfb7b8964d207b9d7e1f06ff1097",
+        "valueHash": "ef50c16cfd866587181fc2ff85074d60ac8f2acc14625112b31324b0da38e54d",
         "reason": "This scope covers only revGrowthYoYPct and marketCap; every other number is unchecked."
       },
       "overviewPeriod": {
@@ -23155,10 +23155,10 @@
       },
       "provenance": {
         "revGrowthYoYPct": [
-          "e-679506aa196cf02033c56b8fcdb06c948e493ac761d46b73369f68437349f0ad"
+          "e-2a5b4c91aab4572c02957e7390c55cdb1a170ae8060d651636890243e802138e"
         ],
         "marketCap": [
-          "e-342fb6fcd3811571cf011ef67d260c67aa48af1397e90cfbb0e0169228b220ca"
+          "e-0a9f4a06c22a2a8a9e577020142f21b2263e0f866d102b457ffafaa71273af08"
         ]
       },
       "fieldStatus": {
@@ -23386,10 +23386,10 @@
       "newerPeriod": null,
       "provenance": {
         "revGrowthYoYPct": [
-          "e-75461bd14e7ad6a46a7a59a0982c91bb3f420b9403a15d456700ccfa658bcfbb"
+          "e-f774283aea0967ccdadfe40d936a71a2b6047190fc2733eb7af0834bd7c80fa7"
         ],
         "marketCap": [
-          "e-7d13628b583b3a1f7e419a4240cdc5e9e59b434fb8c03a4ce4e26aedb38cfe77"
+          "e-830d2b5db075091835c534e26c8e3d22eb4cf279f7b26e88e35dc69d4b930db6"
         ]
       },
       "fieldStatus": {
@@ -23472,7 +23472,7 @@
       "country": "India",
       "region": "Asia",
       "sector": "Technology",
-      "marketCap": 1864326424.0701768,
+      "marketCap": 1864426190.6330912,
       "phase": "established",
       "mcapBand": "small",
       "mcapKlasse": "small",
@@ -23541,7 +23541,7 @@
       },
       "price12m": {
         "fromDate": "2026-01-01",
-        "fromClose": 722.213,
+        "fromClose": 722.212,
         "toDate": "2027-01-01",
         "toClose": 701.45,
         "changePct": -2.9,
@@ -23553,7 +23553,7 @@
       "qPunkte": 5,
       "qSpanTage": 457,
       "marketCapCurrency": "USD",
-      "tradingFxRateApplied": 0.010688899,
+      "tradingFxRateApplied": 0.010689471,
       "revGrowthBasis": "quarter",
       "revGrowthPeriodEnd": "2026-06-30",
       "revGrowthPriorPeriodEnd": "2025-06-30",
@@ -23617,10 +23617,10 @@
       },
       "provenance": {
         "revGrowthYoYPct": [
-          "e-59de7efe1f538a6c307f9d91df20c877dbd01b34ba6d204a84ae201f7037ce45"
+          "e-30cef15751a1591a1d4c7370163a50b430527cc82d9e959f4f21c8beca97e87c"
         ],
         "marketCap": [
-          "e-a6e38d8d86331ac31a406ada48137c43aabc46542f9487c3e37bb951e2bccf19"
+          "e-1da83930989b25f7a8c175bfbc31c94b2de0930a09470fa51e3e617e5265a58a"
         ]
       },
       "fieldStatus": {
@@ -23651,7 +23651,7 @@
         ],
         "reviewIds": [],
         "checkedAt": null,
-        "valueHash": "c6fd39afe6b8fe9e3831f666656ca68822e679768a0f640ed83a41aa912ea86f",
+        "valueHash": "f341cc712aee62030da92973e8f986a2484cf1813c972c3b0acbdf9e3a2af013",
         "reason": "This scope covers only revGrowthYoYPct and marketCap; every other number is unchecked."
       },
       "overviewPeriod": {
@@ -23842,10 +23842,10 @@
       "newerPeriod": null,
       "provenance": {
         "revGrowthYoYPct": [
-          "e-5e637ce1a933480b422b40f5cb4eb15eadf73d6666551819cfd5d42fd4a71dcb"
+          "e-6bdca17cc8d0600e3eab956837cdeea52cf6fd44ee9f1e62efc018d449609835"
         ],
         "marketCap": [
-          "e-ef6ea45ead7d7f9e33c4161189abfcbccdad6e443fbca4e2df8991894bd808fb"
+          "e-8315ced855928213f5687ff09b3af8b17cddb2422f89561563aa0cf9a23553a1"
         ]
       },
       "fieldStatus": {
@@ -23927,7 +23927,7 @@
       "country": "Italy",
       "region": "Europe",
       "sector": "Technology",
-      "marketCap": 1428794644.4216702,
+      "marketCap": 1427739960.3828993,
       "phase": "established",
       "mcapBand": "small",
       "mcapKlasse": "small",
@@ -24008,7 +24008,7 @@
       "qPunkte": 5,
       "qSpanTage": 365,
       "marketCapCurrency": "USD",
-      "tradingFxRateApplied": 1.0551863,
+      "tradingFxRateApplied": 1.0544074,
       "revGrowthBasis": "quarter",
       "revGrowthPeriodEnd": "2026-07-31",
       "revGrowthPriorPeriodEnd": "2025-07-31",
@@ -24072,10 +24072,10 @@
       },
       "provenance": {
         "revGrowthYoYPct": [
-          "e-615fc5a57ac54bc6d6bbf9f3b58e395d816a018490058f016ce95dae34db9f5a"
+          "e-be5b67a0dd0bb7034516e7e36d8fbeae7672160224bf19a51102a8d03dc7c380"
         ],
         "marketCap": [
-          "e-54c91b005c69e1cb6b1881287b1747914118ccabcac3a06931f37b20ff8ebc64"
+          "e-5cdb24cc32bdba11cb03f4cc07ec53985b887706b7d044371a4f1cbf5f3e096b"
         ]
       },
       "fieldStatus": {
@@ -24106,7 +24106,7 @@
         ],
         "reviewIds": [],
         "checkedAt": null,
-        "valueHash": "02ce1ab41511921703ec8b415e5e24eaa1fec5af22815c24394ce636cb7b974d",
+        "valueHash": "901f0631cd74c6a61d7f140bdf7270e8d12298870376e340faef400cb3cf94b5",
         "reason": "This scope covers only revGrowthYoYPct and marketCap; every other number is unchecked."
       },
       "overviewPeriod": {
@@ -24297,10 +24297,10 @@
       "newerPeriod": null,
       "provenance": {
         "revGrowthYoYPct": [
-          "e-c5755d56901cdb0171c5e8cffa9af4f7e2db087f7b3fecfd6a72146689b50668"
+          "e-8defc217410c2016be2693e2426b17e6ce6cbcf3caae6b9329d0567cd62c8064"
         ],
         "marketCap": [
-          "e-dbae56242b70522f06d960fecacdadb514d3d27bc9bb543a3c3b0d59bb5d42de"
+          "e-a83d192b43e1d14ee09a9d85e5fbea3133cb612c9b1ef3f519491c1df3ba7b25"
         ]
       },
       "fieldStatus": {
@@ -24522,10 +24522,10 @@
       },
       "provenance": {
         "revGrowthYoYPct": [
-          "e-b3463d662a876c339942831fecf50e8c4de802f3f6ecc5c22e1291a7af4c03a0"
+          "e-b5719b494eca5fefd619ba38f5e603a6c749c1e64a5a988e6e0e60adcb3df034"
         ],
         "marketCap": [
-          "e-6a070052effa1f9eba7d11ce1fe395510845403e19be2ab255072db98e64112e"
+          "e-0243c025215db28fe88ab757866194aebca05a2c8e152251ee84470fcf0cfe47"
         ]
       },
       "fieldStatus": {
@@ -24755,10 +24755,10 @@
       },
       "provenance": {
         "revGrowthYoYPct": [
-          "e-5856854296aac4c2fada2a1ab0ffd8f80ea114ffcd810c2bf27545796e1196e0"
+          "e-ab17fe6fed04fea9c61d9914a928aef709205972e95267239e610ec67671c202"
         ],
         "marketCap": [
-          "e-deb5b93bf09b5a28d0c8b3cdce7a1d86a5219a0a7caa61dc05ad64a5033f0258"
+          "e-5437e65c4ebc8ae2b9945e09620fbd7a0b39ace9cb2ce3639cdd597b787ee4ff"
         ]
       },
       "fieldStatus": {
@@ -24900,7 +24900,13 @@
         }
       ],
       "revGrowthYoYPct": null,
-      "profitStreak": null,
+      "profitStreak": {
+        "jahre": 4,
+        "basis": "opInc",
+        "tiefe": 4,
+        "mindestens": true,
+        "letzterVerlust": null
+      },
       "einmalertragPrognose": null,
       "einmalertragBewertbarkeit": null,
       "shareDilution": null,
@@ -24984,10 +24990,10 @@
       },
       "provenance": {
         "revGrowthYoYPct": [
-          "e-c98b591ede77d1bf8175c1325379426d4c5d70818fcb00f69d7826202b1ae738"
+          "e-bfba33bc23927e484555ce6eb8e159948cfb918f69a2b3bd4e79e41fc72f3806"
         ],
         "marketCap": [
-          "e-5f5d6f41400ba12c1b2d3343ab1fec71f880284caa533e17175605d852439fbd"
+          "e-836d007eee9894cbb2537ce9b0f44075eee1460f83821496dbe1038c63fedba5"
         ]
       },
       "fieldStatus": {
@@ -25195,8 +25201,8 @@
           "reason": "Die heutige Rechnung bildet für diese Achse kein Jahrespaar, daher ist kein Jahresvergleich zu prüfen.",
           "distanceDays": null,
           "priorLengthDays": null,
-          "today": -0.4877141964544174,
-          "shadow": -0.4877141964544174
+          "today": -0.4863869539027321,
+          "shadow": -0.4863869539027321
         }
       },
       "fcfShadow": {
@@ -25221,10 +25227,10 @@
       },
       "provenance": {
         "revGrowthYoYPct": [
-          "e-bf1b9af9d9531a89b28866158e52dde73b17609d59724262ad993c3897215659"
+          "e-94ffce05931467340c1194581e62f2e2275993c7cf4bbe8f4dffee8fb18bc6b7"
         ],
         "marketCap": [
-          "e-9ccbd44171821b2630a3903436edc89c7a4c385168073391bdd9a120d0575635"
+          "e-8237db9c0a7db38993b6143f6f6be13f7166ba98aa792177c7582ce2f9ce42e0"
         ]
       },
       "fieldStatus": {
@@ -25444,10 +25450,10 @@
       "newerPeriod": null,
       "provenance": {
         "revGrowthYoYPct": [
-          "e-32e5293d719c7575543d7f5cd8958e0d54df15e743bbb9ad229f3ac40b905458"
+          "e-753f263479d8b6eed5e01c4b59f9e57393c2533fb30ebf7b148abd100bed501b"
         ],
         "marketCap": [
-          "e-dd2e5bfbc2a06029abc0d9c19b6b052e5be20ede6cbfdf8891acedde7edef485"
+          "e-41d013f112a9a6b22f9fa30f3078c5c66ab91f9b2a78b3826391c50b8d144cf3"
         ]
       },
       "fieldStatus": {
@@ -25706,10 +25712,10 @@
       },
       "provenance": {
         "revGrowthYoYPct": [
-          "e-c0ff50fa2d87123b85be4d9989d502a466612494775c9c4cb97f2f43f556679c"
+          "e-26e3fa26d4728c1ddfad13bbf8e58f47aa54a0559ef6568f61e952870832c23a"
         ],
         "marketCap": [
-          "e-b000ae2c9715c3aefb33d4060603e81c13ec88d2befd102cc49e6d5cf44b3535"
+          "e-339599b1f0bc8213386c6aa5e05b5eae901393814fc34912d2ae5652e26eb5ce"
         ]
       },
       "fieldStatus": {
@@ -25929,10 +25935,10 @@
       "newerPeriod": null,
       "provenance": {
         "revGrowthYoYPct": [
-          "e-6214c10160805e63d00b305fbc8a53f51f2c447980e35928614cb4de69a37f43"
+          "e-2bf3ece8b741ca2cf86d628e33f81ab6c6d04d8b4ecb6cb5fd69f73785a25d3b"
         ],
         "marketCap": [
-          "e-4534033070d9c59b7a7d41b3eac16bb1b77fccc646dc5f78d32db958d9bd376f"
+          "e-1a49e01d6fe91635992c8adb9de111f6a4ebe95ea53b85018afa7533fac281f1"
         ]
       },
       "fieldStatus": {
@@ -26151,10 +26157,10 @@
       "newerPeriod": null,
       "provenance": {
         "revGrowthYoYPct": [
-          "e-c890c88354fe520a854264e510b17279f3538c795f0f28656030741bc80fa17f"
+          "e-38268538f20a17323a7ae030d6f28820c678d68d0364fba18851bb5ce00ac436"
         ],
         "marketCap": [
-          "e-9756d50ef36631dd3783e65c18cb116d3ef32b755a14d6bebb034d58a8dfc813"
+          "e-e6b86f5884bbd58c26ee3226d7e1971920a298562f5090fecaaab35f752be9b9"
         ]
       },
       "fieldStatus": {
@@ -26414,10 +26420,10 @@
       },
       "provenance": {
         "revGrowthYoYPct": [
-          "e-2809053aaaa22684b6309b476523495a049344c651781e7d5c5c8a263e186396"
+          "e-dfa9f95cfaa01dd5f45a4ac5c7a1fd1868928bc465f9a45800af4245f1151ed5"
         ],
         "marketCap": [
-          "e-7d41cbf40c2fe4b7882b6ce6d60faa5e3c8d3e28dc760f6eecd36dcdce325911"
+          "e-973711d0b7d9f51c82635fc7cad0d5d567c128782ee0e8d8c7a8da6604063999"
         ]
       },
       "fieldStatus": {
@@ -26501,7 +26507,7 @@
       "country": "South Africa",
       "region": "Africa",
       "sector": "Technology",
-      "marketCap": 1410064523.4047549,
+      "marketCap": 1408946729.4027202,
       "phase": "established",
       "mcapBand": "small",
       "mcapKlasse": "small",
@@ -26578,7 +26584,7 @@
       "qPunkte": 0,
       "qSpanTage": null,
       "marketCapCurrency": "USD",
-      "tradingFxRateApplied": 0.0005547696399999999,
+      "tradingFxRateApplied": 0.0005543298599999999,
       "revGrowthBasis": "year",
       "revGrowthPeriodEnd": "2026-02-28",
       "revGrowthPriorPeriodEnd": "2025-02-28",
@@ -26642,10 +26648,10 @@
       },
       "provenance": {
         "revGrowthYoYPct": [
-          "e-74900f70acc7df5639677f63568e263ec59f6d6e4f7ca1014dbc4238b38943ec"
+          "e-5f7dd5429261e2d945d7fd945c9735b88c0284f9a1cc6902c1cb7d122a07d08e"
         ],
         "marketCap": [
-          "e-9f4303219325da0220102fa0a9bfbf4012ad40a560fb4a47d0e9171e1c6e47c6"
+          "e-c2f780b8963e5686d25090045c09e7d5f6705d58f75e440e3b408e232a27abfe"
         ]
       },
       "fieldStatus": {
@@ -26676,7 +26682,7 @@
         ],
         "reviewIds": [],
         "checkedAt": null,
-        "valueHash": "0fba62275d93b2e718f69f046a44dd03ee3bcd24b9b258c9c5a96e7e79d30dc1",
+        "valueHash": "4d922ded2b5249caf52ddaf74b5ae0c9fcec4389d7f7effd737f210800a2759a",
         "reason": "This scope covers only revGrowthYoYPct and marketCap; every other number is unchecked."
       },
       "overviewPeriod": {
@@ -26840,8 +26846,8 @@
           "reason": "Benachbarte volle Geschäftsjahre 2025 und 2024 (12 Monate).",
           "distanceDays": 365,
           "priorLengthDays": 366,
-          "today": 0.0267465138923092,
-          "shadow": 0.0267465138923092
+          "today": 0.026746513892309642,
+          "shadow": 0.026746513892309642
         },
         "acceleration": {
           "code": "adjacent",
@@ -26875,10 +26881,10 @@
       },
       "provenance": {
         "revGrowthYoYPct": [
-          "e-1d96c8a4a50025a995156031e20bb9da1c8258c4b6c293d8eefde49223879659"
+          "e-ed6c1c15a6657f60b81ff95e703cb05df223bb03466775c8098c417fe69d6a7d"
         ],
         "marketCap": [
-          "e-941a6ad164804e81f6b5d06d55af284f64e431d8a1a8ae4102e4b3cf985db350"
+          "e-b4046a30fce54cc756bc974f492632bdd2d5721acaf507c482847284544e64b4"
         ]
       },
       "fieldStatus": {
@@ -26936,7 +26942,7 @@
         }
       },
       "g31OverviewShadow": {
-        "value": 0.07108626198083079,
+        "value": 0.07108626198083057,
         "period": {
           "basis": "quarter",
           "periodEnd": "2026-06-30"
@@ -27146,10 +27152,10 @@
       },
       "provenance": {
         "revGrowthYoYPct": [
-          "e-014005a1d9b8bb29ea21f66c291db3ad4dcc0d51ff885a8cb3f368d0b70aaf38"
+          "e-df71c593d48ec6d8d034a2bae94ac2f006f463750a476ddde915adbbd43a31a4"
         ],
         "marketCap": [
-          "e-74fda63e3e666c29d8068af5292cda2c2ef9bd9bb118a2303a4540f9c0bf042a"
+          "e-9b823d076c1c26699a63096434fa78bbf85cf9d36beef511557898b12068d433"
         ]
       },
       "fieldStatus": {
@@ -27378,10 +27384,10 @@
       "newerPeriod": null,
       "provenance": {
         "revGrowthYoYPct": [
-          "e-182d1e2372785cdb38c3bebb577b2151ec98eebd0ebc363250c04e52291dc93b"
+          "e-49001931c19f9a4090d065a3429b3e0e5fda348d2ea75bc63751c647ac63bb34"
         ],
         "marketCap": [
-          "e-9e58276429ae81a59ff0ba38597a73ea1c74c93658db8d667b2253abacb0e924"
+          "e-dd08759ac8f9ce8b551551d91bd6cebe5c6b0cf1549bdb9ea14ce3a3731c1da0"
         ]
       },
       "fieldStatus": {
@@ -27609,10 +27615,10 @@
       },
       "provenance": {
         "revGrowthYoYPct": [
-          "e-f0bae0e7054b6ee8e9f4119471e7953d30b68561305bf875567935e75975b551"
+          "e-0d07fc4744db6b9c1c47ba5a87fa81c443fbc8f0451629a0a491154f8229f3a1"
         ],
         "marketCap": [
-          "e-0fbe2a28bc326cd03c2fde1b5f34162e9a4844d330ec3389829518cbae897c4a"
+          "e-031ca39cc2e399f3258ea06c57ebb0f63303fe45db7f1e08ca102a497949434b"
         ]
       },
       "fieldStatus": {
@@ -27697,7 +27703,7 @@
       "country": "India",
       "region": "Asia",
       "sector": "Technology",
-      "marketCap": 1365887448.6724281,
+      "marketCap": 1365960542.0397282,
       "phase": "established",
       "mcapBand": "small",
       "mcapKlasse": "small",
@@ -27778,7 +27784,7 @@
       "qPunkte": 5,
       "qSpanTage": 457,
       "marketCapCurrency": "USD",
-      "tradingFxRateApplied": 0.010688899,
+      "tradingFxRateApplied": 0.010689471,
       "revGrowthBasis": "quarter",
       "revGrowthPeriodEnd": "2026-06-30",
       "revGrowthPriorPeriodEnd": "2025-06-30",
@@ -27842,10 +27848,10 @@
       },
       "provenance": {
         "revGrowthYoYPct": [
-          "e-929ba513eadbcad791db37dd2dabf70399fc7357cbf22c0f4e88fae8abacdf45"
+          "e-68113bfafd19ef13e2146a7716a6e5dfbc37d18d3a865e3a3c648c6a232e2470"
         ],
         "marketCap": [
-          "e-4cb059058305ce025e24b51b4b45ae66bbf292b72c73679018b15851e0364428"
+          "e-1dac2bc25f62b0aa78b69bb660a0a72d0fe74a0ebb2b6e457822145519df0794"
         ]
       },
       "fieldStatus": {
@@ -27876,7 +27882,7 @@
         ],
         "reviewIds": [],
         "checkedAt": null,
-        "valueHash": "8919847b804dfeff117300ee66a97724ce7de04bf01a9026ba8d991cbd322514",
+        "valueHash": "8491ddde81aab65e029af86ecaab88437c28f0d2799b7837c7593fe757c718d5",
         "reason": "This scope covers only revGrowthYoYPct and marketCap; every other number is unchecked."
       },
       "overviewPeriod": {
@@ -27930,7 +27936,7 @@
       "country": "France",
       "region": "Europe",
       "sector": "Technology",
-      "marketCap": 1142183759.8070142,
+      "marketCap": 1141340641.4586112,
       "phase": "established",
       "mcapBand": "micro",
       "mcapKlasse": "small",
@@ -28011,7 +28017,7 @@
       "qPunkte": 0,
       "qSpanTage": null,
       "marketCapCurrency": "USD",
-      "tradingFxRateApplied": 1.0551863,
+      "tradingFxRateApplied": 1.0544074,
       "revGrowthBasis": "year",
       "revGrowthPeriodEnd": "2025-12-31",
       "revGrowthPriorPeriodEnd": "2024-12-31",
@@ -28075,10 +28081,10 @@
       },
       "provenance": {
         "revGrowthYoYPct": [
-          "e-0728ee5cb46e19365b1f1f7ecb69e669166c9e6f6cad092db77892236127d674"
+          "e-b51fdb74ae66648c03a9e3295cad3d0094f73ca772b027300d6af442b26b797c"
         ],
         "marketCap": [
-          "e-23be381ccac37ccdb3693f3e41698fd1de8638d58bbfd43a6d1e7c5ffa60a889"
+          "e-de3c173eb6f1c9e5ebfe485378db99a34ee49a7b6b92a8d0cea2174dde6d7062"
         ]
       },
       "fieldStatus": {
@@ -28109,7 +28115,7 @@
         ],
         "reviewIds": [],
         "checkedAt": null,
-        "valueHash": "84209723d1c90443bcc3f4f1d330b8505c590f130d9b701d4056d3d2a9d05b55",
+        "valueHash": "3722718863807726879bc783b363266872c177da5cb4f334f74d86d8be08193f",
         "reason": "This scope covers only revGrowthYoYPct and marketCap; every other number is unchecked."
       },
       "overviewPeriod": {
@@ -28306,10 +28312,10 @@
       },
       "provenance": {
         "revGrowthYoYPct": [
-          "e-a13af3f1d6ba1b341c442d8e802513ad77e0d5d6cf4317519c368fd2573566ae"
+          "e-6e1e76e691517a95ae79ba07dc8e18a2e76ffdcf185560a4012b93166d299571"
         ],
         "marketCap": [
-          "e-7ac9af3a110dfbae8aab2a7c9c1c19a0f6810f689f533d3b8741d00d7b2b82b3"
+          "e-a832ab5559b75db2e749e7f4b65604531e39c73f8aef4813fa3a68845d265d1b"
         ]
       },
       "fieldStatus": {
@@ -28552,10 +28558,10 @@
       },
       "provenance": {
         "revGrowthYoYPct": [
-          "e-9119bb14e29dbc125bce5627ae81c6b70b47e2be66d384dbfab0b12f3b70ec67"
+          "e-c8959072251b4ebd4171d430be4c2f33e4e28a8e6598912105366efe5d642591"
         ],
         "marketCap": [
-          "e-ff3e3f15febd37c51fda37a030534ae256554dc39eb81abbdc0acfec42d1b1ca"
+          "e-bf15ce32b7085261d4b9f462c173dc55dbd1cb99a202ba177c7e34ab71ccfcd9"
         ]
       },
       "fieldStatus": {
@@ -28785,10 +28791,10 @@
       },
       "provenance": {
         "revGrowthYoYPct": [
-          "e-1e1954fe83ae1fd88eeb03d15e487ca906b17847356a302c6221d9aeef2dd5f2"
+          "e-80292accd4d53c6d75b00c2ce0bb11ba9bdbf4fc3ffb65e31ae98f9657276053"
         ],
         "marketCap": [
-          "e-1adc26ae9db99c9b2485f7e6bb7f880303876fa8d0a01ad4eeb9ceff75c4027d"
+          "e-3b186ddee84464989b95d9c385f501248547895e77bde9f922da7fa69ca4f8dc"
         ]
       },
       "fieldStatus": {
@@ -29015,10 +29021,10 @@
       "newerPeriod": null,
       "provenance": {
         "revGrowthYoYPct": [
-          "e-b8bcea8725ede64c925545e6f2b914a9cbb367718a30f449ef7e206d7663a699"
+          "e-6fe06128fcacf278d4ca8d476734beb5ccee54786b7d718d7999a49f9d29c49f"
         ],
         "marketCap": [
-          "e-8ecb905344c1e489b89bdf6d3e4b7bf6187dc950ad3b924de2c36ee12a3c04ae"
+          "e-e8141b89b718c0641677e9ffdbfd2bf351d76d66a61c023497e7f6155f43c294"
         ]
       },
       "fieldStatus": {
@@ -29237,10 +29243,10 @@
       "newerPeriod": null,
       "provenance": {
         "revGrowthYoYPct": [
-          "e-73f81f74e7790d54871400257bd089fc3e15968835257a47a365a2201dabd68d"
+          "e-51c5a56fa7edd3bef55f131614fb0cb5d8dc89bf632aa99446d6a7e5c5c9cc0f"
         ],
         "marketCap": [
-          "e-613de768030ae667b6481093728f0b1eba84af08ab5661c566d6af0f8be8dfb5"
+          "e-398cefdb3a9caddb1bff71274ee5d4566a5b378d7b6e153aa82e4b3728915334"
         ]
       },
       "fieldStatus": {
@@ -29463,10 +29469,10 @@
       },
       "provenance": {
         "revGrowthYoYPct": [
-          "e-533b40e4a93c6c30fa18352ecb37649321e5ac5f1661054d52130cb9bb7de3fb"
+          "e-8c3e25be017fb8a0795f838be99703f2e95ae06cf71b932bac86a69b553107f0"
         ],
         "marketCap": [
-          "e-5f777a4664915e4f62fb4627434be904de33f5941ef7c3d9f938b80c601ac899"
+          "e-e6919dd124aee005da727e3d0a418f16642c619704c3017c20f344c67f5a6361"
         ]
       },
       "fieldStatus": {
@@ -29551,7 +29557,7 @@
       "country": "France",
       "region": "Europe",
       "sector": "Technology",
-      "marketCap": 1212619015.4492288,
+      "marketCap": 1211723904.3668225,
       "phase": "established",
       "mcapBand": "small",
       "mcapKlasse": "small",
@@ -29630,7 +29636,7 @@
       "qPunkte": 4,
       "qSpanTage": 457,
       "marketCapCurrency": "USD",
-      "tradingFxRateApplied": 1.0551863,
+      "tradingFxRateApplied": 1.0544074,
       "revGrowthBasis": "quarter",
       "revGrowthPeriodEnd": "2026-09-30",
       "revGrowthPriorPeriodEnd": "2025-09-30",
@@ -29659,16 +29665,16 @@
           "reason": "Benachbarte volle Geschäftsjahre 2026 und 2025 (12 Monate).",
           "distanceDays": 365,
           "priorLengthDays": 365,
-          "today": -0.23019216934716172,
-          "shadow": -0.23019216934716172
+          "today": -0.23019216934716186,
+          "shadow": -0.23019216934716186
         },
         "acceleration": {
           "code": "no-annual-pair",
           "reason": "Die heutige Rechnung bildet für diese Achse kein Jahrespaar, daher ist kein Jahresvergleich zu prüfen.",
           "distanceDays": null,
           "priorLengthDays": null,
-          "today": 0.03622289722122585,
-          "shadow": 0.03622289722122585
+          "today": 0.03622289722122596,
+          "shadow": 0.03622289722122596
         }
       },
       "fcfShadow": {
@@ -29693,10 +29699,10 @@
       },
       "provenance": {
         "revGrowthYoYPct": [
-          "e-6d7b5b1a96a724dd2063e97ed1b0cf96c0bb14833daeb5afb4d4d44564a1d426"
+          "e-dc50504f05f6ba34e1826cc551b27e63c47136d4e9675fe0280e93d0623d6ca5"
         ],
         "marketCap": [
-          "e-d39099c41a625a21d6c31662a5b21cada74dd8a8f39e4329c72ffc8e9b2be5d3"
+          "e-866247730a128b4da28255bd33316bfaba74d27f98a707dff59f37314f5848eb"
         ]
       },
       "fieldStatus": {
@@ -29727,7 +29733,7 @@
         ],
         "reviewIds": [],
         "checkedAt": null,
-        "valueHash": "861001ad62ec56271de575d9f7bfcc30672184db95a5bf537992a162e3d4640e",
+        "valueHash": "bf76d39b82e7ef06107027c9a8a7ddbd49822ba26fc75035b185760a3cddaedf",
         "reason": "This scope covers only revGrowthYoYPct and marketCap; every other number is unchecked."
       },
       "overviewPeriod": {
@@ -29751,7 +29757,7 @@
         }
       },
       "g31OverviewShadow": {
-        "value": -0.020324963362937987,
+        "value": -0.020324963362938098,
         "period": {
           "basis": "year",
           "periodEnd": "2026-03-31"
@@ -29778,7 +29784,7 @@
       "country": "Germany",
       "region": "Europe",
       "sector": "Technology",
-      "marketCap": 1018613779.2037311,
+      "marketCap": 1017861875.7032577,
       "phase": "established",
       "mcapBand": "micro",
       "mcapKlasse": "small",
@@ -29859,7 +29865,7 @@
       "qPunkte": 5,
       "qSpanTage": 365,
       "marketCapCurrency": "USD",
-      "tradingFxRateApplied": 1.0551863,
+      "tradingFxRateApplied": 1.0544074,
       "revGrowthBasis": "quarter",
       "revGrowthPeriodEnd": "2026-09-30",
       "revGrowthPriorPeriodEnd": "2025-09-30",
@@ -29915,10 +29921,10 @@
       "newerPeriod": null,
       "provenance": {
         "revGrowthYoYPct": [
-          "e-33dbb9fed14d52e1d6954ca7b14389ff9a1e5a808ceab78bb58af244d621c33e"
+          "e-20c69b0bd2b599fb87ce6b68b3711fdecf370d5157eabcc087e49bc52d9d57d7"
         ],
         "marketCap": [
-          "e-c5bdcbf0a8763520b884cf89863018e01217c1ca0a42048f05440aa61088a213"
+          "e-76382b46b51ce06bd0a9382460d6a48e18d638a5052df80d5644828f557e4c59"
         ]
       },
       "fieldStatus": {
@@ -29949,7 +29955,7 @@
         ],
         "reviewIds": [],
         "checkedAt": null,
-        "valueHash": "5020b78a82e304b80e1433aad9c9007d085178e147a10bd4eb7e7652b86a8d85",
+        "valueHash": "e7b9d49b99735f26ced79e21a6d735164d7a503242e3518a15680b4065cd9378",
         "reason": "This scope covers only revGrowthYoYPct and marketCap; every other number is unchecked."
       },
       "overviewPeriod": {
@@ -30151,10 +30157,10 @@
       },
       "provenance": {
         "revGrowthYoYPct": [
-          "e-51af356deaf730ee94630a21e86666d5a7642dc0a7fb323ce2b9a3c19c536d43"
+          "e-a2e6e8f5d0a861b5eb61448a17e44c9f681a1684792dc39849d94dc1e3b865f8"
         ],
         "marketCap": [
-          "e-b93ce0e819275fac054e9a18a277b5855d943b792f83cd6bd8b018b093be327f"
+          "e-b04665b305df783fac89b19009986baefef05ccf136818c12f1277bdb2c4fa90"
         ]
       },
       "fieldStatus": {
@@ -30386,10 +30392,10 @@
       "newerPeriod": null,
       "provenance": {
         "revGrowthYoYPct": [
-          "e-ed23fc50847cdebf68c07ebfb0709085307430deb9512c351468bde174c2a4fa"
+          "e-c479b5e37a471d42b5a51ef677239e0a7ead7b1c2462c817d84e80285e1de736"
         ],
         "marketCap": [
-          "e-4e65e6c83efec2540bacd2384b792168f9e7235adc96b2737e3f6350a9dc7fc7"
+          "e-9d7d7d84ade1bc191194b520f39a70494040febaa90e9236b332cf9cd5cc9912"
         ]
       },
       "fieldStatus": {
@@ -30617,10 +30623,10 @@
       "newerPeriod": null,
       "provenance": {
         "revGrowthYoYPct": [
-          "e-894a3caffd42e50dce41ff00a0889c5bc35320fbad2505ddfad62b809cd151fa"
+          "e-35572c0225e271e220d70d84e4b5d81637ec96558f7611d0937b33744b1d093a"
         ],
         "marketCap": [
-          "e-509be9cb2e79aa5c4e4532c03469d655e6ebb1e9c38d27ececff7d684f0dc267"
+          "e-0d123e47bd32ea963013dbbf3e2acdeeeddade8f21126a5aef2b2f1933bbf798"
         ]
       },
       "fieldStatus": {
@@ -30848,10 +30854,10 @@
       },
       "provenance": {
         "revGrowthYoYPct": [
-          "e-3cc34d00098c6e03db5b104e41f0222eb704f23636ea5c0e1acc0b184daf9c8c"
+          "e-4aadaa347bce2f9353c533cd4bd03572da2ee2d0f55d3b62d6a87ec2b44a0467"
         ],
         "marketCap": [
-          "e-e66849c2163ace3a79dccd898b9e08b698aed7de72a8419364b4e6461bb0b83d"
+          "e-bb3b378e8a270167df8ea9eecbabbdf98476e536f3e259382c9ea05392ed3bb7"
         ]
       },
       "fieldStatus": {
@@ -31085,10 +31091,10 @@
       },
       "provenance": {
         "revGrowthYoYPct": [
-          "e-a5beed7a3dd4100f526323e5d285c864bff07def25db5351ddaacde62834382f"
+          "e-be239c299ed557ff7f5b2642e2cf6d245a08de66f45bf943d4d4ede2261af581"
         ],
         "marketCap": [
-          "e-5c3f77bfa0fbf5f020f4ca1b0f9d022aeacfd016aa52ac5b8437f1850132cef2"
+          "e-224015aab47c8a1e21734ff143e36a1bd64251c701043aeaeff902e824871bdd"
         ]
       },
       "fieldStatus": {
@@ -31313,10 +31319,10 @@
       "newerPeriod": null,
       "provenance": {
         "revGrowthYoYPct": [
-          "e-51badf315ee78da60418694dd687c82dc49d1ab136d70ee1e202559117f6f4ce"
+          "e-33e833783f9b2d20ed30c6f18a3917f08f365e60fd6adf54c6cd386f8e160a4f"
         ],
         "marketCap": [
-          "e-147564acb80723d7356ebf64a52983870b9d54572797fcea7b91ea3accdff51d"
+          "e-731d10885693366a7ee64bd209885e8c37637d436fb3503ec1e966e13b10755c"
         ]
       },
       "fieldStatus": {
@@ -31543,10 +31549,10 @@
       "newerPeriod": null,
       "provenance": {
         "revGrowthYoYPct": [
-          "e-e299c50898840087f68f6b5d180d0a5e6d8e54a6751c5ba1efc024932dcb451e"
+          "e-d232c6dc8c1780908d5fb49e8d581270bb07cd4261517609971f18159e00bbb7"
         ],
         "marketCap": [
-          "e-a1912f83c84560d359977f6f21f0acdf65f2f756561428a2316fb16b8fd1b9af"
+          "e-dbecf8ea1bd4a825da67bda41b921a2da919438cd5c76904884172bf4d05aa58"
         ]
       },
       "fieldStatus": {
@@ -31776,10 +31782,10 @@
       "newerPeriod": null,
       "provenance": {
         "revGrowthYoYPct": [
-          "e-afa94fa3f204bce1261be4150fb5be0714b1784fe3083e61ddc600f278821b14"
+          "e-4f9525e109879ea8d58e27fd726c6d26b199912c9da63de6a6d931935e14578d"
         ],
         "marketCap": [
-          "e-685511b140491e18c9291bc0d9ef90fc9b47afe258c31c048e3dead563208058"
+          "e-af56129ff95fe1cb6cdeaaa41772d1c6f356261bcaeaa7ad142d5711a64192d3"
         ]
       },
       "fieldStatus": {
@@ -32003,10 +32009,10 @@
       },
       "provenance": {
         "revGrowthYoYPct": [
-          "e-f02d2c407a7fa5b780394f0b0dd076f2de3a4a5c7f5d5ce1eebb929dfc4def9c"
+          "e-e2f269afeb886f0c6a23770984b767408dd1307fa4b92f1c64eeed389f977a4f"
         ],
         "marketCap": [
-          "e-b1556fca72a7fc2efa494b8ef5de442946d0f56e9a6b7217bb5f9029b77666af"
+          "e-58f2a301c933f372ecb804146c6a3b63763b8e0c6fd3cda1db89a71ff4839cf8"
         ]
       },
       "fieldStatus": {
@@ -32234,10 +32240,10 @@
       },
       "provenance": {
         "revGrowthYoYPct": [
-          "e-096f915c6087c5681937bac312f8c55544cf1597077543ce6d32599a270ef3ea"
+          "e-f1daef36327689775b2ea8562e2cbc7b293ce16dfe363fac317af8e484f7c23c"
         ],
         "marketCap": [
-          "e-821fce0fb404b298e03a235b245a8fb0da4b6429b543425fa0973fbc1e8dee10"
+          "e-0b87ec556617fd08d3b5a33938eb1f46dd4809c8e1b9ea89e578c7a9eb6a3e26"
         ]
       },
       "fieldStatus": {
@@ -32469,10 +32475,10 @@
       },
       "provenance": {
         "revGrowthYoYPct": [
-          "e-891b837ead6e5abc1af240e913f7fc9de49512d5391adbe19db667a132226fb3"
+          "e-addd934c3e123044f33ab222eece32355b2f1fa55979195a5a69047b5407c1be"
         ],
         "marketCap": [
-          "e-7bdcbe4c5073a9d59667a01d8240fef4d4419d5c0d918c44afbdb0dde3abe4de"
+          "e-608432f579f9b41b2b1b46a40f6c8cf61090f7ee2708590cb6ff90889fef0a21"
         ]
       },
       "fieldStatus": {
@@ -32701,10 +32707,10 @@
       },
       "provenance": {
         "revGrowthYoYPct": [
-          "e-9318fd39014771fb8501ac8270f7b074ce2005817fcce9d8680443997951311e"
+          "e-d18be103abcb30b410239b2c06a0f7e1ed068581abe08445d93b45027cc848de"
         ],
         "marketCap": [
-          "e-1f451a1553d450ded1f69fe7af5b50e0b781ad8f250a870e3e09c32d8e1bb501"
+          "e-63ed8c657e4e70500cd0c6a434a986140aa5035664e971da429a528526170ef1"
         ]
       },
       "fieldStatus": {
@@ -32930,10 +32936,10 @@
       "newerPeriod": null,
       "provenance": {
         "revGrowthYoYPct": [
-          "e-d80dd9ca0c3363a6a25058743142a6d691cdc5c3219c3b59d9de3e0dad2cfbb8"
+          "e-791fcc993944d917baaa47e72e24893fabb400e44879c7fe88c9c7fb479f0dcb"
         ],
         "marketCap": [
-          "e-8a32f8ecbd43556b50c521d1a97c04b8f7d68e1e4af34b8837c873350707eada"
+          "e-9f69d86f98bdec156f17fe3d74e3cf7402f4ec4c519ac016dd62b0c5003f7873"
         ]
       },
       "fieldStatus": {
@@ -33166,10 +33172,10 @@
       },
       "provenance": {
         "revGrowthYoYPct": [
-          "e-d99ec0046bbb97b9f568c78409f51aa04235e05fff822fca7cfd1dff2409f5c0"
+          "e-4ba407a6c91e41b8782b478bb273c692a9290d2312557198284b16b93f636e06"
         ],
         "marketCap": [
-          "e-0638123b6eb34e70f7c40db2dc2a15e7a5a89475996a6d8461dd17ae8a709146"
+          "e-2635714b46e70bea1a1c04ef088a1768f4d9811954f9b9d8c188f1148709fbea"
         ]
       },
       "fieldStatus": {
@@ -33391,10 +33397,10 @@
       },
       "provenance": {
         "revGrowthYoYPct": [
-          "e-c3357cdb80dc0d0ee56d625d6f866efee9145d8b80cca3c0ba06114bc5ac69e8"
+          "e-76ea9b22d2a2360ca78efa152aaa8d2b47d0aa24d4f3c61fd97c5b1f0a8108b7"
         ],
         "marketCap": [
-          "e-e1b5f3bc9950e7c4cd0a5d86de1b2a1caf8443698ef8d047102d2b03e2df3019"
+          "e-c11a606ac22dd83e31419df4204111ef29d6965c4785728cafaad2865f0b97f8"
         ]
       },
       "fieldStatus": {
@@ -33627,10 +33633,10 @@
       },
       "provenance": {
         "revGrowthYoYPct": [
-          "e-73fb24320185ba6cbedeaf5ac20bc9a6b992fcb317f491726c2625b94834857a"
+          "e-d24bec9fb813cb342e38996631a08b08fe5e550a290931e873b33ff85cfe5ec5"
         ],
         "marketCap": [
-          "e-8175e48c526d1fba06637bec7d890665f0eff513d97fabef150be5ba67db30b9"
+          "e-6ae6ea40c1169238838d2a31d8ed09801c08b31ebdf7d29cf9b0b3ffdfcf2bfd"
         ]
       },
       "fieldStatus": {
@@ -33769,7 +33775,7 @@
           "weight": 0.8
         }
       ],
-      "revGrowthYoYPct": -7.323423319654054,
+      "revGrowthYoYPct": -7.323423319654044,
       "profitStreak": null,
       "einmalertragPrognose": null,
       "einmalertragBewertbarkeit": null,
@@ -33809,24 +33815,24 @@
           "reason": "Benachbarte volle Geschäftsjahre 2025 und 2024 (12 Monate).",
           "distanceDays": 365,
           "priorLengthDays": 366,
-          "today": -7.323423319654054,
-          "shadow": -7.323423319654054
+          "today": -7.323423319654044,
+          "shadow": -7.323423319654044
         },
         "grossProfit": {
           "code": "adjacent",
           "reason": "Benachbarte volle Geschäftsjahre 2025 und 2024 (12 Monate).",
           "distanceDays": 365,
           "priorLengthDays": 366,
-          "today": -0.13157065450092004,
-          "shadow": -0.13157065450092004
+          "today": -0.13157065450092015,
+          "shadow": -0.13157065450092015
         },
         "acceleration": {
           "code": "adjacent",
           "reason": "Benachbarte volle Geschäftsjahre 2025 und 2024 (12 Monate).",
           "distanceDays": 365,
           "priorLengthDays": 366,
-          "today": -0.07694376289909344,
-          "shadow": -0.07694376289909344
+          "today": -0.07694376289909377,
+          "shadow": -0.07694376289909377
         }
       },
       "fcfShadow": {
@@ -33852,10 +33858,10 @@
       },
       "provenance": {
         "revGrowthYoYPct": [
-          "e-a7868224cf6cda9e6514dfb74665842c46a39c5b145f3f955d1a6bd7f1d7775e"
+          "e-982b420d7d6263c6bc8ef04c50a7b70b4b1cb5c4a66d1b3ee70a97d126b70560"
         ],
         "marketCap": [
-          "e-e1682a02fc2c4817da5e19900eac703bff832dade09bd69b541c183e3531c100"
+          "e-8f8bb0accfb19fc136386d82d590dd59309b1dc7c298f35c10ca135fb1c688b6"
         ]
       },
       "fieldStatus": {
@@ -33886,7 +33892,7 @@
         ],
         "reviewIds": [],
         "checkedAt": null,
-        "valueHash": "7eabc8d8859ea5cc951bbb7afea6d7e77972c8bb0054b849da5516f3d8c8d654",
+        "valueHash": "e82cfa9f6326960786396e00c73573ab125e744959528700e676f455e575189e",
         "reason": "This scope covers only revGrowthYoYPct and marketCap; every other number is unchecked."
       },
       "overviewPeriod": {
@@ -33907,13 +33913,13 @@
       },
       "g31Shadow": {
         "v1": {
-          "pct": -7.323423319654054,
+          "pct": -7.323423319654044,
           "basis": "quarter",
           "periodEnd": "2026-06-30"
         }
       },
       "g31OverviewShadow": {
-        "value": -0.10068363279792236,
+        "value": -0.10068363279792247,
         "period": {
           "basis": "year",
           "periodEnd": "2025-12-31"
@@ -34082,10 +34088,10 @@
       "newerPeriod": null,
       "provenance": {
         "revGrowthYoYPct": [
-          "e-9a09ce5bfb27ad3faaf784c0603eeef3e63cae6a5306fa22558dd5d25667dc28"
+          "e-86485520817407e3bdc44ac46421407899afd413aaa801d9b2340757098ee165"
         ],
         "marketCap": [
-          "e-b0b9b20d253cfa735ab6f94d1649616f9c2bcc3344e9530aadfed2281603d464"
+          "e-f2e52b5342bae7ec72b4e69c4cc305adc8f08d568bf3df122c2e309e99878332"
         ]
       },
       "fieldStatus": {
@@ -34168,7 +34174,7 @@
       "country": "Austria",
       "region": "Europe",
       "sector": "Technology",
-      "marketCap": 1285472859.388928,
+      "marketCap": 1284523970.258944,
       "phase": "inflected",
       "mcapBand": "small",
       "mcapKlasse": "small",
@@ -34245,7 +34251,7 @@
       "qPunkte": 5,
       "qSpanTage": 457,
       "marketCapCurrency": "USD",
-      "tradingFxRateApplied": 1.0551863,
+      "tradingFxRateApplied": 1.0544074,
       "revGrowthBasis": "quarter",
       "revGrowthPeriodEnd": "2026-06-30",
       "revGrowthPriorPeriodEnd": "2025-06-30",
@@ -34308,10 +34314,10 @@
       },
       "provenance": {
         "revGrowthYoYPct": [
-          "e-f8efe4b487f8788bad023be55e14c95fd61a7aa4e8c70c26d2e62d08200487fb"
+          "e-63e61865be23d9e641564ef645934cf97619a3a03354fd47c9f02cd242d91475"
         ],
         "marketCap": [
-          "e-ff6e773f32ca9402679822938aea1fc981ccd529d79b8fb41d18d166d2ead3fd"
+          "e-bce1ffe5d4e82ce70d31dcd9d464b2d57184a028158f36c5d67dbb1a6c8a0166"
         ]
       },
       "fieldStatus": {
@@ -34342,7 +34348,7 @@
         ],
         "reviewIds": [],
         "checkedAt": null,
-        "valueHash": "7ea234ad54f2c19831604655fc32270f6420e474ee41bdb1a574c36b1a629bb9",
+        "valueHash": "f71b1b942313c651c03e0dc6b8d7c633dd269ed10a587921b7c6afcea5657d79",
         "reason": "This scope covers only revGrowthYoYPct and marketCap; every other number is unchecked."
       },
       "overviewPeriod": {
@@ -34410,9 +34416,9 @@
     }
   },
   "provenanceVersion": 1,
-  "provenanceRunId": "d74ae0fc-7cb3-4cec-8a24-2f20daecd554",
+  "provenanceRunId": "b53b3cca-e2c6-47be-86d5-ec185bef0603",
   "provenanceManifest": "provenance/hypergrowth.json",
-  "provenanceManifestSha256": "5eb4756350b644c85af98a11473587202d86f21b4467d9eca13b2b2ec29e6f04",
+  "provenanceManifestSha256": "2ddf3468cf8291494b71f1def65bef32f5f28e9531d9791ba6c853c83a5c835b",
   "verificationSummary": {
     "scopeId": "revGrowthYoYPct+marketCap/v1",
     "eligibleRows": 149,

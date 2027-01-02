@@ -1,16 +1,16 @@
 {
   "schema": "findash-export/v1",
-  "generated_at": "2027-01-01T16:48:38.404Z",
+  "generated_at": "2027-01-02T10:44:39.328Z",
   "coverage": {
     "status": "ok",
     "degraded": false,
     "blocked": false,
-    "coverage_pct": 91.7,
-    "generated_at": "2027-01-01T16:24:54.951Z",
-    "honest_coverage_pct": 98,
-    "n_addressable": 16230,
-    "n_ok": 15902,
-    "n_total": 17343,
+    "coverage_pct": 92.2,
+    "generated_at": "2027-01-02T10:24:48.491Z",
+    "honest_coverage_pct": 98.1,
+    "n_addressable": 16229,
+    "n_ok": 15914,
+    "n_total": 17267,
     "n_failed": 80,
     "reporting_ccy_held": [
       {
@@ -4396,6 +4396,151 @@
       "rank": 33,
       "rankGrund": null,
       "rankGrundShadow": null,
+      "ticker": "NGVC",
+      "formulaId": "smallcap-consumer-staples",
+      "track": "profitable",
+      "score": 60.2,
+      "scoreCycleLegacy": 60.2,
+      "overviewKind": "gp",
+      "overviewValue": -0.003,
+      "overviewCompanion": 6.7,
+      "lamps": [
+        "peakMargin",
+        "lowRoic",
+        "opIncYahooAdjusted"
+      ],
+      "name": "Natural Grocers by Vitamin Cottage, Inc.",
+      "country": "United States",
+      "region": "North America",
+      "sector": "Consumer Defensive",
+      "marketCap": 633793792,
+      "phase": "established",
+      "mcapBand": "mega",
+      "mcapKlasse": "small",
+      "ipoRecency": "mature",
+      "profitTier": "langfristig-profitabel",
+      "ipoYear": 2012,
+      "coverageAxes": "7/7",
+      "coverageWeight": 1,
+      "cohortN": 16,
+      "cohortFallback": false,
+      "scoreBase": 61.5,
+      "scoreShrunk": 60.2,
+      "factors": {
+        "burn": 1,
+        "growth": 1,
+        "cycle": 1,
+        "cycleLegacy": 1
+      },
+      "axisBreakdown": [
+        {
+          "key": "revGrowthLevel",
+          "pct": 50,
+          "weight": 4.2
+        },
+        {
+          "key": "revAcceleration",
+          "pct": 65.4,
+          "weight": 0.5
+        },
+        {
+          "key": "gpGrowth",
+          "pct": 45.8,
+          "weight": 1.8
+        },
+        {
+          "key": "ruleOfX",
+          "pct": 58.3,
+          "weight": 0.6
+        },
+        {
+          "key": "marginTrajectory",
+          "pct": 53.6,
+          "weight": 0.3
+        },
+        {
+          "key": "capitalEfficiency",
+          "pct": 93.3,
+          "weight": 2
+        },
+        {
+          "key": "dilution",
+          "pct": 67.9,
+          "weight": 2.4
+        }
+      ],
+      "revGrowthYoYPct": 1.832832896014236,
+      "profitStreak": null,
+      "einmalertragPrognose": null,
+      "einmalertragBewertbarkeit": null,
+      "shareDilution": null,
+      "ath": null,
+      "athReason": "not-seeded",
+      "price12m": {
+        "fromDate": "2025-12-31",
+        "fromClose": 24.5125,
+        "toDate": "2026-12-31",
+        "toClose": 27.42,
+        "changePct": 11.9,
+        "source": "yahoo-price-store"
+      },
+      "fcfMarginPct": 2.5,
+      "fcfMarginSource": "sec-ttm",
+      "fcfMarginPeriodEnd": "2026-09-30",
+      "qPunkte": 5,
+      "qSpanTage": 365,
+      "marketCapCurrency": "USD",
+      "tradingFxRateApplied": null,
+      "revGrowthBasis": "yearNewerRecord",
+      "revGrowthPeriodEnd": "2026-09-30",
+      "revGrowthPriorPeriodEnd": "2025-09-30",
+      "revGrowthSourcePeriodEnd": "2026-09-30",
+      "revGrowthSourcePriorPeriodEnd": "2025-09-30",
+      "revAccelerationBasis": {
+        "basis": "year",
+        "quarterComparisons": 1,
+        "newestQuarterStale": false
+      },
+      "overviewPeriod": {
+        "basis": "quarter",
+        "periodEnd": "2026-06-30",
+        "priorPeriodEnd": "2025-06-30",
+        "reason": null
+      },
+      "revGrowthYoYPctLegacy": null,
+      "revGrowthBasisLegacy": null,
+      "revGrowthPeriodEndLegacy": null,
+      "revGrowthPriorPeriodEndLegacy": null,
+      "overviewValueLegacy": null,
+      "overviewPeriodLegacy": null,
+      "g31Hinweis": null,
+      "g31Shadow": {
+        "v1": {
+          "pct": 1.832832896014236,
+          "basis": "yearNewerRecord",
+          "periodEnd": "2026-09-30"
+        }
+      },
+      "g31OverviewShadow": {
+        "value": -0.0027574558145687655,
+        "period": {
+          "basis": "quarter",
+          "periodEnd": "2026-06-30"
+        }
+      },
+      "newerPeriod": {
+        "end": "2026-09-30",
+        "evidence": "yahoo",
+        "fields": {
+          "grossProfit": "anbieter-verzug"
+        },
+        "hint": "Neuerer Zeitraum laut Yahoo veröffentlicht (bis 30.09.2026), hier noch nicht verwendet: Bruttogewinn-Wachstum, weil die Quartalswerte des Anbieters noch nicht so weit reichen."
+      }
+    },
+    {
+      "rank": 34,
+      "rankGrund": null,
+      "rankGrundShadow": null,
       "ticker": "KNOP",
       "formulaId": "smallcap-energy",
       "track": "profitable",
@@ -4537,7 +4682,7 @@
       }
     },
     {
-      "rank": 34,
+      "rank": 35,
       "rankGrund": null,
       "rankGrundShadow": null,
       "ticker": "GDOT",
@@ -4674,7 +4819,7 @@
       "newerPeriod": null
     },
     {
-      "rank": 35,
+      "rank": 36,
       "rankGrund": null,
       "rankGrundShadow": null,
       "ticker": "CMCO",
@@ -4811,7 +4956,7 @@
       "newerPeriod": null
     },
     {
-      "rank": 36,
+      "rank": 37,
       "rankGrund": null,
       "rankGrundShadow": null,
       "ticker": "KE",
@@ -4943,150 +5088,6 @@
         }
       },
       "newerPeriod": null
-    },
-    {
-      "rank": 37,
-      "rankGrund": null,
-      "rankGrundShadow": null,
-      "ticker": "NGVC",
-      "formulaId": "smallcap-consumer-staples",
-      "track": "profitable",
-      "score": 58.7,
-      "scoreCycleLegacy": 58.7,
-      "overviewKind": "gp",
-      "overviewValue": -0.003,
-      "overviewCompanion": 6.7,
-      "lamps": [
-        "peakMargin",
-        "lowRoic"
-      ],
-      "name": "Natural Grocers by Vitamin Cottage, Inc.",
-      "country": "United States",
-      "region": "North America",
-      "sector": "Consumer Defensive",
-      "marketCap": 633793792,
-      "phase": "established",
-      "mcapBand": "mega",
-      "mcapKlasse": "small",
-      "ipoRecency": "mature",
-      "profitTier": "langfristig-profitabel",
-      "ipoYear": 2012,
-      "coverageAxes": "7/7",
-      "coverageWeight": 1,
-      "cohortN": 16,
-      "cohortFallback": false,
-      "scoreBase": 59.8,
-      "scoreShrunk": 58.7,
-      "factors": {
-        "burn": 1,
-        "growth": 1,
-        "cycle": 1,
-        "cycleLegacy": 1
-      },
-      "axisBreakdown": [
-        {
-          "key": "revGrowthLevel",
-          "pct": 50,
-          "weight": 4.2
-        },
-        {
-          "key": "revAcceleration",
-          "pct": 65.4,
-          "weight": 0.5
-        },
-        {
-          "key": "gpGrowth",
-          "pct": 45.8,
-          "weight": 1.8
-        },
-        {
-          "key": "ruleOfX",
-          "pct": 58.3,
-          "weight": 0.6
-        },
-        {
-          "key": "marginTrajectory",
-          "pct": 53.6,
-          "weight": 0.3
-        },
-        {
-          "key": "capitalEfficiency",
-          "pct": 83.3,
-          "weight": 2
-        },
-        {
-          "key": "dilution",
-          "pct": 67.9,
-          "weight": 2.4
-        }
-      ],
-      "revGrowthYoYPct": 1.832832896014236,
-      "profitStreak": null,
-      "einmalertragPrognose": null,
-      "einmalertragBewertbarkeit": null,
-      "shareDilution": null,
-      "ath": null,
-      "athReason": "not-seeded",
-      "price12m": {
-        "fromDate": "2025-12-31",
-        "fromClose": 24.5125,
-        "toDate": "2026-12-31",
-        "toClose": 27.42,
-        "changePct": 11.9,
-        "source": "yahoo-price-store"
-      },
-      "fcfMarginPct": 2.5,
-      "fcfMarginSource": "sec-ttm",
-      "fcfMarginPeriodEnd": "2026-09-30",
-      "qPunkte": 5,
-      "qSpanTage": 365,
-      "marketCapCurrency": "USD",
-      "tradingFxRateApplied": null,
-      "revGrowthBasis": "yearNewerRecord",
-      "revGrowthPeriodEnd": "2026-09-30",
-      "revGrowthPriorPeriodEnd": "2025-09-30",
-      "revGrowthSourcePeriodEnd": "2026-09-30",
-      "revGrowthSourcePriorPeriodEnd": "2025-09-30",
-      "revAccelerationBasis": {
-        "basis": "year",
-        "quarterComparisons": 1,
-        "newestQuarterStale": false
-      },
-      "overviewPeriod": {
-        "basis": "quarter",
-        "periodEnd": "2026-06-30",
-        "priorPeriodEnd": "2025-06-30",
-        "reason": null
-      },
-      "revGrowthYoYPctLegacy": null,
-      "revGrowthBasisLegacy": null,
-      "revGrowthPeriodEndLegacy": null,
-      "revGrowthPriorPeriodEndLegacy": null,
-      "overviewValueLegacy": null,
-      "overviewPeriodLegacy": null,
-      "g31Hinweis": null,
-      "g31Shadow": {
-        "v1": {
-          "pct": 1.832832896014236,
-          "basis": "yearNewerRecord",
-          "periodEnd": "2026-09-30"
-        }
-      },
-      "g31OverviewShadow": {
-        "value": -0.0027574558145687655,
-        "period": {
-          "basis": "quarter",
-          "periodEnd": "2026-06-30"
-        }
-      },
-      "newerPeriod": {
-        "end": "2026-09-30",
-        "evidence": "yahoo",
-        "fields": {
-          "grossProfit": "anbieter-verzug"
-        },
-        "hint": "Neuerer Zeitraum laut Yahoo veröffentlicht (bis 30.09.2026), hier noch nicht verwendet: Bruttogewinn-Wachstum, weil die Quartalswerte des Anbieters noch nicht so weit reichen."
-      }
     },
     {
       "rank": 38,
@@ -10613,7 +10614,7 @@
       "einmalertragBewertbarkeit": null,
       "shareDilution": {
         "ratePct": 5.4,
-        "pctl": 0.955
+        "pctl": 1
       },
       "ath": null,
       "athReason": "not-seeded",
@@ -22857,7 +22858,7 @@
       "einmalertragBewertbarkeit": null,
       "shareDilution": {
         "ratePct": 5,
-        "pctl": 0.909
+        "pctl": 0.955
       },
       "ath": null,
       "athReason": "not-seeded",
