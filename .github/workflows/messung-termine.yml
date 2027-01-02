@@ -1,0 +1,28 @@
+# Throwaway measurement on its own branch, never merged: does Yahoo answer ONE batch request for report dates from GitHub?
+# Read only: one request with 20 symbols, prints the answer, writes nothing.
+name: Messung Termine (einmalig)
+on:
+  push:
+    branches: [messung-termine-0102]
+permissions: {}
+jobs:
+  messung:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - run: |
+          npm i --no-audit --no-fund --silent yahoo-finance2@3.15.4
+          cat > m.js <<'JS'
+          const YF = require('yahoo-finance2').default;
+          const yf = new YF({ suppressNotices: ['yahooSurvey'], validation: { logErrors: false, logOptionsErrors: false } });
+          const s = ['AAPL','MSFT','NVDA','JPM','CAG','EPAC','DRVN','SAP.DE','GXI.DE','OVS.MI','MC.PA','ASML.AS','AZN.L','7203.T','6758.T','0700.HK','005930.KS','2330.TW','RELIANCE.NS','600519.SS'];
+          const t = Date.now();
+          yf.quote(s, {}, { validateResult: false }).then(a => {
+            console.log('asked', s.length, 'answered', a.length, 'ms', Date.now() - t);
+            for (const r of a) console.log(r.symbol, r.earningsTimestampStart instanceof Date ? r.earningsTimestampStart.toISOString() : r.earningsTimestampStart, r.isEarningsDateEstimate);
+          }).catch(e => { console.error('failed, status', e.code, String(e.message).slice(0, 200)); process.exit(1); });
+          JS
+          node m.js
