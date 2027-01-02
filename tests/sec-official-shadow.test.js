@@ -4,8 +4,10 @@
 const test = require('node:test'), assert = require('node:assert/strict'), fs = require('node:fs'), path = require('node:path');
 const ROOT = path.resolve(__dirname, '..');
 const OWN = new Set(['lib/sec-official-statements.js', 'lib/sec-single-quarters.js', 'lib/sec-xbrl-instance.js', 'lib/sec-registrant-history.js', 'lib/sec-withdrawn-statements.js', 'tests/sec-withdrawn-statements.test.js', 'lib/sec-statement-page.js', 'lib/sec-printed-lines.js', 'tests/sec-printed-lines.test.js', 'scripts/sec-statement-sets.js', 'tests/sec-statement-sets.test.js', 'scripts/sec-statement-fetch.js', 'tests/sec-statement-page.test.js', 'tests/sec-registrant-history.test.js', 'scripts/sec-official-report.js', 'scripts/sec-instance-fetch.js', 'scripts/sec-official-boards.js',
-  'tests/sec-official-statements.test.js', 'tests/sec-single-quarters.test.js', 'tests/sec-official-shadow.test.js', 'tests/sec-official-report.test.js', 'tests/sec-official-boards.test.js', 'tests/sec-xbrl-instance.test.js', 'lib/sec-splits.js', 'tests/sec-splits.test.js']);
-const MARK = /sec-official|sec-registrant|sec-withdrawn|sec-statement-page|sec-printed-lines|sec-line-readings|sec-statement-sets|sec-statement-fetch|sec-single-quarters|sec-xbrl-instance|sec-instance-fetch|sec-splits/;
+  'tests/sec-official-statements.test.js', 'tests/sec-single-quarters.test.js', 'tests/sec-official-shadow.test.js', 'tests/sec-official-report.test.js', 'tests/sec-official-boards.test.js', 'tests/sec-xbrl-instance.test.js', 'lib/sec-splits.js', 'tests/sec-splits.test.js',
+  'lib/sec-foreign-page.js', 'lib/sec-foreign-statements.js', 'lib/sec-foreign-view.js', 'scripts/sec-foreign-sets.js', 'scripts/sec-foreign-fetch.js', 'scripts/write-sec-foreign-view.js',
+  'tests/sec-foreign-statements.test.js', 'tests/sec-foreign-sets.test.js', 'tests/sec-foreign-fetch.test.js', 'tests/sec-foreign-view.test.js']);
+const MARK = /sec-official|sec-registrant|sec-withdrawn|sec-statement-page|sec-printed-lines|sec-line-readings|sec-statement-sets|sec-statement-fetch|sec-single-quarters|sec-xbrl-instance|sec-instance-fetch|sec-splits|sec-foreign/;
 const SKIP = new Set(['node_modules', '.git', 'outputs', 'snapshots', 'docs', 'fixtures', 'board-history', 'methods-history', 'picks-history', 'score-history', 'r40rx-history', 'external-data']);
 
 /** Every code, workflow and package file under a folder that mentions the shadow and is not one of its own files. */
@@ -37,7 +39,8 @@ test('the scan finds a reader when there is one', () => {
     fs.mkdirSync(path.join(dir, 'src'));
     fs.writeFileSync(path.join(dir, 'src', 'a.js'), "require('../lib/sec-official-statements.js');\n");
     fs.writeFileSync(path.join(dir, 'src', 'b.js'), 'module.exports = 1;\n');
-    assert.deepEqual(mentions(dir).hits, ['src/a.js']);
+    fs.writeFileSync(path.join(dir, 'src', 'c.js'), "require('../lib/sec-foreign-view.js');\n");
+    assert.deepEqual(mentions(dir).hits, ['src/a.js', 'src/c.js']);
   } finally { fs.rmSync(dir, { recursive: true, force: true }); }
 });
 
