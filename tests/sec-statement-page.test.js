@@ -163,8 +163,48 @@ test('a quarter that a later filing prints with another amount in a row nobody m
     return c.value ?? [c.reason, c.other[0], c.accn];
   };
   assert.deepEqual([quarter((v) => v), quarter((v) => -v), quarter((v) => v + 5e9)], [28202e6, 28202e6, ['later-filing-prints-another-figure', 33202e6, QUARTER]], 'CarGurus');
-  assert.deepEqual([quarter((v) => v + 5e6), quarter((v) => v + 1e6), quarter((v) => v + 2e6)[1]], [['later-filing-prints-another-figure', 28207e6, QUARTER], 28202e6, 28204e6], 'third review of 2026-12-23: only the rounding of the two printed figures is no difference');
+  assert.deepEqual([quarter((v) => v + 5e6), quarter((v) => v + 1e6), quarter((v) => v + 4e5)], [['later-filing-prints-another-figure', 28207e6, QUARTER], ['later-filing-prints-another-figure', 28203e6, QUARTER], 28202e6], 'two figures printed in one unit are equal or differ; half the rougher unit is rounding');
   assert.equal(quarter((v) => v + 5e9, old), 28202e6, 'an older filing never disputes a newer one');
+});
+test('a quarter printed in millions with a decimal: a correction by a decimal is seen; an amount filed finer than printed is none', () => {
+  const old = facts.facts['us-gaap'][OI].units.USD.find((f) => f.form === '10-Q' && f.end === '2025-06-28' && f.filed < '2025-12-31').accn;
+  const quarter = (all, one, filed = 0) => {
+    const fine = JSON.parse(JSON.stringify(facts)), shift = (s, by) => ({ ...s, rows: s.rows.map((r) => ({ ...r, values: Object.fromEntries(Object.entries(r.values).map(([k, v]) => [k, v && !/Share/.test(r.concept) ? v + by : v])) })) });
+    for (const f of fine.facts['us-gaap'][OI].units.USD) if (f.end === '2025-06-28' && f.val === 28202e6) f.val += filed;
+    const before = apple[QUARTER].map((s) => ({ ...s, rows: s.rows.map((r) => ({ ...r, values: Object.fromEntries(Object.entries(r.values).filter(([k]) => k.startsWith('202506'))) })) })).map((s) => shift(s, all));
+    // Without the total of the operating expenses nothing proves the changed name, so the later row is not taken.
+    const later = apple[QUARTER].map((s) => shift(s, all)).map((s) => ({ ...s, rows: s.rows.filter((r) => r.label !== 'Total operating expenses').map((r) => (r.concept === 'us-gaap:' + OI ? { ...r, label: 'Income from continuing operations', values: { ...r.values, '202506|3': 28202e6 + one } } : r)) }));
+    const c = officialStatements(fine, { ...DAY, prints: { ...apple, [old]: before, [QUARTER]: later } }).quarters.find((q) => q.end === '2025-06-28').operatingIncome;
+    return c.value ?? c.reason;
+  };
+  const other = 'later-filing-prints-another-figure';
+  assert.deepEqual([quarter(0, 0), quarter(3e5, 0), quarter(3e5, 4e5)], [28202e6, 28202e6, other]);
+  assert.deepEqual([quarter(0, 0, 4e5), quarter(0, 1e6, 4e5)], [28202.4e6, other], 'filed 28,202.4, printed 28,202 twice; then 28,203');
+  // Round 4, B: one row alone carries the decimal, 28,202.1 and then 28,202.2, while every other amount is a whole million.
+  const alone = (then, first = 28202.1e6, zeros = {}) => {
+    const fine = JSON.parse(JSON.stringify(facts)), only = (v) => (r) => (r.concept === 'us-gaap:' + OI ? { ...r, values: { ...r.values, '202506|3': v } } : r);
+    for (const f of fine.facts['us-gaap'][OI].units.USD) if (f.end === '2025-06-28' && f.val === 28202e6) f.val = first;
+    const before = apple[QUARTER].map((s) => ({ ...s, rows: s.rows.map(only(first)).map((r) => ({ ...r, ...(r.concept === 'us-gaap:' + OI && zeros), values: Object.fromEntries(Object.entries(r.values).filter(([k]) => k.startsWith('202506'))) })) }));
+    const later = apple[QUARTER].map((s) => ({ ...s, rows: s.rows.filter((r) => r.label !== 'Total operating expenses').map(only(then)).map((r) => (r.concept === 'us-gaap:' + OI ? { ...r, label: 'Income from continuing operations' } : r)) }));
+    const c = officialStatements(fine, { ...DAY, prints: { ...apple, [old]: before, [QUARTER]: later } }).quarters.find((q) => q.end === '2025-06-28').operatingIncome;
+    return c.value ?? c.reason;
+  };
+  assert.deepEqual([alone(28202.1e6), alone(28202e6), alone(28202.2e6)], [28202.1e6, 28202.1e6, other], 'the unit of the cell itself counts, not that of most cells beside it');
+  // Printed as 28,202.0 the amount is one to the hundred thousand too, although its number shows no decimal.
+  const digits = (cell) => fromPage(readPage(raw('aapl-10q-income.htm').replace('28,202', cell)), 'income').rows.filter((r) => r.concept === 'us-gaap:' + OI).map((r) => [r.values['202506|3'], r.decimals]);
+  assert.deepEqual([digits('28,202'), digits('28,202.0'), digits('28,202.1')], [[[28202e6, undefined]], [[28202e6, { '202506|3': 1 }]], [[28202.1e6, undefined]]]);
+  assert.deepEqual([alone(28202.4e6, 28202e6), alone(28202.4e6, 28202e6, { decimals: { '202506|3': 1 } })], [28202e6, other]);
+});
+test('for a quarter calculated from the year and nine months the roundings add up, for the nine months themselves they do not', () => {
+  const M = 1e6, SALES = 'Revenues', FILED = [['q3', '10-Q', '2025-11-04', '2025-01-01', '2025-09-30', '202509|9', 310], ['k', '10-K', '2026-02-20', '2025-01-01', '2025-12-31', '202512|12', 420], ['b1', '10-Q', '2026-05-04', '2026-01-01', '2026-03-31', '202603|3', 90]];
+  const gaap = Object.fromEntries([[SALES, 10], [OI, 1], [NI, 5]].map(([c, by]) => [c, { units: { USD: FILED.map(([accn, form, filed, start, end, , v]) => ({ accn, form, filed, start, end, val: v * by * M })) } }]));
+  const fourth = (later) => {
+    const prints = Object.fromEntries(FILED.map(([accn, , , , , key, v]) => { const last = accn === 'b1', of = (by) => Object.fromEntries(Object.entries({ [key]: v, ...(last && later) }).map(([k, x]) => [k, x * by * M])); return [accn, [{ kind: 'income', tol: 0.5 * M, rows: [{ concept: 'us-gaap:' + SALES, label: 'Total revenues', values: of(10) }, { concept: 'us-gaap:' + OI, label: last ? 'Income from continuing operations' : 'Operating income', values: of(1) }, { concept: 'us-gaap:' + NI, label: 'Net income', values: of(5) }] }]]; }));
+    const c = officialStatements({ facts: { 'us-gaap': gaap } }, { asOf: '2026-12-19', prints }).quarters.find((q) => q.end === '2025-12-31').operatingIncome;
+    return c.value === null ? c.reason : c.value / M;
+  };
+  const other = 'later-filing-prints-another-figure';
+  assert.deepEqual([fourth({}), fourth({ '202512|3': 111 }), fourth({ '202512|3': 111.4 }), fourth({ '202512|3': 112 }), fourth({ '202509|9': 311 })], [110, 110, other, other, other], '420 less 310 in whole millions is 109 to 111, so 111.4 is no rounding');
 });
 test('a name that a person read in the filing is the line, for that name only', () => {
   const prints = relabel(YEAR, OI, 'Income from continuing operations'), readings = [{ line: 'operatingIncome', concept: 'us-gaap:' + OI, label: 'Income from continuing operations', accn: YEAR }];

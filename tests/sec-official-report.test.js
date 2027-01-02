@@ -2,7 +2,7 @@
 // tests/sec-official-report.test.js: the shadow report on two made-up listings and the counting rules (W17 step 4/4a).
 const test = require('node:test'), assert = require('node:assert/strict'), fs = require('node:fs'), os = require('node:os'), path = require('node:path'), zlib = require('node:zlib');
 const { spawnSync } = require('node:child_process');
-const { notRead, offPage, losesRows, compare, compareYears, seriesDifference, vendorNewest, cutOver, summarise, drawSample, questions } = require('../scripts/sec-official-report.js');
+const { notRead, offPage, losesRows, loadFacts, compare, compareYears, seriesDifference, vendorNewest, cutOver, summarise, drawSample, questions } = require('../scripts/sec-official-report.js');
 const SCRIPT = path.join(__dirname, '..', 'scripts', 'sec-official-report.js');
 
 test('the period is compared before the size', () => {
@@ -104,6 +104,22 @@ test('a whole run: every board listing is counted once, linked, unlinked or empt
 
 const row = (i, over = {}) => ({ ticker: 'T' + String(i).padStart(3, '0'), cik: String(i), board: ['a', 'b', 'c', 'd'][i % 4], status: 'ok', fields: { revenue: {} },
   figures: { revenue: { end: '2026-09-30', derivation: i % 10 ? 'reported-3M' : 'year-minus-9M' }, operatingCashFlow: { end: i % 7 ? '2025-12-31' : '2026-06-30', restated: i % 9 === 0 } }, ...over });
+test('a correction without a figure of its own is left out by name and does not stop the run; another filing without one does (Brunswick, 10-K/A of March 2020)', () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'sec-ohne-')), cik = '0000014930', said = [], error = console.error;
+  const file = (accn, form, xml) => { fs.writeFileSync(path.join(dir, cik, accn + '.json'), JSON.stringify({ cik, accn, form, filed: '2020-03-20', reportDate: '2019-12-31' })); fs.writeFileSync(path.join(dir, cik, accn + '.xml.gz'), zlib.gzipSync(xml)); };
+  const xml = (fact) => '<xbrl xmlns:us-gaap="http://fasb.org/us-gaap/2019-01-31"><context id="c"><entity><identifier scheme="http://www.sec.gov/CIK">0000014930</identifier></entity><period><startDate>2019-01-01</startDate><endDate>2019-12-31</endDate></period></context><unit id="u"><measure>iso4217:USD</measure></unit>' + fact + '</xbrl>';
+  const read = () => loadFacts({ sec: path.join(dir, 'none'), instances: dir }, cik);
+  try {
+    console.error = (line) => said.push(line);
+    fs.mkdirSync(path.join(dir, cik));
+    file('0000014930-20-000022', '10-K', xml('<us-gaap:Revenues contextRef="c" unitRef="u" decimals="-5">4108400000</us-gaap:Revenues>')); file('0000014930-20-000045', '10-K/A', xml(''));
+    assert.deepEqual([read(), read()].map((f) => f.facts['us-gaap'].Revenues.units.USD.map((x) => [x.accn, x.val])), Array(2).fill([['0000014930-20-000022', 4108400000]]));
+    assert.deepEqual([said.length, /10-K\/A 0000014930-20-000045/.test(said[0])], [1, true], 'said once');
+    file('0000014930-20-000060', '10-Q', xml(''));
+    assert.throws(read, { code: 'NO_OWN_FACTS' });
+  } finally { console.error = error; fs.rmSync(dir, { recursive: true, force: true }); }
+});
+
 test('the sample is drawn by its seed alone: the same thirty firms in any input order, every board and every group in it', () => {
   const rows = Array.from({ length: 200 }, (_, i) => row(i)), a = drawSample(rows), b = drawSample([...rows].reverse());
   assert.deepEqual(a.map((r) => r.ticker), b.map((r) => r.ticker));

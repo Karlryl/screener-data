@@ -2202,3 +2202,15 @@ Der Unterprozess-Test prüft Startfehler, Exitstatus und Fehlermeldung getrennt;
 **28.12.2026, gross margin over a refuted revenue:** Hecla (five listings) and Vistance lose `gm` in the filter for the same reason, with the sentence in `aus`. The filings give 65.3 for Hecla without the sold mine (63.7 with it until the sale) and 44.7 for Vistance.
 
 **28.12.2026, refuted three-year growth:** the filter leaves out `g3` for listings named under `growth` in the same table and adds one sentence to `aus`, beginning with "Umsatzwachstum über drei Jahre wird nicht gezeigt, weil". `g` and every other field stay.
+
+## `sec/latest-report.json`: newest SEC report per US listing (W17, 22.12.2026, additive)
+
+Revenue and net income of the newest 10-Q or 10-K as printed, for one box on findash's company page. No board, score or rank reads it. Schema `sec-latest-report/v1`; `rows` and `without` are lists with a `ticker` field. The folder is absent when the file could not be built or checked that day. Fields, rules and reasons: `docs/w17/letzte-meldung.md`. Two reasons are new on 23.12.2026: `business-left-after-the-report` (the newest report still covers a business that has left the firm, for example Corteva's seed business) and `deal-not-read-yet` (a completed deal was reported that nobody has read yet, and no report since then settles whether something left the firm).
+
+## `sec/quarters/`: official quarters per US listing (W17, 24.12.2026, additive)
+
+Revenue, gross profit, operating income and net income of the newest eight quarters from SEC filings, for findash's company page. No board, score or rank reads it. One file per listing (`sec-quarter-series/v1`), named in `index.json` (`sec-quarter-series-index/v1`); a cell is a figure with its filing or `null` with a reason. The folder is absent when it could not be built or checked that day. Fields, rules and reasons: `docs/w17/firmenreihen.md`.
+
+## `sec/official-view.json`: firms with official figures only (W17, 25.12.2026, additive)
+
+One row per US listing whose newest quarter has revenue and net income from a filing and whose quarter a year before has revenue from a filing; every other listing with its reason. No vendor figure, no score, no rank; no board reads it. Schema `sec-official-view/v1`. The file is absent when it, or the folder `sec/quarters/` it is made from, was not built, did not arrive, or was too small or too old that day: a reader keeps the last good one and says how old it is. When the check refused the content of one of the two, the file is `{"schema":"sec-official-view/v1","withdrawn":true,"asOf":"YYYY-MM-DD","generatedAt":"ISO time"}` without rows: a reader empties its copy. The withdrawal stays published, with its own day and time, until a good list replaces it. Fields, rules and reasons: `docs/w17/amtliche-ansicht.md`.

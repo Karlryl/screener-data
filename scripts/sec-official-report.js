@@ -17,6 +17,7 @@ const { Worker, isMainThread, parentPort, workerData } = require('node:worker_th
 const { officialStatements, filedStatements, newestReports, REVENUE_ORDER, OTHER_TOTALS } = require('../lib/sec-official-statements.js');
 const { statementPages, readPage } = require('../lib/sec-statement-page.js');
 const { fromPage, keyOf } = require('../lib/sec-printed-lines.js');
+const { namesOf } = require('../lib/sec-profit-rows.js');
 const { registrantHistory } = require('../lib/sec-registrant-history.js');
 const { withdrawnStatements } = require('../lib/sec-withdrawn-statements.js');
 const { pitSingleQuarters } = require('../lib/sec-single-quarters.js');
@@ -125,13 +126,24 @@ function questions(facts, official) {
 
 function readGz(file) { return JSON.parse(zlib.gunzipSync(fs.readFileSync(file)).toString('utf8')); }
 
-/** The filings of a firm that companyfacts leaves out and that were fetched as XBRL instances. */
+const leftOut = new Set();
+/**
+ * The filings of a firm that companyfacts leaves out and that were fetched as XBRL instances. A correction without a figure of its own (Brunswick, 10-K/A of March 2020)
+ * is left out and named on the error output, once per run; the report it corrects keeps its figures, as in the daily step (ownFacts). Any other filing without one is an error.
+ */
 function cachedInstances(dir, cik) {
   const folder = dir && path.join(dir, cik);
   if (!folder || !fs.existsSync(folder)) return [];
-  return fs.readdirSync(folder).filter((n) => n.endsWith('.json')).sort().map((n) => {
+  return fs.readdirSync(folder).filter((n) => n.endsWith('.json')).sort().flatMap((n) => {
     const filing = JSON.parse(fs.readFileSync(path.join(folder, n), 'utf8'));
-    return { accn: filing.accn, ...readInstance(zlib.gunzipSync(fs.readFileSync(path.join(folder, filing.accn + '.xml.gz'))).toString('utf8'), filing) };
+    try {
+      return [{ accn: filing.accn, ...readInstance(zlib.gunzipSync(fs.readFileSync(path.join(folder, filing.accn + '.xml.gz'))).toString('utf8'), filing) }];
+    } catch (e) {
+      if (e.code !== 'NO_OWN_FACTS' || !/\/A$/.test(filing.form)) throw e;
+      if (!leftOut.has(filing.accn)) console.error('[sec-official-report] left out: ' + filing.form + ' ' + filing.accn + ' of CIK ' + cik + ' has no figure of its own, the report it corrects keeps its figures');
+      leftOut.add(filing.accn);
+      return [];
+    }
   });
 }
 
@@ -230,7 +242,7 @@ function processFirm({ cik, listings }, opt) {
   const recent = subs?.filings?.recent, filings = [];
   if (recent) for (let i = 0; i < recent.form.length; i++) if (/^10-[QK]/.test(recent.form[i])) filings.push({ form: recent.form[i], filed: recent.filingDate[i], reportDate: recent.reportDate[i], accn: recent.accessionNumber[i] });
   const registrant = registrantHistory(subs, { asOf: opt.asOf, cleared: CLEARED }), withdrawn = withdrawnStatements(subs, { asOf: opt.asOf, entries: WITHDRAWN });
-  const basis = { asOf: opt.asOf, sic: subs?.sic, filings, withdrawn, prints: facts ? printedStatements(opt, cik, facts, withdrawn) : {}, readings: READINGS.filter((x) => x.cik === cik), splits: SPLITS.filter((x) => x.cik === cik) }, official = officialStatements(facts, { ...basis, registrant });
+  const basis = { asOf: opt.asOf, sic: subs?.sic, filings, withdrawn, prints: facts ? printedStatements(opt, cik, facts, withdrawn) : {}, readings: READINGS.filter((x) => x.cik === cik), splits: SPLITS.filter((x) => x.cik === cik), names: namesOf(subs) }, official = officialStatements(facts, { ...basis, registrant });
   const changed = official.status === 'ok' ? printChanges(filedStatements(facts, { ...basis, registrant }), official) : [];
   // Held back, but still counted: what the firm would have shown, and whether the second net below would have caught it too.
   const held = registrant.unclear ? officialStatements(facts, basis) : null;
