@@ -29,16 +29,14 @@ function parseIntEnv(raw, fallback, { min = 1, name }) {
 
 async function sleep(ms) { return new Promise(r => setTimeout(r, ms)); }
 
-// audit fix BH-057: quoteSummary has no per-call timeout (undici's ~300s default
-// header/body timeout is the only ceiling), so one non-responding call can occupy its
-// Promise.all batch far longer than the batch pacing intends. Race it against a short
-// local timeout so a hung call fails fast and frees its batch slot. Pure/generic —
-// exported for TDD.
+// audit fix BH-057: the Yahoo client has no per-call timeout (undici's ~300s default is the only ceiling), so one
+// hung batch would hold the whole run. Race it against a short local timeout. Pure/generic, exported for TDD.
 function withTimeout(promise, ms) {
+  let timer;
   return Promise.race([
     promise,
-    new Promise((_, reject) => setTimeout(() => reject(new Error(`quoteSummary timeout after ${ms}ms`)), ms)),
-  ]);
+    new Promise((_, reject) => { timer = setTimeout(() => reject(new Error(`Yahoo timeout after ${ms}ms`)), ms); }),
+  ]).finally(() => clearTimeout(timer));
 }
 
 // audit fix BH-055/BH-056: pure decision — what earnings-calendar.json entry (if any) to
@@ -53,15 +51,30 @@ function withTimeout(promise, ms) {
 //     needsFullPull() (pull-yahoo.js:3176) instead of vanishing behind the future
 //     rollover before a full pull ever fires. Bounded by the 30-day
 //     FUNDAMENTALS_REFRESH_DAYS sweep either way, so a short window is enough.
-function resolveEntry(prevEntry, newDate, today, graceDays) {
+// `estimate` is Yahoo's isEarningsDateEstimate (true = Yahoo's own estimate, false = announced by the company). It always
+// belongs to the stored date: a kept old date keeps its old mark, and without a boolean there is no field (unknown).
+function resolveEntry(prevEntry, newDate, today, graceDays, estimate) {
   if (!newDate) return prevEntry || null;
   const prevDate = prevEntry && prevEntry.date;
-  let date = newDate;
+  let date = newDate, mark = estimate;
   if (prevDate && prevDate < today && newDate > today) {
     const daysSincePrev = (new Date(today).getTime() - new Date(prevDate).getTime()) / 86400000;
-    if (daysSincePrev <= graceDays) date = prevDate;
+    if (daysSincePrev <= graceDays) { date = prevDate; mark = prevEntry.estimate; }
   }
-  return { date, pulledAt: today };
+  return typeof mark === 'boolean' ? { date, pulledAt: today, estimate: mark } : { date, pulledAt: today };
+}
+
+// The report date of one quote row, or null. earningsTimestampStart is the next report while one is scheduled; without
+// one Yahoo leaves the LAST report there (values back to 2021), so only a date from `today - graceDays` on counts.
+// UTC day on purpose (audit F-A-2026-06-21): every reader parses the bare YYYY-MM-DD as UTC midnight.
+// The client turns epoch seconds into a Date; a row it could not validate may still carry the number.
+function quoteDate(row, today, graceDays) {
+  const raw = row && row.earningsTimestampStart;
+  const at = raw instanceof Date ? raw : (Number.isFinite(raw) && raw > 0 ? new Date(raw * 1000) : null);
+  if (!at || Number.isNaN(at.getTime())) return null;
+  const date = at.toISOString().slice(0, 10);
+  const oldest = new Date(new Date(today).getTime() - graceDays * 86400000).toISOString().slice(0, 10);
+  return date >= oldest ? date : null;
 }
 
 function loadPreviousCalendar(filePath = './earnings-calendar.json') {
@@ -89,96 +102,95 @@ function isFreshEntry(entry, today, maxCarryDays = parseIntEnv(process.env.EARNI
   return Number.isFinite(age) && age <= maxCarryDays;
 }
 
-async function main() {
-  const wl = JSON.parse(fs.readFileSync('./watchlist.json', 'utf8'));
+const errorText = e => `${e && e.code ? 'HTTP/Code ' + e.code + ': ' : ''}${String(e && e.message || e).replace(/\s+/g, ' ').slice(0, 160)}`;
+
+// One request per 200 symbols instead of one per stock (02.01.2027): Yahoo refused 14,331 of 17,363 single requests, always
+// the same tail of the list, while the batch form answers the whole universe in about 90 requests. `deps` is for the tests.
+async function main(deps = {}) {
+  const wl = JSON.parse(fs.readFileSync(deps.watchlistPath || './watchlist.json', 'utf8'));
+  const calendarPath = deps.calendarPath || './earnings-calendar.json';
+  const wait = deps.sleep || sleep;
+  // validateResult off, as in scripts/refill-smallcap.js: one odd row otherwise fails its whole batch. Every field is checked here.
+  const quote = deps.quote || (batch => yf.quote(batch, {}, { validateResult: false }));
   // audit fix BH-055/BH-056: load the previous calendar once, up front — fed into
-  // resolveEntry() above, and reused below for the collapse-guard count instead of a
-  // second read.
+  // resolveEntry() above, and reused below for the coverage counts instead of a second read.
   let prevCalendar;
-  try { prevCalendar = loadPreviousCalendar(); }
+  try { prevCalendar = loadPreviousCalendar(calendarPath); }
   catch (e) {
     console.error(`::error::${e.message} — Bestand bleibt unangetastet`);
     process.exitCode = 1;
     return;
   }
-  const result = {};
-  let noDateCount = 0;
-  // Tag-86: parallel earnings pulls
-  const CONCURRENCY = parseIntEnv(process.env.EARNINGS_CONCURRENCY, 15, { name: 'EARNINGS_CONCURRENCY' });
+  const BATCH_SIZE = 200; // the size discovery/mcap-prefilter.js sends from GitHub every day
+  const BATCH_PAUSE_MS = 1000;
+  const RETRY_WAIT_MS = 15000;
+  // Stop asking before the step's 20-minute limit kills the process: only a run that ends by itself saves what came.
+  const MAX_RUN_MS = 12 * 60000;
+  const MIN_ANSWERED = 0.8;
   const ROLLOVER_GRACE_DAYS = parseIntEnv(process.env.EARNINGS_ROLLOVER_GRACE_DAYS, 3, { min: 0, name: 'EARNINGS_ROLLOVER_GRACE_DAYS' });
   const QUOTE_TIMEOUT_MS = parseIntEnv(process.env.EARNINGS_QUOTE_TIMEOUT_MS, 20000, { name: 'EARNINGS_QUOTE_TIMEOUT_MS' });
-  async function processOne(stock) {
-    const today = new Date().toISOString().slice(0, 10);
-    try {
-      const r = await withTimeout(yf.quoteSummary(stock.yahoo_symbol, { modules: ['calendarEvents'] }), QUOTE_TIMEOUT_MS);
-      const d = r.calendarEvents && r.calendarEvents.earnings && r.calendarEvents.earnings.earningsDate;
-      if (d) {
-        const arr = Array.isArray(d) ? d : [d];
-        const first = arr[0];
-        // audit F-A-2026-06-21: off-by-one earnings date — toISOString() is UTC, so
-        // .slice(0,10) takes the UTC calendar date. A Yahoo earnings timestamp set to a
-        // local US exchange date (e.g. evening ET) rolls into the next UTC day, shifting
-        // the reported calendar date by ±1. We keep the UTC date string here on purpose so
-        // pull and consumer agree on ONE zone: earnings-cli.js parses `info.date` via
-        // `new Date(info.date)`, which interprets a bare YYYY-MM-DD as UTC midnight — i.e.
-        // the consumer already reads this field as UTC. Emitting the UTC date keeps the
-        // two sides internally consistent; switching to a local-zone slice here would
-        // silently desync the pull from the UTC-based comparison downstream.
-        const iso = (first instanceof Date) ? first.toISOString() : (first && first.raw ? new Date(first.raw * 1000).toISOString() : null);
-        if (iso) {
-          result[stock.ticker] = resolveEntry(prevCalendar[stock.ticker], iso.slice(0, 10), today, ROLLOVER_GRACE_DAYS);
-        }
-      } else {
-        noDateCount++;
-        const entry = carryEntryWithoutDate(prevCalendar[stock.ticker], today, ROLLOVER_GRACE_DAYS);
-        if (entry) result[stock.ticker] = entry;
+  const clock = deps.now || Date.now;
+  const startedAt = clock();
+  const today = new Date(startedAt).toISOString().slice(0, 10);
+
+  const rows = new Map(); // yahoo symbol -> quote row of this run
+  const symbols = [...new Set(wl.stocks.map(s => s.yahoo_symbol).filter(Boolean))];
+  let failedBatches = 0, skippedBatches = 0;
+  for (let i = 0; i < symbols.length; i += BATCH_SIZE) {
+    if (clock() - startedAt > MAX_RUN_MS) { skippedBatches = Math.ceil((symbols.length - i) / BATCH_SIZE); break; }
+    const batch = symbols.slice(i, i + BATCH_SIZE);
+    for (let attempt = 1; attempt <= 2; attempt++) {
+      try {
+        const answer = await withTimeout(quote(batch), QUOTE_TIMEOUT_MS);
+        if (!Array.isArray(answer)) throw new Error('Antwort ist keine Liste');
+        for (const row of answer) if (row && row.symbol) rows.set(row.symbol, row);
+        break;
+      } catch (e) {
+        console.warn(`::warning::Termin-Abruf Paket ${i / BATCH_SIZE + 1} (${batch.length} Kuerzel), Versuch ${attempt} von 2: ${errorText(e)}`);
+        if (attempt === 1) await wait(RETRY_WAIT_MS); else failedBatches++;
       }
-    } catch (e) {
-      // audit fix BH-056: a failed/timed-out call previously vanished the ticker from the
-      // rebuilt-from-scratch `result`, silently dropping a known earnings date (and its
-      // full-pull trigger) on a merely transient error.
-      const entry = resolveEntry(prevCalendar[stock.ticker], null, today, ROLLOVER_GRACE_DAYS);
-      if (entry) result[stock.ticker] = entry;
     }
+    if (i + BATCH_SIZE < symbols.length) await wait(BATCH_PAUSE_MS);
   }
-  // audit F-A-2026-06-21: rate-limit burst on fast batches — a fixed post-batch sleep
-  // paces by the GAP, not the cadence. When a batch returns fast (cache hits / quick
-  // network) CONCURRENCY quoteSummary calls fire, then only 300ms passes before the next
-  // CONCURRENCY fire, so Yahoo sees bursts every ~300ms+batchtime. Pace by ELAPSED time:
-  // sleep only the remainder of a minimum per-batch interval, so the inter-batch cadence
-  // is bounded regardless of how fast the batch itself completed.
-  const MIN_BATCH_INTERVAL_MS = 300;
-  for (let batchStart = 0; batchStart < wl.stocks.length; batchStart += CONCURRENCY) {
-    const batchStartedAt = Date.now();
-    const batch = wl.stocks.slice(batchStart, batchStart + CONCURRENCY);
-    await Promise.all(batch.map(s => processOne(s).catch(() => {})));
-    if (batchStart + CONCURRENCY < wl.stocks.length) {
-      const elapsed = Date.now() - batchStartedAt;
-      await sleep(Math.max(0, MIN_BATCH_INTERVAL_MS - elapsed));
-    }
+  if (skippedBatches) console.warn(`::warning::Zeitgrenze erreicht, ${skippedBatches} Paket(e) nicht mehr angefragt`);
+
+  // No row, or no usable date in it: the previous entry stays exactly as it is (BH-056), its age included.
+  const result = {};
+  let answered = 0, dated = 0, known = 0, knownAnswered = 0;
+  for (const stock of wl.stocks) {
+    const row = rows.get(stock.yahoo_symbol), prevEntry = prevCalendar[stock.ticker];
+    const date = quoteDate(row, today, ROLLOVER_GRACE_DAYS);
+    const entry = date ? resolveEntry(prevEntry, date, today, ROLLOVER_GRACE_DAYS, row.isEarningsDateEstimate)
+      : carryEntryWithoutDate(prevEntry, today, ROLLOVER_GRACE_DAYS);
+    if (entry) result[stock.ticker] = entry;
+    if (row) answered++;
+    if (date) dated++;
+    if (isFreshEntry(prevEntry, today)) { known++; if (row) knownAnswered++; }
   }
 
-  // audit/fix: coverage floor — `result` is rebuilt from scratch each run, so a Yahoo
-  // outage day (nearly all quoteSummary calls fail) would otherwise atomically replace a
-  // good earnings-calendar.json with a near-empty one. Refuse to overwrite a populated
-  // calendar with a collapsed result; the existing file is preserved and the run fails loud.
-  // The floor is max(1, prev*0.5) WITHOUT a `prev > 100` precondition: the earlier
-  // `prev > 100` gate left two holes — (a) a small prior calendar (prev<=100) was unprotected,
-  // and (b) a fresh/missing/corrupt prior (prev=0) let a total-outage empty result through and
-  // exit 0. Now prev=0 blocks only a literally-empty result (have<1) so legitimate first runs
-  // still write, while any populated prior is protected against a >50% collapse.
-  const today = new Date().toISOString().slice(0, 10);
+  // audit/fix: coverage floor — refuse to replace a populated calendar with a collapsed one (an unreadable or shrunken
+  // watchlist; a Yahoo outage alone cannot, every old entry is carried). prev=0 blocks only a literally empty result.
   const staleCarryCount = Object.values(result).filter(entry => !isFreshEntry(entry, today)).length;
   const have = Object.values(result).filter(entry => isFreshEntry(entry, today)).length;
   const prev = Object.values(prevCalendar).filter(entry => isFreshEntry(entry, today)).length;
-  if (noDateCount > 0) console.warn(`::warning::${noDateCount} erfolgreiche Yahoo-Antworten ohne earningsDate; vorhandene Eintraege wurden weitergetragen`);
   if (staleCarryCount > 0) console.warn(`::warning::${staleCarryCount} weitergetragene Earnings-Eintraege sind aelter als 30 Tage und zaehlen nicht als frisch gedeckt`);
   if (have < Math.max(1, prev * 0.5)) {
     console.error(`::error::earnings coverage collapsed (${have} dates vs prev ${prev}) — refusing to overwrite earnings-calendar.json`);
-    process.exit(1);
+    process.exitCode = 1;
+    return;
   }
-  writeFileAtomic('./earnings-calendar.json', JSON.stringify(result, null, 2));
-  console.log(`✓ Saved earnings-calendar.json (${Object.keys(result).length} stocks with date; ${have} frisch gedeckt)`);
+  writeFileAtomic(calendarPath, JSON.stringify(result, null, 2));
+  console.log(`✓ Saved earnings-calendar.json (${Object.keys(result).length} stocks with date; heute beantwortet ${answered} von ${wl.stocks.length}, davon ${dated} mit Termin; ${failedBatches} Paket(e) gescheitert)`);
+
+  // Count TODAY's answers, not carried entries: until 02.01.2027 entries up to 30 days old counted as fresh, so the step stayed
+  // green while Yahoo refused 14,331 of 17,363 requests (02.01.2027). Measured on the stocks with a fresh entry before (on a first run
+  // all stocks), so delisted symbols do not weigh in. Answers without a single date mean a renamed Yahoo field.
+  const [base, got] = known ? [known, knownAnswered] : [wl.stocks.length, answered];
+  if (got < base * MIN_ANSWERED || dated === 0) {
+    console.error(`::error::Termine nur teilweise erneuert: Yahoo beantwortete heute ${got} von ${base} Aktien mit bekanntem Termin `
+      + `(mindestens ${MIN_ANSWERED * 100} % noetig), ${dated} Antworten tragen einen Termin. Was kam, ist gespeichert; der Rest steht auf dem alten Stand.`);
+    process.exitCode = 1;
+  }
 }
 // audit F-A-2026-06-21: guard against (1) silent failure — bare main() let a watchlist
 // parse error (or any rejection) die as an unhandled rejection that exits 0 on older Node,
@@ -189,4 +201,4 @@ if (require.main === module) {
   main().catch(e => { console.error('pull-earnings-dates failed:', e.stack || e.message); process.exit(1); });
 }
 
-module.exports = { parseIntEnv, main, resolveEntry, withTimeout, loadPreviousCalendar, isFreshEntry, carryEntryWithoutDate };
+module.exports = { parseIntEnv, main, resolveEntry, withTimeout, loadPreviousCalendar, isFreshEntry, carryEntryWithoutDate, quoteDate };

@@ -486,15 +486,14 @@ jobs:
       # + atomic write (liest den committed Vorzustand aus dem prep-Checkout von main),
       # aktualisiert die Schutzlisten-Datei also nur, loescht sie nie. Der merge-Job
       # laedt sie als prep-Input zurueck und committet sie in main (einziger Commit-Pfad).
-      # Tag 232c-25: EARNINGS_CONCURRENCY 20->8 (gleiche Yahoo-Cloudflare-Drossel).
+      # 02.01.2027: one request per 200 stocks (about 90 in all) instead of one per stock. Below 80 % answers the script
+      # stores what came and ends with exit 1; earnings-transport-waechter below turns that into the red X.
       # KV571-1 (Review Tag 571): `id` ist die Voraussetzung fuer steps.<id>.outcome —
       # ohne sie bleibt der Ausfall dieses Schritts job-lokal und damit unsichtbar.
       # continue-on-error bleibt bewusst: ein Yahoo-Ausfall darf den Tageslauf nicht
       # kippen. Sichtbar wird er im Transport-Check des merge-Jobs (siehe unten).
       - name: Pull Earnings-Calendar
         id: pull_earnings
-        env:
-          EARNINGS_CONCURRENCY: '8'
         run: node pull-earnings-dates.js
         timeout-minutes: 20
         continue-on-error: true
@@ -1866,7 +1865,7 @@ jobs:
               echo "Earnings-Pull gruen (Ausgang: $AUSGANG) — der Termin-Kanal traegt den Stand von heute."
               ;;
             failure)
-              echo "::error::EARNINGS-KALENDER NICHT ERNEUERT: der Schritt 'Pull Earnings-Calendar' im prep-Job ist gefallen (Yahoo-Ausfall oder 20-Minuten-Timeout). Er traegt continue-on-error, der Lauf lief also weiter und hat den git-getrackten Kalender von GESTERN in den oeffentlichen Datenkanal deployt — der Deploy-cmp kann das nicht sehen, weil Quelle und Kopie dann byte-gleich sind. FOLGE: findash zeigt weiter die Termine von gestern. NAECHSTER SCHRITT: Actions -> prep-Job -> Schritt 'Pull Earnings-Calendar'."
+              echo "::error::EARNINGS-KALENDER NICHT ODER NUR TEILWEISE ERNEUERT: der Schritt 'Pull Earnings-Calendar' im prep-Job ist gefallen. Entweder hat Yahoo weniger als 80 % der Aktien beantwortet (dann ist gespeichert, was kam, und der Rest steht auf einem aelteren Stand) oder der Schritt brach vorher ab, etwa am 20-Minuten-Limit (dann gilt der ganze Kalender von GESTERN). Er traegt continue-on-error, der Lauf lief also weiter und hat diesen Kalender in den oeffentlichen Datenkanal deployt. FOLGE: findash zeigt alte Termine, ganz oder fuer die nicht beantworteten Aktien. Wie viele, steht in der Meldung des Schritts. NAECHSTER SCHRITT: Actions -> prep-Job -> Schritt 'Pull Earnings-Calendar'."
               exit 1
               ;;
             *)
